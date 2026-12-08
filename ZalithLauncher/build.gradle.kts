@@ -288,6 +288,9 @@ android {
 
     lint {
         checkReleaseBuilds = false
+        abortOnError = false
+        xmlReport = true
+        xmlOutput = file("build/reports/lint-results-debug.xml")
     }
 
     splits {

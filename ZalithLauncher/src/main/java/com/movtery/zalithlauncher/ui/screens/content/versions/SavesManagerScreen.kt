@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -351,6 +352,7 @@ fun SavesManagerScreen(
         val viewModel = rememberSavesManageViewModel(minecraftVersion, savesDir, version)
 
         val context = LocalContext.current
+        val resources = LocalResources.current
         val ctx = rememberAnimatedContext(isVisible = isVisible)
         val operationScope = rememberCoroutineScope()
 
@@ -464,7 +466,7 @@ fun SavesManagerScreen(
                                                 operationScope.launch(Dispatchers.Main) {
                                                     Toast.makeText(
                                                         context,
-                                                        context.getString(R.string.apex_drive_backup_complete, backup.fileName),
+                                                        resources.getString(R.string.apex_drive_backup_complete, backup.fileName),
                                                         Toast.LENGTH_SHORT
                                                     ).show()
                                                 }
@@ -1242,6 +1244,7 @@ private fun GoogleDriveBackupsSheet(
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -1387,7 +1390,7 @@ private fun GoogleDriveBackupsSheet(
                                                     scope.launch(Dispatchers.Main) {
                                                         Toast.makeText(
                                                             context,
-                                                            context.getString(R.string.apex_drive_restore_complete, backup.fileName),
+                                                            resources.getString(R.string.apex_drive_restore_complete, backup.fileName),
                                                             Toast.LENGTH_SHORT
                                                         ).show()
                                                         onRestored()

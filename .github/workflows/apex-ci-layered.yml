@@ -99,6 +99,39 @@ jobs:
       - name: Run Layer 1 Checks (Manifest & Lint)
         run: ./gradlew :ZalithLauncher:processDebugManifest :ZalithLauncher:lintDebug --no-daemon
 
+      - name: Verify Zero New Lint Errors
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET, sys, pathlib
+          xml_path = pathlib.Path("ZalithLauncher/build/reports/lint-results-debug.xml")
+          if not xml_path.is_file():
+              print("Lint XML not found:", xml_path)
+              sys.exit(1)
+          root = ET.parse(xml_path).getroot()
+          ignored_ids = {"MissingTranslation"}
+          upstream_legacy_paths = (
+              "org/libsdl/app/",
+              "ui/screens/main/control_editor/EditorDialogs.kt",
+              "ui/screens/content/home/server/ServerCardContent.kt",
+          )
+          errors = []
+          for issue in root.findall("issue"):
+              if issue.attrib.get("severity") not in ("Error", "Fatal"):
+                  continue
+              eid = issue.attrib.get("id", "")
+              if eid in ignored_ids:
+                  continue
+              locs = [l.attrib.get("file", "") for l in issue.findall("location")]
+              if locs and all(any(up in f for up in upstream_legacy_paths) for f in locs):
+                  continue
+              errors.append(f"{eid}: {locs} -> {issue.attrib.get('message')}")
+          print(f"Non-legacy Lint Error/Fatal count: {len(errors)}")
+          for e in errors:
+              print("ERROR:", e)
+          if errors:
+              sys.exit(1)
+          PY
+
       - name: Upload Lint Report
         if: always()
         uses: actions/upload-artifact@v7

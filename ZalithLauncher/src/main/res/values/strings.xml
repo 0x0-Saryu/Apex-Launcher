@@ -3269,6 +3269,7 @@
     <string name="apex_home_chip_mali_tuning">Mali tuning</string>
     <string name="apex_profile_avatar_cd">Player profile avatar</string>
     <string name="apex_profile_section_title">Apex profile &amp; avatar</string>
+    <string name="apex_profile_not_logged">Not Logged</string>
     <string name="apex_profile_google_not_linked">Not linked to a Google account</string>
     <string name="apex_profile_source_minecraft">Minecraft skin</string>
     <string name="apex_profile_source_google">Google photo</string>

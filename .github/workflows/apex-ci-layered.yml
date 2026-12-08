@@ -4,10 +4,14 @@ on:
   push:
     branches:
       - main
+      - pre-release
+      - release
       - "feat/**"
   pull_request:
     branches:
       - main
+      - pre-release
+      - release
   workflow_dispatch:
     inputs:
       enforce_slim_apk:

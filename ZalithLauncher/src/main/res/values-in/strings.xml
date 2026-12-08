@@ -1659,6 +1659,7 @@
     <string name="apex_home_chip_mali_tuning">Setelan Mali</string>
     <string name="apex_profile_avatar_cd">Foto profil pemain</string>
     <string name="apex_profile_section_title">Profil &amp; avatar Apex</string>
+    <string name="apex_profile_not_logged">Belum Login</string>
     <string name="apex_profile_google_not_linked">Belum terhubung ke akun Google</string>
     <string name="apex_profile_source_minecraft">Skin Minecraft</string>
     <string name="apex_profile_source_google">Foto Google</string>

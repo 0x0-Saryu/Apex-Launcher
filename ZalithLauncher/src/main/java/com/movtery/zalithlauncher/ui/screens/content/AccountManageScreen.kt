@@ -807,8 +807,13 @@ private fun ApexProfileIdentityPanel(
                     avatarSize = MaterialTheme.spacing.hero
                 )
                 Column(modifier = Modifier.weight(1f)) {
+                    val profileTitle = when {
+                        profileState.googleProfile != null -> profileState.googleProfile.displayName
+                        currentAccount != null -> currentAccount.username
+                        else -> stringResource(R.string.apex_profile_not_logged)
+                    }
                     Text(
-                        text = stringResource(R.string.apex_profile_section_title),
+                        text = profileTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

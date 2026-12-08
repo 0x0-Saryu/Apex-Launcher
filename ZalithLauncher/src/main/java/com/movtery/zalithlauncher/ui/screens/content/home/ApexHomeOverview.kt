@@ -283,7 +283,7 @@ private fun HeroLaunchCard(
                 ) {
                     val primaryName = account?.username
                         ?: profileState.googleProfile?.displayName
-                        ?: stringResource(R.string.account_no_account)
+                        ?: stringResource(R.string.apex_profile_not_logged)
                     Text(
                         text = primaryName,
                         style = MaterialTheme.typography.titleLarge,

@@ -19,12 +19,11 @@
 package com.movtery.zalithlauncher.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -136,13 +135,13 @@ private fun FallbackMinecraftOrIcon(
                 refreshKey = refreshKey
             )
         } else {
-            Icon(
-                painter = painterResource(R.drawable.ic_person_filled),
+            Image(
+                painter = painterResource(R.drawable.img_launcher),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(MaterialTheme.spacing.sm)
+                    .clip(CircleShape)
             )
         }
     }

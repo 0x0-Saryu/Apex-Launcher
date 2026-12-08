@@ -49,7 +49,7 @@ class GoogleOAuthRepositoryTest {
     @After
     fun tearDown() {
         client.close()
-        server.shutdown()
+        server.close()
     }
 
     @Test
@@ -116,7 +116,7 @@ class GoogleOAuthRepositoryTest {
         assertTrue(repo.hasStoredSession())
 
         val tokenReq = server.takeRequest()
-        val tokenBody = URLDecoder.decode(tokenReq.body.readUtf8(), "UTF-8")
+        val tokenBody = URLDecoder.decode(tokenReq.body?.utf8().orEmpty(), "UTF-8")
         assertTrue(tokenBody.contains("grant_type=authorization_code"))
         assertTrue(tokenBody.contains("code_verifier=verifier-123"))
 
@@ -129,7 +129,7 @@ class GoogleOAuthRepositoryTest {
         assertEquals("access-2", refreshedToken)
 
         val refreshReq = server.takeRequest()
-        val refreshBody = URLDecoder.decode(refreshReq.body.readUtf8(), "UTF-8")
+        val refreshBody = URLDecoder.decode(refreshReq.body?.utf8().orEmpty(), "UTF-8")
         assertTrue(refreshBody.contains("grant_type=refresh_token"))
         assertTrue(refreshBody.contains("refresh_token=refresh-1"))
 

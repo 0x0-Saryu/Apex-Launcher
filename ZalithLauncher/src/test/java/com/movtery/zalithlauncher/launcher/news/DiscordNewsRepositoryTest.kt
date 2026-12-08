@@ -39,7 +39,7 @@ class DiscordNewsRepositoryTest {
     @After
     fun tearDown() {
         client.close()
-        server.shutdown()
+        server.close()
     }
 
     @Test

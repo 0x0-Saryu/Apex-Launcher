@@ -28,11 +28,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -107,9 +110,7 @@ fun ApexNavigationShell(
     }
 
     BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+        modifier = modifier.fillMaxSize()
     ) {
         val useRail = maxWidth >= MaterialTheme.spacing.compactBreakpoint
 
@@ -132,12 +133,10 @@ fun ApexNavigationShell(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Vertical))
                                 .padding(vertical = MaterialTheme.spacing.lg),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(
-                                MaterialTheme.spacing.lg,
-                                Alignment.CenterVertically
-                            )
+                            verticalArrangement = Arrangement.SpaceEvenly
                         ) {
                             ApexPrimaryDestination.entries.forEach { destination ->
                                 val isSelected = selectedDestination == destination
@@ -193,12 +192,20 @@ fun ApexNavigationShell(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Vertical + WindowInsetsSides.End
+                            )
+                        )
                 ) {
                     content()
                 }
             }
         } else {
             Scaffold(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
                 containerColor = containerColor,
                 contentWindowInsets = WindowInsets(
                     MaterialTheme.spacing.none,

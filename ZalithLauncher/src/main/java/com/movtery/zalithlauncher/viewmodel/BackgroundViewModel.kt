@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -84,6 +85,12 @@ class BackgroundViewModel: ViewModel() {
         private set
 
     /**
+     * Dominant palette seed color extracted from the active background media.
+     */
+    var extractedSeedColor by mutableStateOf<Color?>(null)
+        private set
+
+    /**
      * 背景容器在屏幕坐标系中的区域，由背景捕获节点在布局时记录；
      * 玻璃模糊层依据它与自身位置对齐采样模糊位图
      */
@@ -133,22 +140,35 @@ class BackgroundViewModel: ViewModel() {
     }
 
     private suspend fun updateState() {
-        val (isImage0, isVideo0, isAnimatedImage0) = withContext(Dispatchers.IO) {
+        val (isImage0, isVideo0, isAnimatedImage0, seedColor0) = withContext(Dispatchers.IO) {
             val isImage = backgroundFile.isImageFile()
             //如果文件是图片，则不检查是否为视频
             val isVideo = if (!isImage) backgroundFile.isVideoFile() else false
             val isAnimatedImage = if (isImage) backgroundFile.isGifFile() else false
-            Triple(isImage, isVideo, isAnimatedImage)
+            val seedColor = if (backgroundFile.exists() && (isImage || isVideo)) {
+                extractSeedColorFromFile(backgroundFile, isImage = isImage, isVideo = isVideo)
+            } else {
+                null
+            }
+            QuadState(isImage, isVideo, isAnimatedImage, seedColor)
         }
         //更新状态
         withContext(Dispatchers.Main) {
             isImage = isImage0
             isVideo = isVideo0
             isAnimatedImage = isAnimatedImage0
+            extractedSeedColor = seedColor0
             isValid = backgroundFile.exists() && (isImage0 || isVideo0)
             refreshTrigger = !refreshTrigger
         }
     }
+
+    private data class QuadState(
+        val isImage: Boolean,
+        val isVideo: Boolean,
+        val isAnimatedImage: Boolean,
+        val seedColor: Color?,
+    )
 
     init {
         viewModelScope.launch(Dispatchers.Main) {

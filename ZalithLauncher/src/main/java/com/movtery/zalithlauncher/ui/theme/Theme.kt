@@ -695,9 +695,26 @@ fun ZalithLauncherTheme(
     val customPaletteStyle = LauncherSettings.launcherCustomPaletteStyle.state
 
     val context = LocalContext.current
+    val wallpaperSeedColor = backgroundViewModel?.takeIf { it.isValid }?.extractedSeedColor
 
-    val targetColorScheme = remember(darkTheme, dynamicColor, colorTheme, customColor, customPaletteStyle) {
+    val targetColorScheme = remember(
+        darkTheme,
+        dynamicColor,
+        colorTheme,
+        customColor,
+        customPaletteStyle,
+        wallpaperSeedColor,
+    ) {
         when {
+            wallpaperSeedColor != null &&
+                (colorTheme == ColorThemeType.APEX_CRIMSON || colorTheme == ColorThemeType.DYNAMIC) -> {
+                if (darkTheme) {
+                    customDark(color = wallpaperSeedColor, style = customPaletteStyle)
+                } else {
+                    customLight(color = wallpaperSeedColor, style = customPaletteStyle)
+                }
+            }
+
             dynamicColor && colorTheme == ColorThemeType.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }

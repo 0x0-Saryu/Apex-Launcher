@@ -25,9 +25,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -115,14 +119,21 @@ fun ApexHomeOverview(
             .padding(MaterialTheme.spacing.lg)
     ) {
         val isWide = maxWidth >= MaterialTheme.spacing.compactBreakpoint
+        val minPaneHeight = (maxHeight - MaterialTheme.spacing.lg * 2)
+            .coerceAtLeast(MaterialTheme.spacing.none)
         if (isWide) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = minPaneHeight)
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg),
                 verticalAlignment = Alignment.Top
             ) {
                 Column(
-                    modifier = Modifier.weight(LEFT_PANE_WEIGHT),
+                    modifier = Modifier
+                        .weight(LEFT_PANE_WEIGHT)
+                        .fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
                 ) {
                     HeroLaunchCard(
@@ -135,7 +146,8 @@ fun ApexHomeOverview(
                         onSelectVersionClick = onSelectVersionClick,
                         onVersionSettingsClick = onVersionSettingsClick,
                         onAccountClick = onAccountClick,
-                        onDownloadClick = onDownloadClick
+                        onDownloadClick = onDownloadClick,
+                        modifier = Modifier.weight(1f)
                     )
                     QuickActionsStrip(
                         gpuInfo = gpuInfo,
@@ -150,7 +162,9 @@ fun ApexHomeOverview(
                     onRefresh = onRefreshNews,
                     onSelectItem = { selectedNewsItem = it },
                     onOpenLink = onOpenLink,
-                    modifier = Modifier.weight(RIGHT_PANE_WEIGHT)
+                    modifier = Modifier
+                        .weight(RIGHT_PANE_WEIGHT)
+                        .fillMaxHeight()
                 )
             }
         } else {
@@ -198,7 +212,8 @@ private fun HeroLaunchCard(
     onSelectVersionClick: () -> Unit,
     onVersionSettingsClick: () -> Unit,
     onAccountClick: () -> Unit,
-    onDownloadClick: () -> Unit
+    onDownloadClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
     val cardContainerColor = if (hasCustomBackground) {
@@ -221,7 +236,7 @@ private fun HeroLaunchCard(
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(
             containerColor = cardContainerColor,
@@ -232,7 +247,7 @@ private fun HeroLaunchCard(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(MaterialTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
         ) {
@@ -379,6 +394,8 @@ private fun HeroLaunchCard(
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.weight(1f))
 
             Button(
                 onClick = {

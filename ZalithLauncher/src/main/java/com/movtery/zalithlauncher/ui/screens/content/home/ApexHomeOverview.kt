@@ -22,7 +22,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -56,9 +55,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import com.movtery.guide.GuideSide
 import com.movtery.guide.guideNode
 import com.movtery.zalithlauncher.R
@@ -115,74 +116,36 @@ fun ApexHomeOverview(
         onOpenLink = onOpenLink
     )
 
-    BoxWithConstraints(
-        modifier = modifier.fillMaxSize()
+    val configuration = LocalConfiguration.current
+    val isWide = Dp(configuration.screenWidthDp.toFloat()) >= MaterialTheme.spacing.compactBreakpoint
+    val minPaneHeight = (
+        Dp(configuration.screenHeightDp.toFloat()) -
+            MaterialTheme.spacing.section -
+            MaterialTheme.spacing.lg * 2
+        ).coerceAtLeast(MaterialTheme.spacing.none)
+    val paneHeightModifier = if (minPaneHeight > MaterialTheme.spacing.none) {
+        Modifier.heightIn(min = minPaneHeight)
+    } else {
+        Modifier
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(MaterialTheme.spacing.lg)
     ) {
-        val isWide = maxWidth >= MaterialTheme.spacing.compactBreakpoint
-        val minPaneHeight = if (constraints.hasBoundedHeight) {
-            (maxHeight - MaterialTheme.spacing.lg * 2).coerceAtLeast(MaterialTheme.spacing.none)
-        } else {
-            MaterialTheme.spacing.none
-        }
-        val paneHeightModifier = if (minPaneHeight > MaterialTheme.spacing.none) {
-            Modifier.heightIn(min = minPaneHeight)
-        } else {
-            Modifier
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(MaterialTheme.spacing.lg)
-        ) {
-            if (isWide) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(LEFT_PANE_WEIGHT)
-                            .then(paneHeightModifier),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        HeroLaunchCard(
-                            account = account,
-                            profileState = profileState,
-                            version = version,
-                            isRefreshingVersion = isRefreshingVersion,
-                            gpuInfo = gpuInfo,
-                            onLaunchGame = onLaunchGame,
-                            onSelectVersionClick = onSelectVersionClick,
-                            onVersionSettingsClick = onVersionSettingsClick,
-                            onAccountClick = onAccountClick,
-                            onDownloadClick = onDownloadClick
-                        )
-                        Spacer(modifier = Modifier.height(MaterialTheme.spacing.md))
-                        QuickActionsStrip(
-                            gpuInfo = gpuInfo,
-                            onAccountClick = onAccountClick,
-                            onSelectVersionClick = onSelectVersionClick,
-                            onGpuSettingsClick = onGpuSettingsClick
-                        )
-                    }
-
-                    DiscordNewsCard(
-                        uiState = newsState,
-                        onRefresh = onRefreshNews,
-                        onSelectItem = { selectedNewsItem = it },
-                        onOpenLink = onOpenLink,
-                        modifier = Modifier
-                            .weight(RIGHT_PANE_WEIGHT)
-                            .then(paneHeightModifier)
-                    )
-                }
-            } else {
+        if (isWide) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg),
+                verticalAlignment = Alignment.Top
+            ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
+                    modifier = Modifier
+                        .weight(LEFT_PANE_WEIGHT)
+                        .then(paneHeightModifier),
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     HeroLaunchCard(
                         account = account,
@@ -196,19 +159,54 @@ fun ApexHomeOverview(
                         onAccountClick = onAccountClick,
                         onDownloadClick = onDownloadClick
                     )
+                    Spacer(modifier = Modifier.height(MaterialTheme.spacing.md))
                     QuickActionsStrip(
                         gpuInfo = gpuInfo,
                         onAccountClick = onAccountClick,
                         onSelectVersionClick = onSelectVersionClick,
                         onGpuSettingsClick = onGpuSettingsClick
                     )
-                    DiscordNewsCard(
-                        uiState = newsState,
-                        onRefresh = onRefreshNews,
-                        onSelectItem = { selectedNewsItem = it },
-                        onOpenLink = onOpenLink
-                    )
                 }
+
+                DiscordNewsCard(
+                    uiState = newsState,
+                    onRefresh = onRefreshNews,
+                    onSelectItem = { selectedNewsItem = it },
+                    onOpenLink = onOpenLink,
+                    modifier = Modifier
+                        .weight(RIGHT_PANE_WEIGHT)
+                        .then(paneHeightModifier)
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
+            ) {
+                HeroLaunchCard(
+                    account = account,
+                    profileState = profileState,
+                    version = version,
+                    isRefreshingVersion = isRefreshingVersion,
+                    gpuInfo = gpuInfo,
+                    onLaunchGame = onLaunchGame,
+                    onSelectVersionClick = onSelectVersionClick,
+                    onVersionSettingsClick = onVersionSettingsClick,
+                    onAccountClick = onAccountClick,
+                    onDownloadClick = onDownloadClick
+                )
+                QuickActionsStrip(
+                    gpuInfo = gpuInfo,
+                    onAccountClick = onAccountClick,
+                    onSelectVersionClick = onSelectVersionClick,
+                    onGpuSettingsClick = onGpuSettingsClick
+                )
+                DiscordNewsCard(
+                    uiState = newsState,
+                    onRefresh = onRefreshNews,
+                    onSelectItem = { selectedNewsItem = it },
+                    onOpenLink = onOpenLink
+                )
             }
         }
     }

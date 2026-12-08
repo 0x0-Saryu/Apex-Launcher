@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +38,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.movtery.zalithlauncher.R
@@ -97,20 +100,20 @@ fun ApexProfileAvatar(
                     .crossfade(true)
                     .build()
             }
-            SubcomposeAsyncImage(
-                model = request,
-                contentDescription = contentDescription,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(shape),
-                loading = {
-                    FallbackMinecraftOrIcon(account = account, avatarSize = avatarSize, refreshKey = refreshKey)
-                },
-                error = {
-                    FallbackMinecraftOrIcon(account = account, avatarSize = avatarSize, refreshKey = refreshKey)
-                }
-            )
+            val painter = rememberAsyncImagePainter(model = request)
+            val painterState by painter.state.collectAsState()
+            if (painterState is AsyncImagePainter.State.Success) {
+                Image(
+                    painter = painter,
+                    contentDescription = contentDescription,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(shape)
+                )
+            } else {
+                FallbackMinecraftOrIcon(account = account, avatarSize = avatarSize, refreshKey = refreshKey)
+            }
         } else {
             FallbackMinecraftOrIcon(account = account, avatarSize = avatarSize, refreshKey = refreshKey)
         }

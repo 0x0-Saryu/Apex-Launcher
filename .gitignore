@@ -17,6 +17,7 @@ local.properties
 .env
 .env.*
 !.env.example
+*.enc
 ZalithLauncher/apex_launcher*.jks
 ZalithLauncher/.release_keystore.b64
 LWJGL/build/

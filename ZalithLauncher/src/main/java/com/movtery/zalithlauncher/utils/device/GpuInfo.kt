@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.utils.device
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.GLES20
+import com.movtery.zalithlauncher.setting.launcherMMKV
 import com.movtery.zalithlauncher.utils.logging.Logger
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
@@ -133,6 +134,10 @@ fun parseGpuInfo(
 }
 
 object GpuDetector {
+    private const val KEY_VENDOR = "apex_gpu_vendor"
+    private const val KEY_RENDERER = "apex_gpu_renderer"
+    private const val KEY_GL_VERSION = "apex_gpu_gl_version"
+
     private val cachedInfo = AtomicReference<GpuInfo?>(null)
     private val probeLock = Any()
 
@@ -143,10 +148,34 @@ object GpuDetector {
         synchronized(probeLock) {
             if (!forceRefresh) {
                 cachedInfo.get()?.let { return it }
+                loadCachedFromMmkv()?.let { persisted ->
+                    cachedInfo.set(persisted)
+                    return persisted
+                }
             }
             val probed = probeEglGpu()
+            if (probed.rendererRaw.isNotBlank()) {
+                saveCachedToMmkv(probed)
+            }
             cachedInfo.set(probed)
             return probed
+        }
+    }
+
+    private fun loadCachedFromMmkv(): GpuInfo? = runCatching {
+        val mmkv = launcherMMKV()
+        val renderer = mmkv.decodeString(KEY_RENDERER)?.takeIf { it.isNotBlank() } ?: return@runCatching null
+        val vendor = mmkv.decodeString(KEY_VENDOR).orEmpty()
+        val glVersion = mmkv.decodeString(KEY_GL_VERSION)
+        parseGpuInfo(vendor, renderer, glVersion, checkDriAccess(), checkMaliNode())
+    }.getOrNull()
+
+    private fun saveCachedToMmkv(info: GpuInfo) {
+        runCatching {
+            val mmkv = launcherMMKV()
+            mmkv.encode(KEY_VENDOR, info.vendorRaw)
+            mmkv.encode(KEY_RENDERER, info.rendererRaw)
+            mmkv.encode(KEY_GL_VERSION, info.glVersionRaw)
         }
     }
 
@@ -182,7 +211,6 @@ object GpuDetector {
         if (!EGL14.eglChooseConfig(eglDisplay, eglAttributes, 0, configs, 0, 1, numConfigs, 0) ||
             numConfigs[0] == 0
         ) {
-            EGL14.eglTerminate(eglDisplay)
             Logger.error(TAG, "Failed to choose an EGL config")
             return parseGpuInfo(null, null, null, dri, maliNode)
         }
@@ -193,14 +221,12 @@ object GpuDetector {
         )
         val context = EGL14.eglCreateContext(eglDisplay, configs[0]!!, EGL14.EGL_NO_CONTEXT, contextAttributes, 0)
         if (context == EGL14.EGL_NO_CONTEXT) {
-            EGL14.eglTerminate(eglDisplay)
             Logger.error(TAG, "Failed to create EGL context")
             return parseGpuInfo(null, null, null, dri, maliNode)
         }
 
         if (!EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, context)) {
             EGL14.eglDestroyContext(eglDisplay, context)
-            EGL14.eglTerminate(eglDisplay)
             Logger.error(TAG, "Failed to make EGL context current")
             return parseGpuInfo(null, null, null, dri, maliNode)
         }
@@ -211,7 +237,7 @@ object GpuDetector {
 
         EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
         EGL14.eglDestroyContext(eglDisplay, context)
-        EGL14.eglTerminate(eglDisplay)
+        // Do NOT call eglTerminate(EGL_DEFAULT_DISPLAY): RenderThread (HWUI) shares this display process-wide.
 
         val info = parseGpuInfo(vendor, renderer, version, dri, maliNode)
         Logger.info(TAG, "Detected GPU: vendor=${info.vendor} (${info.vendorRaw}), renderer=${info.rendererRaw}, maliArch=${info.maliArchitecture}, dri=${info.hasDriRenderNode}")

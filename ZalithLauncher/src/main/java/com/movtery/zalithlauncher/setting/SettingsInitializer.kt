@@ -54,18 +54,16 @@ fun loadAllSettings(context: Context, reloadAll: Boolean = false) {
         GameSettings.jvmArgs.save(jvmArgs.replace(arg, ""))
     }
 
-    if (RendererSettings.renderer.getValue().isEmpty()) {
+    val gpuInfo = runCatching { GpuDetector.detectGpu() }.getOrNull()
+    if (RendererSettings.renderer.getValue().isEmpty() && gpuInfo != null && gpuInfo.isMali) {
         runCatching {
-            val gpuInfo = GpuDetector.detectGpu()
-            if (gpuInfo.isMali) {
-                RendererSettings.renderer.save(MobileGluesRenderer.getUniqueIdentifier())
-                RendererSettings.zinkPreferSystemDriver.save(true)
-                MaliRendererAdvisor.applyMobileGluesPreset(
-                    gpuInfo = gpuInfo,
-                    vulkanCaps = null,
-                    store = GlobalRendererConfigStore
-                )
-            }
+            RendererSettings.renderer.save(MobileGluesRenderer.getUniqueIdentifier())
+            RendererSettings.zinkPreferSystemDriver.save(true)
+            MaliRendererAdvisor.applyMobileGluesPreset(
+                gpuInfo = gpuInfo,
+                vulkanCaps = null,
+                store = GlobalRendererConfigStore
+            )
         }
     }
 }

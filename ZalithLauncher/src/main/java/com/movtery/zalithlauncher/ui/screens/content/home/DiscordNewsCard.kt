@@ -22,10 +22,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -112,7 +110,7 @@ fun DiscordNewsCard(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(MaterialTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
         ) {
@@ -234,8 +232,6 @@ fun DiscordNewsCard(
                             onSelectItem = onSelectItem
                         )
                     }
-
-                    Spacer(modifier = Modifier.weight(1f))
 
                     val inviteUrl = BuildKeys.DISCORD_INVITE_URL.trim()
                     if (inviteUrl.isNotEmpty()) {
@@ -409,7 +405,7 @@ private const val NEWS_SUB_SURFACE_WALLPAPER_ALPHA = 0.76f
 private const val NEWS_BORDER_WALLPAPER_ALPHA = 0.28f
 
 @Composable
-private fun ColumnScope.NewsFriendlyFallbackContent(
+private fun NewsFriendlyFallbackContent(
     containerColor: Color,
     onOpenLink: (String) -> Unit,
     onRetry: (() -> Unit)?
@@ -436,8 +432,6 @@ private fun ColumnScope.NewsFriendlyFallbackContent(
             )
         }
     }
-
-    Spacer(modifier = Modifier.weight(1f))
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm),

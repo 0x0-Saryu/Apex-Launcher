@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -535,12 +536,19 @@ private fun NavigationUI(
             )
         }
 
+        val activity = LocalActivity.current
         NestedNavDisplay(
             ownerKey = screenBackStackModel.mainScreen,
             backStack = backStack,
             modifier = modifier,
             onBack = {
-                onBack(backStack)
+                val atRoot = backStack.size <= 1 &&
+                    (currentKey !is BackStackNavKey<*> || currentKey.backStack.size <= 1)
+                if (atRoot) {
+                    activity?.finish()
+                } else {
+                    onBack(backStack)
+                }
             },
             transitionSpec = rememberTransitionSpec(),
             popTransitionSpec = rememberTransitionSpec(),

@@ -21,14 +21,13 @@ package com.movtery.zalithlauncher.ui.screens.content.home
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -113,28 +112,73 @@ fun ApexHomeOverview(
     )
 
     BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(MaterialTheme.spacing.lg)
+        modifier = modifier.fillMaxSize()
     ) {
         val isWide = maxWidth >= MaterialTheme.spacing.compactBreakpoint
-        val minPaneHeight = (maxHeight - MaterialTheme.spacing.lg * 2)
-            .coerceAtLeast(MaterialTheme.spacing.none)
-        if (isWide) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = minPaneHeight)
-                    .height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg),
-                verticalAlignment = Alignment.Top
-            ) {
+        val minPaneHeight = if (constraints.hasBoundedHeight) {
+            (maxHeight - MaterialTheme.spacing.lg * 2).coerceAtLeast(MaterialTheme.spacing.none)
+        } else {
+            MaterialTheme.spacing.none
+        }
+        val paneHeightModifier = if (minPaneHeight > MaterialTheme.spacing.none) {
+            Modifier.heightIn(min = minPaneHeight)
+        } else {
+            Modifier
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(MaterialTheme.spacing.lg)
+        ) {
+            if (isWide) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(LEFT_PANE_WEIGHT)
+                            .then(paneHeightModifier),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        HeroLaunchCard(
+                            account = account,
+                            profileState = profileState,
+                            version = version,
+                            isRefreshingVersion = isRefreshingVersion,
+                            gpuInfo = gpuInfo,
+                            onLaunchGame = onLaunchGame,
+                            onSelectVersionClick = onSelectVersionClick,
+                            onVersionSettingsClick = onVersionSettingsClick,
+                            onAccountClick = onAccountClick,
+                            onDownloadClick = onDownloadClick
+                        )
+                        Spacer(modifier = Modifier.height(MaterialTheme.spacing.md))
+                        QuickActionsStrip(
+                            gpuInfo = gpuInfo,
+                            onAccountClick = onAccountClick,
+                            onSelectVersionClick = onSelectVersionClick,
+                            onGpuSettingsClick = onGpuSettingsClick
+                        )
+                    }
+
+                    DiscordNewsCard(
+                        uiState = newsState,
+                        onRefresh = onRefreshNews,
+                        onSelectItem = { selectedNewsItem = it },
+                        onOpenLink = onOpenLink,
+                        modifier = Modifier
+                            .weight(RIGHT_PANE_WEIGHT)
+                            .then(paneHeightModifier)
+                    )
+                }
+            } else {
                 Column(
-                    modifier = Modifier
-                        .weight(LEFT_PANE_WEIGHT)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
                 ) {
                     HeroLaunchCard(
                         account = account,
@@ -146,8 +190,7 @@ fun ApexHomeOverview(
                         onSelectVersionClick = onSelectVersionClick,
                         onVersionSettingsClick = onVersionSettingsClick,
                         onAccountClick = onAccountClick,
-                        onDownloadClick = onDownloadClick,
-                        modifier = Modifier.weight(1f)
+                        onDownloadClick = onDownloadClick
                     )
                     QuickActionsStrip(
                         gpuInfo = gpuInfo,
@@ -155,47 +198,13 @@ fun ApexHomeOverview(
                         onSelectVersionClick = onSelectVersionClick,
                         onGpuSettingsClick = onGpuSettingsClick
                     )
+                    DiscordNewsCard(
+                        uiState = newsState,
+                        onRefresh = onRefreshNews,
+                        onSelectItem = { selectedNewsItem = it },
+                        onOpenLink = onOpenLink
+                    )
                 }
-
-                DiscordNewsCard(
-                    uiState = newsState,
-                    onRefresh = onRefreshNews,
-                    onSelectItem = { selectedNewsItem = it },
-                    onOpenLink = onOpenLink,
-                    modifier = Modifier
-                        .weight(RIGHT_PANE_WEIGHT)
-                        .fillMaxHeight()
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
-            ) {
-                HeroLaunchCard(
-                    account = account,
-                    profileState = profileState,
-                    version = version,
-                    isRefreshingVersion = isRefreshingVersion,
-                    gpuInfo = gpuInfo,
-                    onLaunchGame = onLaunchGame,
-                    onSelectVersionClick = onSelectVersionClick,
-                    onVersionSettingsClick = onVersionSettingsClick,
-                    onAccountClick = onAccountClick,
-                    onDownloadClick = onDownloadClick
-                )
-                QuickActionsStrip(
-                    gpuInfo = gpuInfo,
-                    onAccountClick = onAccountClick,
-                    onSelectVersionClick = onSelectVersionClick,
-                    onGpuSettingsClick = onGpuSettingsClick
-                )
-                DiscordNewsCard(
-                    uiState = newsState,
-                    onRefresh = onRefreshNews,
-                    onSelectItem = { selectedNewsItem = it },
-                    onOpenLink = onOpenLink
-                )
             }
         }
     }
@@ -247,7 +256,7 @@ private fun HeroLaunchCard(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(MaterialTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
         ) {
@@ -394,8 +403,6 @@ private fun HeroLaunchCard(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.weight(1f))
 
             Button(
                 onClick = {

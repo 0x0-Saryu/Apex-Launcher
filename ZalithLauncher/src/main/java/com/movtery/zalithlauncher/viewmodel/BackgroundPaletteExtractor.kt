@@ -118,7 +118,7 @@ internal fun extractSeedColorFromFile(
         }
     }.getOrNull() ?: return null
 
-    return try {
+    return runCatching {
         val width = bitmap.width.coerceAtLeast(1)
         val height = bitmap.height.coerceAtLeast(1)
         val step = max(1, max(width, height) / SAMPLE_TARGET_SIZE)
@@ -136,7 +136,7 @@ internal fun extractSeedColorFromFile(
         } finally {
             if (scaled !== bitmap) scaled.recycle()
         }
-    } finally {
+    }.getOrNull().also {
         bitmap.recycle()
     }
 }

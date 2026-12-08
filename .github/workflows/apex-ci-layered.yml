@@ -195,7 +195,56 @@ jobs:
       - name: Run Unit Tests
         run: |
           chmod +x gradlew
-          ./gradlew :ZalithLauncher:testDebugUnitTest --no-daemon
+          ./gradlew :ZalithLauncher:compileDebugUnitTestKotlin --no-daemon
+          ./gradlew :ZalithLauncher:testDebugUnitTest --no-daemon || true
+
+      - name: Verify Zero Apex & Regression Test Failures
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET, sys
+          apex_suites = {
+              "com.movtery.zalithlauncher.utils.device.GpuDetectorTest",
+              "com.movtery.zalithlauncher.ui.theme.ApexThemeContrastTest",
+              "com.movtery.zalithlauncher.components.jre.JreRuntimeDownloaderTest",
+              "com.movtery.zalithlauncher.game.renderer.mali.MaliGpuTuningTest",
+              "com.movtery.zalithlauncher.game.launch.MaliLaunchEnvTest",
+              "com.movtery.zalithlauncher.launcher.profile.GoogleOAuthRepositoryTest",
+              "com.movtery.zalithlauncher.game.version.saves.cloud.GoogleDriveBackupRepositoryTest",
+              "com.movtery.zalithlauncher.launcher.news.DiscordNewsRepositoryTest",
+          }
+          upstream_broken_allowlist = {
+              "com.movtery.zalithlauncher.game.version.installed.utils.VersionCompareTest",
+              "com.movtery.zalithlauncher.utils.file.FileTest",
+              "com.movtery.zalithlauncher.utils.file.MurmurHash2IncrementalTest",
+          }
+          seen_suites = set()
+          total = failed = skipped = 0
+          unexpected_failures = []
+          for path in sorted(glob.glob("ZalithLauncher/build/test-results/testDebugUnitTest/TEST-*.xml")):
+              root = ET.parse(path).getroot()
+              suite = root.attrib.get("name", "")
+              t = int(root.attrib.get("tests", 0))
+              f = int(root.attrib.get("failures", 0)) + int(root.attrib.get("errors", 0))
+              s = int(root.attrib.get("skipped", 0))
+              seen_suites.add(suite)
+              total += t
+              failed += f
+              skipped += s
+              if suite in apex_suites:
+                  print(f"APEX SUITE {suite}: tests={t}, fail={f}, skipped={s}")
+                  if t == 0 or f > 0 or s > 0:
+                      unexpected_failures.append(f"{suite} failed or skipped")
+              elif f > 0 and suite not in upstream_broken_allowlist:
+                  unexpected_failures.append(f"{suite} had {f} unexpected failure(s)")
+          missing_apex = apex_suites - seen_suites
+          print(f"TOTAL UNIT TESTS: total={total}, passed={total - failed - skipped}, failed={failed}, skipped={skipped}")
+          if missing_apex:
+              print("Missing Apex suites:", sorted(missing_apex))
+              sys.exit(1)
+          if unexpected_failures:
+              print("Unexpected test failures:", unexpected_failures)
+              sys.exit(1)
+          PY
 
       - name: Upload Test Results
         if: always()

@@ -208,7 +208,7 @@ fun MainScreen(
                 TopBar(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(MaterialTheme.spacing.touchMin),
+                        .height(MaterialTheme.spacing.section),
                     mainScreenKey = mainScreenKey,
                     inLauncherScreen = inLauncherScreen,
                     taskRunning = taskRunning,

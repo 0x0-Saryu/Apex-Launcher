@@ -57,7 +57,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -115,51 +114,77 @@ fun ApexNavigationShell(
         val useRail = maxWidth >= MaterialTheme.spacing.compactBreakpoint
 
         if (useRail) {
+            val railContainerColor = if (useTransparentContainer) {
+                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = RAIL_WALLPAPER_ALPHA)
+            } else {
+                MaterialTheme.colorScheme.surfaceContainer
+            }
             Row(modifier = Modifier.fillMaxSize()) {
                 Surface(
                     modifier = Modifier
-                        .width(52.dp)
+                        .width(MaterialTheme.spacing.navRailWidth)
                         .fillMaxHeight(),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = railContainerColor,
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(vertical = MaterialTheme.spacing.sm),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm, Alignment.CenterVertically)
-                    ) {
-                        ApexPrimaryDestination.entries.forEach { destination ->
-                            val isSelected = selectedDestination == destination
-                            val label = stringResource(destination.labelRes)
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .padding(vertical = MaterialTheme.spacing.lg),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(
+                                MaterialTheme.spacing.lg,
+                                Alignment.CenterVertically
+                            )
+                        ) {
+                            ApexPrimaryDestination.entries.forEach { destination ->
+                                val isSelected = selectedDestination == destination
+                                val label = stringResource(destination.labelRes)
+                                Box(
+                                    modifier = Modifier
+                                        .size(
+                                            width = MaterialTheme.spacing.navRailPillWidth,
+                                            height = MaterialTheme.spacing.navRailPillHeight
+                                        )
+                                        .clip(RoundedCornerShape(MaterialTheme.spacing.lg))
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                            else Color.Transparent
+                                        )
+                                        .semantics {
+                                            selected = isSelected
+                                            contentDescription = label
+                                            role = Role.Tab
+                                        }
+                                        .clickable { onSelectDestination(destination) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(destination.iconRes),
+                                        contentDescription = label,
+                                        tint = if (isSelected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.size(MaterialTheme.spacing.iconMd)
+                                    )
+                                }
+                            }
+                        }
+                        if (useTransparentContainer) {
                             Box(
                                 modifier = Modifier
-                                    .size(width = 40.dp, height = 36.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .width(MaterialTheme.spacing.hairLine)
+                                    .fillMaxHeight()
                                     .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                        else Color.Transparent
+                                        MaterialTheme.colorScheme.outlineVariant.copy(
+                                            alpha = RAIL_DIVIDER_ALPHA
+                                        )
                                     )
-                                    .semantics {
-                                        selected = isSelected
-                                        contentDescription = label
-                                        role = Role.Tab
-                                    }
-                                    .clickable { onSelectDestination(destination) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(destination.iconRes),
-                                    contentDescription = label,
-                                    tint = if (isSelected) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    modifier = Modifier.size(MaterialTheme.spacing.iconMd)
-                                )
-                            }
+                            )
                         }
                     }
                 }
@@ -231,3 +256,6 @@ fun ApexNavigationShell(
         }
     }
 }
+
+private const val RAIL_WALLPAPER_ALPHA = 0.72f
+private const val RAIL_DIVIDER_ALPHA = 0.25f

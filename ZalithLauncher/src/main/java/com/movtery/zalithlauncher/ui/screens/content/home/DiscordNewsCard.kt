@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,9 +32,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -63,6 +65,7 @@ import com.movtery.zalithlauncher.launcher.news.NewsItem
 import com.movtery.zalithlauncher.launcher.news.NewsUiState
 import com.movtery.zalithlauncher.ui.components.MarkdownView
 import com.movtery.zalithlauncher.ui.theme.spacing
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 
 /**
  * Displays live community announcements fetched from the Apex Discord news relay inside the home UI.
@@ -75,13 +78,35 @@ fun DiscordNewsCard(
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ElevatedCard(
+    val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
+    val cardContainerColor = if (hasCustomBackground) {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = NEWS_CARD_WALLPAPER_ALPHA)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val subSurfaceColor = if (hasCustomBackground) {
+        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = NEWS_SUB_SURFACE_WALLPAPER_ALPHA)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val cardBorder = if (hasCustomBackground) {
+        BorderStroke(
+            MaterialTheme.spacing.hairLine,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = NEWS_BORDER_WALLPAPER_ALPHA)
+        )
+    } else {
+        null
+    }
+
+    Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        colors = CardDefaults.cardColors(
+            containerColor = cardContainerColor,
             contentColor = MaterialTheme.colorScheme.onSurface
-        )
+        ),
+        elevation = CardDefaults.elevatedCardElevation(),
+        border = cardBorder
     ) {
         Column(
             modifier = Modifier
@@ -154,6 +179,7 @@ fun DiscordNewsCard(
 
                 is NewsUiState.NotConfigured -> {
                     NewsFriendlyFallbackContent(
+                        containerColor = subSurfaceColor,
                         onOpenLink = onOpenLink,
                         onRetry = null
                     )
@@ -177,6 +203,7 @@ fun DiscordNewsCard(
                         }
                         NewsItemsList(
                             items = uiState.cachedItems.take(MAX_VISIBLE_NEWS_ITEMS),
+                            itemContainerColor = subSurfaceColor,
                             onSelectItem = onSelectItem
                         )
                         TextButton(onClick = onRefresh) {
@@ -184,6 +211,7 @@ fun DiscordNewsCard(
                         }
                     } else {
                         NewsFriendlyFallbackContent(
+                            containerColor = subSurfaceColor,
                             onOpenLink = onOpenLink,
                             onRetry = onRefresh
                         )
@@ -200,6 +228,7 @@ fun DiscordNewsCard(
                     } else {
                         NewsItemsList(
                             items = uiState.items.take(MAX_VISIBLE_NEWS_ITEMS),
+                            itemContainerColor = subSurfaceColor,
                             onSelectItem = onSelectItem
                         )
                     }
@@ -219,12 +248,14 @@ fun DiscordNewsCard(
 @Composable
 private fun NewsItemsList(
     items: List<NewsItem>,
+    itemContainerColor: Color,
     onSelectItem: (NewsItem) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)) {
         items.forEachIndexed { index, item ->
             NewsRowItem(
                 item = item,
+                containerColor = itemContainerColor,
                 onClick = { onSelectItem(item) }
             )
             if (index < items.lastIndex) {
@@ -237,12 +268,13 @@ private fun NewsItemsList(
 @Composable
 private fun NewsRowItem(
     item: NewsItem,
+    containerColor: Color,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = containerColor
     ) {
         Column(
             modifier = Modifier
@@ -368,15 +400,19 @@ fun DiscordNewsDetailSheet(
 }
 
 private const val MAX_VISIBLE_NEWS_ITEMS = 4
+private const val NEWS_CARD_WALLPAPER_ALPHA = 0.80f
+private const val NEWS_SUB_SURFACE_WALLPAPER_ALPHA = 0.76f
+private const val NEWS_BORDER_WALLPAPER_ALPHA = 0.28f
 
 @Composable
 private fun NewsFriendlyFallbackContent(
+    containerColor: Color,
     onOpenLink: (String) -> Unit,
     onRetry: (() -> Unit)?
 ) {
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = containerColor
     ) {
         Column(
             modifier = Modifier

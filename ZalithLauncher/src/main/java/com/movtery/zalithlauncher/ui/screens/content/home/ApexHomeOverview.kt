@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,8 +36,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -68,6 +69,7 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.device.GpuInfo
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -198,13 +200,35 @@ private fun HeroLaunchCard(
     onAccountClick: () -> Unit,
     onDownloadClick: () -> Unit
 ) {
-    ElevatedCard(
+    val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
+    val cardContainerColor = if (hasCustomBackground) {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = HERO_CARD_WALLPAPER_ALPHA)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val subSurfaceColor = if (hasCustomBackground) {
+        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = SUB_SURFACE_WALLPAPER_ALPHA)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val cardBorder = if (hasCustomBackground) {
+        BorderStroke(
+            MaterialTheme.spacing.hairLine,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = CARD_BORDER_WALLPAPER_ALPHA)
+        )
+    } else {
+        null
+    }
+
+    Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        colors = CardDefaults.cardColors(
+            containerColor = cardContainerColor,
             contentColor = MaterialTheme.colorScheme.onSurface
-        )
+        ),
+        elevation = CardDefaults.elevatedCardElevation(),
+        border = cardBorder
     ) {
         Column(
             modifier = Modifier
@@ -280,7 +304,7 @@ private fun HeroLaunchCard(
 
             Surface(
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = subSurfaceColor,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (isRefreshingVersion) {
@@ -465,3 +489,6 @@ private fun QuickActionsStrip(
 
 private const val LEFT_PANE_WEIGHT = 1.05f
 private const val RIGHT_PANE_WEIGHT = 0.95f
+private const val HERO_CARD_WALLPAPER_ALPHA = 0.82f
+private const val SUB_SURFACE_WALLPAPER_ALPHA = 0.78f
+private const val CARD_BORDER_WALLPAPER_ALPHA = 0.28f

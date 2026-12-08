@@ -48,6 +48,9 @@ data class ApexSpacing(
     val iconMd: Dp = 18.dp,
     val iconLg: Dp = 20.dp,
     val avatarLg: Dp = 44.dp,
+    val navRailWidth: Dp = 52.dp,
+    val navRailPillWidth: Dp = 40.dp,
+    val navRailPillHeight: Dp = 36.dp,
     val cardMediaHeight: Dp = 136.dp,
     val compactBreakpoint: Dp = 600.dp,
 )

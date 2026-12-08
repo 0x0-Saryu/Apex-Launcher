@@ -1,56 +1,125 @@
-# Zalith Launcher 2
-![Downloads](https://img.shields.io/github/downloads/ZalithLauncher/ZalithLauncher2/total)
-[![Sponsor](https://img.shields.io/badge/sponsor-30363D?logo=GitHub-Sponsors)](https://afdian.com/a/MovTery)
+# Apex Launcher
 
-[简体中文](README.md) | [繁體中文](README_ZH_TW.md)
+[![CI](https://github.com/kaito65452/Apex-Launcher/actions/workflows/apex-ci-layered.yml/badge.svg)](https://github.com/kaito65452/Apex-Launcher/actions/workflows/apex-ci-layered.yml)
+[![Release](https://img.shields.io/github/v/release/kaito65452/Apex-Launcher)](https://github.com/kaito65452/Apex-Launcher/releases)
+[![Downloads](https://img.shields.io/github/downloads/kaito65452/Apex-Launcher/total)](https://github.com/kaito65452/Apex-Launcher/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
+[English](README.md) | [繁體中文](README_ZH_TW.md) | [Bahasa Indonesia](README_ID.md)
 
 > [!IMPORTANT]
-> This project is **completely separate** from [ZalithLauncher](https://github.com/ZalithLauncher/ZalithLauncher).  
+> **Apex Launcher** is an independent, unofficial derivative fork of [**Zalith Launcher 2**](https://github.com/ZalithLauncher/ZalithLauncher2) (created by MovTery and contributors), built on top of [**PojavLauncher**](https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk/app_pojavlauncher/src/main/jni)'s launching core under the **GPL-3.0** license. It is separate from official Zalith Launcher / Zalith Launcher 2 releases.
 
-**Zalith Launcher 2** is a newly designed launcher for **Android devices** tailored for [Minecraft: Java Edition](https://www.minecraft.net/). The project uses [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk/app_pojavlauncher/src/main/jni) as its core launching engine and features a modern UI built with **Jetpack Compose** and **Material Design 3**.  
-We are currently building our official website [zalithlauncher.cn](https://zalithlauncher.cn)  
-Additionally, we are aware that a third-party website has been set up using the name “Zalith Launcher”, appearing to be official. Please note: **this site was not created by us**. It exploits the name to display ads for profit. We **do not participate in, endorse, or trust** such content.  
-Please stay vigilant and **protect your personal privacy**!
+**Apex Launcher** is a modern [Minecraft: Java Edition](https://www.minecraft.net/) launcher for **Android devices**, built with **Jetpack Compose** and **Material 3 Expressive**.
 
-## 🌐 Language and Translation Support
+---
 
-We are using the Weblate platform to translate Zalith Launcher 2. You're welcome to join our [Weblate project](https://hosted.weblate.org/projects/zalithlauncher2) and contribute to the translations!  
-Thank you to every language contributor for helping make Zalith Launcher 2 more multilingual and global!
+## Vision & Philosophy
 
-## 📦 Build Instructions (For Developers)
+### Vision
+Make modern *Minecraft: Java Edition* on Android genuinely fast, reliable, and visually cohesive across **real-world ARM Mali devices** — not just flagship Snapdragon chips — without shipping a bloated installer.
 
-> The following section is for developers who wish to contribute or build the project locally.
+### Core Pillars
+
+1. **Mali-First Hardware Respect**
+   - Detects GPU vendor and ARM Mali generations (`Midgard`, `Bifrost`, `Valhall`, and `5th Gen` Immortalis/Mali) alongside Vulkan driver capabilities (`multiDrawIndirect`, `fillModeNonSolid`) via `GpuInfo` and `VulkanCapabilities`.
+   - Applies non-destructive, per-generation **MobileGlues** tuning presets (`MaliRendererAdvisor` in `MaliGpuTuning.kt`), **Kopper / Zink** system-driver Vulkan environment overrides (`POJAV_ZINK_PREFER_SYSTEM_DRIVER`, lazy descriptors, single-file Mesa shader disk cache), and **Panfrost** support on devices with `/dev/dri` kernel support.
+   - Ships native C/JNI fixes tailored for heterogeneous mobile SoCs:
+     - **big.LITTLE CPU Affinity (`bigcoreaffinity.c`):** Binds game threads across all performance/prime cores (`>= 70%` of maximum core frequency, or custom `APEX_BIGCORE_MASK`) rather than pinning to a single core.
+     - **EGL & Surface Wait Fixes (`gl_bridge.c`, `egl_bridge.c`):** Automatic 24-bit → 16-bit depth fallback for older Mali/ANGLE configurations, bounded surface polling (`APEX_SURFACE_WAIT_MS`), and Panfrost single-file Mesa shader cache (`MESA_DISK_CACHE_SINGLE_FILE`).
+
+2. **Slim Installer, On-Demand Runtimes**
+   - Decouples heavy Java 8, 17, 21, and 25 runtime archives from the APK (`scripts/generate_runtimes_manifest.py` and the `runtimes-v1` GitHub Release).
+   - `JreRuntimeDownloader` fetches [`runtimes-manifest.json`](https://github.com/kaito65452/Apex-Launcher/releases/download/runtimes-v1/runtimes-manifest.json), downloads only the universal package and target ABI archive (`arm`, `arm64`, `x86`, `x86_64`) needed by the selected Minecraft version, and verifies **SHA-256** checksums before extraction.
+   - CI enforces slim APK builds via `enforce_slim_apk` in `.github/workflows/apex-ci-layered.yml`.
+
+3. **Expressive Gray & Crimson Identity**
+   - Built with **Jetpack Compose** (`composeBom 2026.11.01`) and **Material 3 Expressive** (`material3 1.5.0`) following [`DESIGN_RULES.md`](DESIGN_RULES.md).
+   - Adaptive `ApexNavigationShell` switches cleanly between a bottom `NavigationBar` on compact portrait screens and a side `NavigationRail` on medium/expanded displays with edge-to-edge `safeDrawing` window insets.
+   - Default `APEX_CRIMSON` theme pairs neutral Charcoal Gray surfaces (`#121214`–`#36343A`, `#18181B` brand backdrop) with Dark Crimson accents (`#9E1B32` / `#8E0E24`), with full light/dark parity and optional Android 12+ Material You `DYNAMIC` color support.
+
+4. **Player-Owned Convenience & Community**
+   - **Flexible Profile Avatars (`ApexProfileManager`):** Choose between your Minecraft skin avatar, an optional **Google OAuth 2.0 PKCE** loopback sign-in profile photo (`GoogleOAuthRepository`), or a local image selected via the Android Photo Picker (`PickVisualMedia`).
+   - **Google Drive World Backups (`GoogleDriveBackupRepository`, `WorldBackupManager`):** Optional resumable chunked backup and restore of Minecraft world archives restricted strictly to the `drive.file` scope (accessing only files created by Apex Launcher).
+   - **Read-Only Discord Community News (`DiscordNewsCard`):** Surfaces community announcements directly inside the Home screen via an external cached JSON relay (`DISCORD_NEWS_URL`; see [`templates/discord-news-worker/`](templates/discord-news-worker/README.md)) with **zero Discord Bot Tokens embedded in the APK**.
+
+5. **Open-Source Attribution**
+   - Apex Launcher stands on the shoulders of [**Zalith Launcher 2**](https://github.com/ZalithLauncher/ZalithLauncher2) (MovTery & contributors), [**PojavLauncher**](https://github.com/PojavLauncherTeam/PojavLauncher), [**MobileGlues**](https://github.com/MobileGL-Dev/MobileGlues), [**Mesa / Kopper Zink / Panfrost**](https://mesa3d.org/), and the broader GPLv3 mobile Minecraft community.
+
+---
+
+## Downloads & Releases
+
+Pre-built APKs and on-demand Java runtime manifests are published on the [**Apex Launcher Releases**](https://github.com/kaito65452/Apex-Launcher/releases) page:
+
+- **Launcher APKs:** Available as universal (`all`) or per-ABI (`arm64`, `arm`, `x86_64`, `x86`) builds.
+- **On-Demand Java Runtimes (`runtimes-v1`):** Managed automatically inside the app via `runtimes-manifest.json`.
+
+---
+
+## Build Instructions (For Developers)
+
+> The following instructions are for developers who want to build or contribute to Apex Launcher locally.
 
 ### Requirements
 
-* Android Studio **Bumblebee** or newer
-* Android SDK:
-  * **Minimum API level**: 26
-  * **Target API level**: 35
-* JDK 11
+- **Android Studio** (recent stable supporting AGP `9.3.0`) or Gradle CLI
+- **JDK 21** (required for AGP `9.3.0` / Gradle build)
+- **Android SDK:**
+  - `minSdk`: **26** (Android 8.0)
+  - `targetSdk`: **34** (Android 14)
+  - `compileSdk`: **37** (`minorApiLevel = 2`)
+- **Android NDK:** `25.2.9519653` (or `27.0.12077973` in CI)
+- **Rust toolchain** (`stable`) with Android targets (`aarch64-linux-android`, `armv7-linux-androideabi`, `i686-linux-android`, `x86_64-linux-android`) and `cargo-ndk` (required for `PetLib/rust`)
 
-### Build Steps
+### Setup & Build Steps
 
-```bash
-git clone git@github.com:ZalithLauncher/ZalithLauncher2.git
-# Open the project in Android Studio and build
-```
+1. **Clone the repository with submodules:**
+   ```bash
+   git clone --recursive https://github.com/kaito65452/Apex-Launcher.git
+   cd Apex-Launcher
+   ```
 
-## 📜 License
+2. **Generate local `.env` configuration:**
+   ```bash
+   python3 scripts/setup_keys.py --generate-missing
+   ```
+   Review [`.env.example`](.env.example) for optional integration variables (`OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_ID`, `CURSEFORGE_API_KEY`, `DISCORD_NEWS_URL`, `DISCORD_INVITE_URL`, `RUNTIME_MANIFEST_URL`). Never commit `.env` or `.jks` keystores to Git.
+
+3. **Build & verify locally:**
+   ```bash
+   # Build Debug APK (all ABIs, or pass -Darch=arm64 for arm64-v8a only)
+   ./gradlew :ZalithLauncher:assembleDebug
+
+   # Run Design Rules & Android Lint checks
+   ./gradlew :ZalithLauncher:detektDesign :ZalithLauncher:lintDebug
+   ```
+
+### GitHub Actions Workflows
+
+- [`.github/workflows/apex-ci-layered.yml`](.github/workflows/apex-ci-layered.yml) — Secret guard, manifest validation, `detektDesign`, `lintDebug`, unit tests, and slim APK verification.
+- [`.github/workflows/build.yml`](.github/workflows/build.yml) / [`release_ci.yml`](.github/workflows/release_ci.yml) — Multi-architecture (`all`, `arm`, `arm64`, `x86`, `x86_64`) Debug & Release APK builds.
+- [`.github/workflows/apex-runtimes-release.yml`](.github/workflows/apex-runtimes-release.yml) — Generates and publishes `runtimes-manifest.json` and decoupled Java 8/17/21/25 runtime archives.
+- [`.github/workflows/apex-generate-keystore.yml`](.github/workflows/apex-generate-keystore.yml) — Generates base64 release keystore credentials for CI signing.
+
+---
+
+## License & Upstream Attribution
 
 This project is licensed under the **[GPL-3.0 license](LICENSE)**.
 
-### Additional Terms (Pursuant to Section 7 of the GPLv3 License)
+### Upstream Attribution & GPLv3 Section 7 Terms
 
-1. When distributing a modified version of this program, you must reasonably modify the program's name or version number to distinguish it from the original version. (According to [GPLv3, 7(c)](https://github.com/ZalithLauncher/ZalithLauncher2/blob/969827b/LICENSE#L372-L374))
-    - Modified versions **must not include the original program name "ZalithLauncher" or its abbreviation "ZL" in their name, nor use any name that is similar enough to cause confusion with the official name**.
-    - All modified versions **must clearly indicate that they are “Unofficial Modified Versions” on the program’s startup screen or main interface**.
-    - The application name of the program can be modified in [gradle.properties](./ZalithLauncher/gradle.properties).
+Apex Launcher is a derivative work of **Zalith Launcher 2** (`Copyright (C) 2025-2026 MovTery and contributors`). In accordance with **GPL-3.0** and upstream Zalith Launcher 2 Section 7 terms:
 
-2. You must not remove the copyright notices displayed by the program. (According to [GPLv3, 7(b)](https://github.com/ZalithLauncher/ZalithLauncher2/blob/969827b/LICENSE#L368-L370))
+1. **Distinct Branding (GPLv3, 7(c)):** Modified versions must clearly distinguish their name and version from upstream Zalith Launcher (`ZalithLauncher` / `ZL`) and identify themselves as unofficial modified/derivative versions. Apex Launcher configures its distinct branding in [`ZalithLauncher/gradle.properties`](ZalithLauncher/gradle.properties) (`Apex Launcher`, `.apex` application ID suffix).
+2. **Copyright Preservation (GPLv3, 7(b)):** All upstream copyright notices and license headers are preserved across source files and documentation.
+3. **Proprietary Legal Documents Exclusion:** Upstream Zalith Launcher 2's User Agreement and Privacy Policy (`legal-docs`) are proprietary documents not covered by the GPL-3.0 license. Fork/community builds without `LEGAL_DOCS_TOKEN` do not bundle them and skip that upstream consent screen.
 
-3. The User Agreement and Privacy Policy are proprietary legal documents of this project and are **not covered by the GPL-3.0 license**: they are distributed only with official builds, and modified versions must not bundle, copy, or imitate them; builds without these files will skip the agreement consent screen at startup.
+- Upstream project: [ZalithLauncher/ZalithLauncher2](https://github.com/ZalithLauncher/ZalithLauncher2)
+- Upstream author sponsorship (MovTery): [Afdian](https://afdian.com/a/MovTery)
+
+---
 
 ## Open Source Libraries and Licenses
 
@@ -66,7 +135,7 @@ This software uses the following open source libraries:
 | Apache Commons Compress               | -                                                                                                             | Apache 2.0           | [Link↗](https://commons.apache.org/proper/commons-compress)                        |
 | Apache Commons IO                     | -                                                                                                             | Apache 2.0           | [Link↗](https://commons.apache.org/proper/commons-io)                              |
 | ByteHook                              | Copyright © 2020-2024 ByteDance, Inc.                                                                         | MIT License          | [Link↗](https://github.com/bytedance/bhook)                                        |
-| BuildKeys                             | Copyright © 2026 MovTery                                                                                      | Aoache 2.0           | [Link↗](https://github.com/MovTery/BuildKeys)                                      |
+| BuildKeys                             | Copyright © 2026 MovTery                                                                                      | Apache 2.0           | [Link↗](https://github.com/MovTery/BuildKeys)                                      |
 | Coil Compose                          | Copyright © 2025 Coil Contributors                                                                            | Apache 2.0           | [Link↗](https://github.com/coil-kt/coil)                                           |
 | Coil Gifs                             | Copyright © 2025 Coil Contributors                                                                            | Apache 2.0           | [Link↗](https://github.com/coil-kt/coil)                                           |
 | Coil SVG                              | Copyright © 2025 Coil Contributors                                                                            | Apache 2.0           | [Link↗](https://github.com/coil-kt/coil)                                           |

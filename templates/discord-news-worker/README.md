@@ -1,23 +1,31 @@
-# Apex Launcher Discord News Relay (Template)
+# Apex Dev Server Discord News & Web Connect Relay
 
-This Cloudflare Worker proxies read-only announcements from a Discord channel to
-Apex Launcher as cached JSON without exposing a Discord Bot Token inside the APK.
+Pre-configured Cloudflare Worker for **Apex Dev Server**:
+- **Guild ID:** `1579798892839436411`
+- **News Channel ID:** `1579816511592333362`
+- **Invite URL:** `https://discord.gg/EjfYHpHmR`
 
-## Setup
+## Endpoints
+- `GET /` or `GET /news.json` — Returns cached JSON matching `DiscordNewsRepository.DiscordNewsFeedDto` (`schemaVersion`, `updatedAt`, `items`).
+- `GET /connect` (or `/invite`, `/discord`) — Redirects (`302`) to the Discord server invite (pass `?preview=1` for a standalone web card).
+- `GET /health` — Confirms worker & `DISCORD_BOT_TOKEN` status.
 
-1. Install Wrangler (`npm install -g wrangler`) and log in (`wrangler login`).
-2. Put your secrets in Cloudflare (never in `.env` or Android code):
+## Deploy Setup
+1. Install Wrangler and authenticate:
    ```sh
-   wrangler secret put DISCORD_BOT_TOKEN
-   wrangler secret put DISCORD_CHANNEL_ID
+   npm install -g wrangler
+   wrangler login
    ```
-3. Set `DISCORD_GUILD_ID` in `wrangler.toml` (optional, enables direct message links).
-4. Deploy:
+2. Add your Discord Bot Token as a Cloudflare secret (the bot needs **View Channel** & **Read Message History** on channel `1579816511592333362` + **Message Content Intent** enabled in Discord Developer Portal):
+   ```sh
+   cd templates/discord-news-worker
+   wrangler secret put DISCORD_BOT_TOKEN
+   ```
+3. Deploy:
    ```sh
    wrangler deploy
    ```
-5. Put the deployed `https://<your-worker>.workers.dev` URL into `.env` as `DISCORD_NEWS_URL`
-   and sync via:
+4. Update `DISCORD_NEWS_URL` in `.env` with `https://<your-worker>.workers.dev/news.json` (instead of a raw `discord.com/channels/...` HTML link), then sync to GitHub Actions:
    ```sh
-   python3 scripts/setup_keys.py --push-gh
+   python3 scripts/setup_keys.py --push-gh --repo 0x0-Saryu/Apex-Launcher
    ```

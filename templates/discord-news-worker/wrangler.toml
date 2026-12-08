@@ -3,5 +3,7 @@ main = "worker.js"
 compatibility_date = "2026-01-01"
 
 [vars]
-# Optional: set your Discord Server (Guild) ID for direct message jump links
-DISCORD_GUILD_ID = ""
+# Apex Dev Server public IDs (never put DISCORD_BOT_TOKEN here; use `wrangler secret put`)
+DISCORD_GUILD_ID = "1579798892839436411"
+DISCORD_CHANNEL_ID = "1579816511592333362"
+DISCORD_INVITE_URL = "https://discord.gg/EjfYHpHmR"

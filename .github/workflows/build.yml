@@ -95,11 +95,13 @@ jobs:
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
 
       - name: Decode Apex Release Keystore if configured
-        if: inputs.variant == 'Release' && secrets.APEX_KEYSTORE_BASE64 != ''
+        if: inputs.variant == 'Release'
         env:
           APEX_KEYSTORE_BASE64: ${{ secrets.APEX_KEYSTORE_BASE64 }}
         run: |
-          printf '%s' "$APEX_KEYSTORE_BASE64" | base64 -d > ZalithLauncher/apex_launcher.jks
+          if [ -n "${APEX_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$APEX_KEYSTORE_BASE64" | base64 -d > ZalithLauncher/apex_launcher.jks
+          fi
 
       - name: Build APK for ${{ matrix.arch }}
         run: |

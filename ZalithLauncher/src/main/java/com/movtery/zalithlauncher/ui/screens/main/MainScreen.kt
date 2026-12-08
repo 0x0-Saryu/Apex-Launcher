@@ -445,7 +445,7 @@ private fun <E: TitledNavKey> TopBar(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_folder_filled),
-                        contentDescription = stringResource(R.string.generic_open)
+                        contentDescription = null
                     )
                 }
             }

@@ -153,17 +153,10 @@ fun DiscordNewsCard(
                 }
 
                 is NewsUiState.NotConfigured -> {
-                    Text(
-                        text = stringResource(R.string.apex_news_not_configured),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    NewsFriendlyFallbackContent(
+                        onOpenLink = onOpenLink,
+                        onRetry = null
                     )
-                    val inviteUrl = BuildKeys.DISCORD_INVITE_URL.trim()
-                    if (inviteUrl.isNotEmpty()) {
-                        OutlinedButton(onClick = { onOpenLink(inviteUrl) }) {
-                            Text(stringResource(R.string.apex_news_join_discord))
-                        }
-                    }
                 }
 
                 is NewsUiState.Error -> {
@@ -186,15 +179,14 @@ fun DiscordNewsCard(
                             items = uiState.cachedItems.take(MAX_VISIBLE_NEWS_ITEMS),
                             onSelectItem = onSelectItem
                         )
+                        TextButton(onClick = onRefresh) {
+                            Text(stringResource(R.string.apex_action_retry))
+                        }
                     } else {
-                        Text(
-                            text = uiState.message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error
+                        NewsFriendlyFallbackContent(
+                            onOpenLink = onOpenLink,
+                            onRetry = onRefresh
                         )
-                    }
-                    TextButton(onClick = onRefresh) {
-                        Text(stringResource(R.string.apex_action_retry))
                     }
                 }
 
@@ -376,3 +368,49 @@ fun DiscordNewsDetailSheet(
 }
 
 private const val MAX_VISIBLE_NEWS_ITEMS = 4
+
+@Composable
+private fun NewsFriendlyFallbackContent(
+    onOpenLink: (String) -> Unit,
+    onRetry: (() -> Unit)?
+) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(MaterialTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
+        ) {
+            Text(
+                text = stringResource(R.string.apex_news_fallback_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.apex_news_fallback_tip),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val inviteUrl = BuildKeys.DISCORD_INVITE_URL.trim()
+        if (inviteUrl.isNotEmpty()) {
+            OutlinedButton(onClick = { onOpenLink(inviteUrl) }) {
+                Text(stringResource(R.string.apex_news_join_discord))
+            }
+        }
+        if (onRetry != null) {
+            TextButton(onClick = onRetry) {
+                Text(stringResource(R.string.apex_action_retry))
+            }
+        }
+    }
+}

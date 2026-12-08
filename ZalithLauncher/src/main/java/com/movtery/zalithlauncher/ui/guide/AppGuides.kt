@@ -123,31 +123,22 @@ private fun rememberMainGuides() = rememberGuide(holeShape = MaterialTheme.shape
             Text(stringResource(R.string.guide_main_welcome_text))
         }
     }
-    entry(GuideKeys.Main.Step.Account) {
+    entry(GuideKeys.Main.Step.VersionList) {
         GuideCard {
-            Text(stringResource(R.string.guide_main_account))
+            Text(stringResource(R.string.apex_guide_step_download_title))
+            Text(stringResource(R.string.apex_guide_step_download_body))
         }
     }
-    entry(
-        key = GuideKeys.Main.Step.VersionList,
-        overlay = { scope ->
-            MainVersionGuideOverlay(scope)
-        },
-        content = {}
-    )
-    entry(GuideKeys.Main.Step.CardDrag) {
+    entry(GuideKeys.Main.Step.Account) {
         GuideCard {
-            Text(stringResource(R.string.guide_main_card_drag_title))
-            Text(stringResource(R.string.guide_main_card_drag_text))
+            Text(stringResource(R.string.apex_guide_step_account_title))
+            Text(stringResource(R.string.apex_guide_step_account_body))
         }
     }
     entry(GuideKeys.Main.Step.CardTip) {
         GuideCard {
-            Text(stringResource(R.string.guide_main_card_tip_title))
-            Text(stringResource(
-                R.string.guide_main_card_tip_text,
-                stringResource(R.string.home_add_version_card)
-            ))
+            Text(stringResource(R.string.apex_guide_step_mali_title))
+            Text(stringResource(R.string.apex_guide_step_mali_body))
         }
     }
 }

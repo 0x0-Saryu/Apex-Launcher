@@ -120,8 +120,12 @@ class DiscordNewsRepository internal constructor(
 
         try {
             val rawJson = httpClient.get(url).body<String>()
-            val dto = GLOBAL_JSON.decodeFromString<DiscordNewsFeedDto>(rawJson)
-            writeCache(rawJson)
+            val trimmed = rawJson.trimStart()
+            if (!trimmed.startsWith("{")) {
+                error("News endpoint did not return JSON")
+            }
+            val dto = GLOBAL_JSON.decodeFromString<DiscordNewsFeedDto>(trimmed)
+            writeCache(trimmed)
             val items = sortNews(dto.items.map { it.toDomain() })
             NewsUiState.Success(
                 items = items,
@@ -134,14 +138,25 @@ class DiscordNewsRepository internal constructor(
             val cached = readCached()
             if (cached != null && cached.items.isNotEmpty()) {
                 NewsUiState.Error(
-                    message = th.localizedMessage ?: th.message ?: "Unable to refresh Discord news",
+                    message = friendlyErrorMessage(th),
                     cachedItems = cached.items
                 )
             } else {
                 NewsUiState.Error(
-                    message = th.localizedMessage ?: th.message ?: "Unable to load Discord news"
+                    message = friendlyErrorMessage(th)
                 )
             }
+        }
+    }
+
+    private fun friendlyErrorMessage(th: Throwable): String {
+        val raw = th.message.orEmpty()
+        return when {
+            raw.contains("did not return JSON", ignoreCase = true) ||
+                raw.contains("Unexpected JSON", ignoreCase = true) ||
+                raw.contains("<!DOCTYPE", ignoreCase = true) ->
+                "Feed berita belum memakai endpoint JSON worker."
+            else -> "Tidak dapat memuat berita saat ini."
         }
     }
 

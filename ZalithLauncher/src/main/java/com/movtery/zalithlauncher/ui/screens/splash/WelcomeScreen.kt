@@ -52,6 +52,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,6 +86,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.legal.AvailableAgreement
+import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.setting.enums.AppLanguage
+import com.movtery.zalithlauncher.setting.enums.applyLanguage
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.ScalingActionButton
 import com.movtery.zalithlauncher.ui.components.ScreenType
@@ -683,6 +691,8 @@ private fun WelcomeIntroduction(
             modifier = modifier,
             verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp),
         ) {
+            WelcomeLanguageSelector()
+
             Column(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -753,6 +763,66 @@ private fun WelcomeIntroduction(
             document = document,
             onDismissRequest = { selectedDocument = null }
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WelcomeLanguageSelector() {
+    val selected = LauncherSettings.launcherLanguage.state
+    var moreExpanded by remember { mutableStateOf(false) }
+    val quickLanguages = remember {
+        listOf(AppLanguage.FOLLOW_SYSTEM, AppLanguage.ENGLISH, AppLanguage.INDONESIAN)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = stringResource(R.string.apex_welcome_language_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            quickLanguages.forEach { lang ->
+                FilterChip(
+                    selected = selected == lang,
+                    onClick = {
+                        LauncherSettings.launcherLanguage.save(lang)
+                        applyLanguage(lang)
+                    },
+                    label = { Text(stringResource(lang.textRes)) }
+                )
+            }
+            Box {
+                FilterChip(
+                    selected = selected !in quickLanguages,
+                    onClick = { moreExpanded = true },
+                    label = {
+                        Text(
+                            if (selected !in quickLanguages) stringResource(selected.textRes)
+                            else stringResource(R.string.generic_more)
+                        )
+                    }
+                )
+                DropdownMenu(
+                    expanded = moreExpanded,
+                    onDismissRequest = { moreExpanded = false }
+                ) {
+                    AppLanguage.entries.forEach { lang ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(lang.textRes)) },
+                            onClick = {
+                                moreExpanded = false
+                                LauncherSettings.launcherLanguage.save(lang)
+                                applyLanguage(lang)
+                            }
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

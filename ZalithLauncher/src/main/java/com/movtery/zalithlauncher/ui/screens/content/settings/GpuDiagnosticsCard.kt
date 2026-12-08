@@ -42,6 +42,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.renderer.Renderers
+import com.movtery.zalithlauncher.game.renderer.mali.MaliAdvisoryKey
 import com.movtery.zalithlauncher.game.renderer.mali.MaliRendererAdvisor
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.ui.theme.spacing
@@ -164,7 +165,7 @@ fun GpuDiagnosticsCard(
                     value = recommendedName
                 )
 
-                if (preset.notes.isNotEmpty()) {
+                if (preset.advisoryKeys.isNotEmpty() || preset.notes.isNotEmpty()) {
                     Surface(
                         shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surfaceContainerLow
@@ -175,12 +176,34 @@ fun GpuDiagnosticsCard(
                                 .padding(MaterialTheme.spacing.md),
                             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
                         ) {
-                            preset.notes.forEach { note ->
-                                Text(
-                                    text = "• $note",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            if (preset.advisoryKeys.isNotEmpty()) {
+                                preset.advisoryKeys.forEach { key ->
+                                    val localizedNote = when (key) {
+                                        MaliAdvisoryKey.MIDGARD_PROFILE -> stringResource(R.string.apex_gpu_note_midgard)
+                                        MaliAdvisoryKey.BIFROST_PROFILE -> stringResource(R.string.apex_gpu_note_bifrost)
+                                        MaliAdvisoryKey.VALHALL_PROFILE -> stringResource(R.string.apex_gpu_note_valhall)
+                                        MaliAdvisoryKey.FIFTH_GEN_PROFILE -> stringResource(R.string.apex_gpu_note_fifth_gen)
+                                        MaliAdvisoryKey.UNKNOWN_MALI_PROFILE -> stringResource(R.string.apex_gpu_note_unknown_mali)
+                                        MaliAdvisoryKey.NON_MALI_PROFILE -> stringResource(R.string.apex_gpu_note_non_mali, gpu.vendor.displayName)
+                                        MaliAdvisoryKey.ZINK_CAPABLE -> stringResource(R.string.apex_gpu_note_zink_capable)
+                                        MaliAdvisoryKey.ZINK_LIMITED -> stringResource(R.string.apex_gpu_note_zink_limited)
+                                        MaliAdvisoryKey.DRI_AVAILABLE -> stringResource(R.string.apex_gpu_note_dri_available)
+                                        MaliAdvisoryKey.DRI_MISSING -> stringResource(R.string.apex_gpu_note_dri_missing)
+                                    }
+                                    Text(
+                                        text = "• $localizedNote",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            } else {
+                                preset.notes.forEach { note ->
+                                    Text(
+                                        text = "• $note",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }

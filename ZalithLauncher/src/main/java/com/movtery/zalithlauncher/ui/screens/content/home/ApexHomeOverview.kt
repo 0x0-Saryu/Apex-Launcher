@@ -54,6 +54,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import com.movtery.guide.GuideSide
+import com.movtery.guide.guideNode
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.version.installed.Version
@@ -61,6 +63,7 @@ import com.movtery.zalithlauncher.launcher.news.NewsItem
 import com.movtery.zalithlauncher.launcher.news.NewsUiState
 import com.movtery.zalithlauncher.launcher.profile.ApexProfileState
 import com.movtery.zalithlauncher.ui.components.ApexProfileAvatar
+import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.utils.device.GpuDetector
@@ -212,6 +215,11 @@ private fun HeroLaunchCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .guideNode(
+                        key = GuideKeys.Main.Step.Account,
+                        holeShape = MaterialTheme.shapes.large,
+                        preferSide = GuideSide.Below
+                    )
                     .clickable(onClick = onAccountClick),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
@@ -221,7 +229,10 @@ private fun HeroLaunchCard(
                     account = account,
                     avatarSize = MaterialTheme.spacing.avatarLg
                 )
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
+                ) {
                     val primaryName = account?.username
                         ?: profileState.googleProfile?.displayName
                         ?: stringResource(R.string.account_no_account)
@@ -232,40 +243,37 @@ private fun HeroLaunchCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val subtitle = buildString {
-                        profileState.googleProfile?.email?.let {
-                            append(it)
-                        } ?: append(stringResource(R.string.apex_home_tap_manage_account))
-                    }
+                    val subtitle = profileState.googleProfile?.email
+                        ?: stringResource(R.string.apex_home_tap_manage_account)
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                }
-                gpuInfo?.let { gpu ->
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        val badgeLabel = if (gpu.isMali) {
-                            gpu.rendererRaw.ifBlank { gpu.maliArchitecture.displayName }
-                        } else {
-                            gpu.vendor.displayName
-                        }
-                        Text(
-                            text = badgeLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(
-                                horizontal = MaterialTheme.spacing.sm,
-                                vertical = MaterialTheme.spacing.xs
+                    gpuInfo?.let { gpu ->
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            val badgeLabel = if (gpu.isMali) {
+                                gpu.rendererRaw.ifBlank { gpu.maliArchitecture.displayName }
+                            } else {
+                                gpu.vendor.displayName
+                            }
+                            Text(
+                                text = badgeLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(
+                                    horizontal = MaterialTheme.spacing.sm,
+                                    vertical = MaterialTheme.spacing.xs
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
@@ -358,7 +366,12 @@ private fun HeroLaunchCard(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = MaterialTheme.spacing.actionHeight),
+                    .heightIn(min = MaterialTheme.spacing.actionHeight)
+                    .guideNode(
+                        key = GuideKeys.Main.Step.VersionList,
+                        holeShape = MaterialTheme.shapes.large,
+                        preferSide = GuideSide.Above
+                    ),
                 shape = MaterialTheme.shapes.large,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -426,6 +439,11 @@ private fun QuickActionsStrip(
         )
         AssistChip(
             onClick = onGpuSettingsClick,
+            modifier = Modifier.guideNode(
+                key = GuideKeys.Main.Step.CardTip,
+                holeShape = MaterialTheme.shapes.small,
+                preferSide = GuideSide.Above
+            ),
             leadingIcon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_video_settings),

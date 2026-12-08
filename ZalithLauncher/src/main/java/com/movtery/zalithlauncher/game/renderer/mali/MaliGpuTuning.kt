@@ -26,12 +26,26 @@ import com.movtery.zalithlauncher.utils.device.GpuInfo
 import com.movtery.zalithlauncher.utils.device.MaliArchitecture
 import com.movtery.zalithlauncher.utils.device.VulkanCapabilities
 
+enum class MaliAdvisoryKey {
+    MIDGARD_PROFILE,
+    BIFROST_PROFILE,
+    VALHALL_PROFILE,
+    FIFTH_GEN_PROFILE,
+    UNKNOWN_MALI_PROFILE,
+    NON_MALI_PROFILE,
+    ZINK_CAPABLE,
+    ZINK_LIMITED,
+    DRI_AVAILABLE,
+    DRI_MISSING
+}
+
 data class MaliTuningPreset(
     val recommendedRendererId: String,
     val zinkCapable: Boolean,
     val mobileGluesOverrides: Map<String, ConfigScalar>,
     val zinkEnv: Map<String, String>,
     val notes: List<String>,
+    val advisoryKeys: List<MaliAdvisoryKey> = emptyList(),
 )
 
 object MaliRendererAdvisor {
@@ -53,11 +67,13 @@ object MaliRendererAdvisor {
                 zinkCapable = hasFullZinkVulkan,
                 mobileGluesOverrides = emptyMap(),
                 zinkEnv = emptyMap(),
-                notes = listOf("Non-Mali GPU detected (${gpuInfo.vendor.displayName}); using default launcher profile.")
+                notes = listOf("Non-Mali GPU detected (${gpuInfo.vendor.displayName}); using default launcher profile."),
+                advisoryKeys = listOf(MaliAdvisoryKey.NON_MALI_PROFILE)
             )
         }
 
         val notes = mutableListOf<String>()
+        val advisoryKeys = mutableListOf<MaliAdvisoryKey>()
         val mgOverrides = linkedMapOf<String, ConfigScalar>()
 
         when (gpuInfo.maliArchitecture) {
@@ -71,6 +87,7 @@ object MaliRendererAdvisor {
                     "multiarrays,unroll,multiindirect,multibasevertex,indirect,basevertex,native,compute"
                 )
                 notes += "Midgard profile: disabled ANGLE & compute multidraw to prevent legacy Mali-Txxx shader stalls."
+                advisoryKeys += MaliAdvisoryKey.MIDGARD_PROFILE
             }
             MaliArchitecture.BIFROST -> {
                 mgOverrides["enableANGLE"] = ConfigScalar.IntValue(1)
@@ -82,6 +99,7 @@ object MaliRendererAdvisor {
                     "multiindirect,multiarrays,unroll,multibasevertex,indirect,basevertex,native,compute"
                 )
                 notes += "Bifrost profile: enabled ANGLE depth fix and conservative multidraw fallback."
+                advisoryKeys += MaliAdvisoryKey.BIFROST_PROFILE
             }
             MaliArchitecture.VALHALL -> {
                 mgOverrides["enableANGLE"] = ConfigScalar.IntValue(1)
@@ -93,6 +111,7 @@ object MaliRendererAdvisor {
                     "multiindirect,multibasevertex,multiarrays,indirect,basevertex,unroll,native,compute"
                 )
                 notes += "Valhall profile: balanced GLSL cache (96 MB) with multiindirect/multibasevertex priority."
+                advisoryKeys += MaliAdvisoryKey.VALHALL_PROFILE
             }
             MaliArchitecture.FIFTH_GEN -> {
                 mgOverrides["enableANGLE"] = ConfigScalar.IntValue(1)
@@ -104,6 +123,7 @@ object MaliRendererAdvisor {
                     "native,multiindirect,multibasevertex,multiarrays,indirect,basevertex,unroll,compute"
                 )
                 notes += "5th-Gen Immortalis/Mali profile: unlocked compute shaders and 128 MB GLSL cache."
+                advisoryKeys += MaliAdvisoryKey.FIFTH_GEN_PROFILE
             }
             MaliArchitecture.UNKNOWN -> {
                 mgOverrides["enableANGLE"] = ConfigScalar.IntValue(1)
@@ -111,16 +131,20 @@ object MaliRendererAdvisor {
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(false)
                 mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(64)
                 notes += "Safe generic Mali profile applied."
+                advisoryKeys += MaliAdvisoryKey.UNKNOWN_MALI_PROFILE
             }
         }
 
         if (hasFullZinkVulkan) {
             notes += "System Vulkan supports Zink (Kopper Zink available for shaders/desktop GL)."
+            advisoryKeys += MaliAdvisoryKey.ZINK_CAPABLE
         } else if (vulkanCaps != null) {
             notes += "System Vulkan lacks full Zink extensions (e.g. multiDrawIndirect/fillModeNonSolid); MobileGlues is recommended."
+            advisoryKeys += MaliAdvisoryKey.ZINK_LIMITED
         }
         if (!gpuInfo.hasDriRenderNode) {
             notes += "Kernel /dev/dri render node unavailable; Panfrost requires custom kernel/root."
+            advisoryKeys += MaliAdvisoryKey.DRI_MISSING
         }
 
         val recommended = if (gpuInfo.maliArchitecture == MaliArchitecture.FIFTH_GEN && hasFullZinkVulkan) {
@@ -135,6 +159,7 @@ object MaliRendererAdvisor {
             mobileGluesOverrides = mgOverrides,
             zinkEnv = zinkEnv,
             notes = notes,
+            advisoryKeys = advisoryKeys,
         )
     }
 

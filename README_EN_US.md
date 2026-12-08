@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="images/apex_logo.png" alt="Apex Launcher" width="128" />
+</p>
+
 # Apex Launcher
 
 [![CI](https://github.com/kaito65452/Apex-Launcher/actions/workflows/apex-ci-layered.yml/badge.svg)](https://github.com/kaito65452/Apex-Launcher/actions/workflows/apex-ci-layered.yml)

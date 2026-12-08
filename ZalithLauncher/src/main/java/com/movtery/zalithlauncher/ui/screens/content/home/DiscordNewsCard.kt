@@ -63,7 +63,10 @@ import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.launcher.news.NewsItem
 import com.movtery.zalithlauncher.launcher.news.NewsUiState
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.MarkdownView
+import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
+import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 
@@ -79,16 +82,12 @@ fun DiscordNewsCard(
     modifier: Modifier = Modifier
 ) {
     val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
-    val cardContainerColor = if (hasCustomBackground) {
-        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = NEWS_CARD_WALLPAPER_ALPHA)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val subSurfaceColor = if (hasCustomBackground) {
-        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = NEWS_SUB_SURFACE_WALLPAPER_ALPHA)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
+    val cardContainerColor = influencedByBackgroundColor(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+    val subSurfaceColor = influencedByBackgroundColor(
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    )
     val cardBorder = if (hasCustomBackground) {
         BorderStroke(
             MaterialTheme.spacing.hairLine,
@@ -96,6 +95,11 @@ fun DiscordNewsCard(
         )
     } else {
         null
+    }
+    val cardElevation = if (hasCustomBackground) {
+        CardDefaults.cardElevation(defaultElevation = MaterialTheme.spacing.none)
+    } else {
+        CardDefaults.elevatedCardElevation()
     }
 
     Card(
@@ -105,12 +109,16 @@ fun DiscordNewsCard(
             containerColor = cardContainerColor,
             contentColor = MaterialTheme.colorScheme.onSurface
         ),
-        elevation = CardDefaults.elevatedCardElevation(),
+        elevation = cardElevation,
         border = cardBorder
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .backgroundGlass(
+                    blur = LauncherSettings.backgroundBlur.state,
+                    color = cardContainerColor
+                )
                 .padding(MaterialTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
         ) {
@@ -400,8 +408,6 @@ fun DiscordNewsDetailSheet(
 }
 
 private const val MAX_VISIBLE_NEWS_ITEMS = 4
-private const val NEWS_CARD_WALLPAPER_ALPHA = 0.80f
-private const val NEWS_SUB_SURFACE_WALLPAPER_ALPHA = 0.76f
 private const val NEWS_BORDER_WALLPAPER_ALPHA = 0.28f
 
 @Composable

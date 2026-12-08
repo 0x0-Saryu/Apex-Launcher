@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -66,9 +67,12 @@ import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.launcher.news.NewsItem
 import com.movtery.zalithlauncher.launcher.news.NewsUiState
 import com.movtery.zalithlauncher.launcher.profile.ApexProfileState
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.ApexProfileAvatar
+import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
+import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.device.GpuInfo
@@ -225,16 +229,12 @@ private fun HeroLaunchCard(
     modifier: Modifier = Modifier,
 ) {
     val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
-    val cardContainerColor = if (hasCustomBackground) {
-        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = HERO_CARD_WALLPAPER_ALPHA)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val subSurfaceColor = if (hasCustomBackground) {
-        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = SUB_SURFACE_WALLPAPER_ALPHA)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
+    val cardContainerColor = influencedByBackgroundColor(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+    val subSurfaceColor = influencedByBackgroundColor(
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    )
     val cardBorder = if (hasCustomBackground) {
         BorderStroke(
             MaterialTheme.spacing.hairLine,
@@ -242,6 +242,11 @@ private fun HeroLaunchCard(
         )
     } else {
         null
+    }
+    val cardElevation = if (hasCustomBackground) {
+        CardDefaults.cardElevation(defaultElevation = MaterialTheme.spacing.none)
+    } else {
+        CardDefaults.elevatedCardElevation()
     }
 
     Card(
@@ -251,12 +256,16 @@ private fun HeroLaunchCard(
             containerColor = cardContainerColor,
             contentColor = MaterialTheme.colorScheme.onSurface
         ),
-        elevation = CardDefaults.elevatedCardElevation(),
+        elevation = cardElevation,
         border = cardBorder
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .backgroundGlass(
+                    blur = LauncherSettings.backgroundBlur.state,
+                    color = cardContainerColor
+                )
                 .padding(MaterialTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
         ) {
@@ -459,12 +468,20 @@ private fun QuickActionsStrip(
     onSelectVersionClick: () -> Unit,
     onGpuSettingsClick: () -> Unit
 ) {
+    val chipContainerColor = influencedByBackgroundColor(
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    )
+    val chipColors = AssistChipDefaults.assistChipColors(
+        containerColor = chipContainerColor,
+        labelColor = MaterialTheme.colorScheme.onSurface
+    )
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
     ) {
         AssistChip(
             onClick = onAccountClick,
+            colors = chipColors,
             leadingIcon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_person_filled),
@@ -476,6 +493,7 @@ private fun QuickActionsStrip(
         )
         AssistChip(
             onClick = onSelectVersionClick,
+            colors = chipColors,
             leadingIcon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_dashboard_outlined),
@@ -487,6 +505,7 @@ private fun QuickActionsStrip(
         )
         AssistChip(
             onClick = onGpuSettingsClick,
+            colors = chipColors,
             modifier = Modifier.guideNode(
                 key = GuideKeys.Main.Step.CardTip,
                 holeShape = MaterialTheme.shapes.small,
@@ -513,6 +532,4 @@ private fun QuickActionsStrip(
 
 private const val LEFT_PANE_WEIGHT = 1.05f
 private const val RIGHT_PANE_WEIGHT = 0.95f
-private const val HERO_CARD_WALLPAPER_ALPHA = 0.82f
-private const val SUB_SURFACE_WALLPAPER_ALPHA = 0.78f
 private const val CARD_BORDER_WALLPAPER_ALPHA = 0.28f

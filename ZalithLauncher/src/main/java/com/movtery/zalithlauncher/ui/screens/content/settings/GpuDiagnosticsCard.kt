@@ -18,14 +18,15 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,12 +45,16 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.renderer.mali.MaliAdvisoryKey
 import com.movtery.zalithlauncher.game.renderer.mali.MaliRendererAdvisor
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
+import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
+import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.device.GpuInfo
 import com.movtery.zalithlauncher.utils.device.VulkanCapabilities
 import com.movtery.zalithlauncher.utils.device.VulkanChecker
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -83,18 +88,44 @@ fun GpuDiagnosticsCard(
     }
 
     val autoOptimize = RendererSettings.maliAutoOptimize.state
+    val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
+    val cardContainerColor = influencedByBackgroundColor(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+    val subSurfaceColor = influencedByBackgroundColor(
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    )
+    val cardBorder = if (hasCustomBackground) {
+        BorderStroke(
+            MaterialTheme.spacing.hairLine,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = GPU_CARD_BORDER_ALPHA)
+        )
+    } else {
+        null
+    }
+    val cardElevation = if (hasCustomBackground) {
+        CardDefaults.cardElevation(defaultElevation = MaterialTheme.spacing.none)
+    } else {
+        CardDefaults.elevatedCardElevation()
+    }
 
-    ElevatedCard(
+    Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        colors = CardDefaults.cardColors(
+            containerColor = cardContainerColor,
             contentColor = MaterialTheme.colorScheme.onSurface
-        )
+        ),
+        elevation = cardElevation,
+        border = cardBorder
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .backgroundGlass(
+                    blur = LauncherSettings.backgroundBlur.state,
+                    color = cardContainerColor
+                )
                 .padding(MaterialTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
         ) {
@@ -168,7 +199,7 @@ fun GpuDiagnosticsCard(
                 if (preset.advisoryKeys.isNotEmpty() || preset.notes.isNotEmpty()) {
                     Surface(
                         shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                        color = subSurfaceColor
                     ) {
                         Column(
                             modifier = Modifier
@@ -261,3 +292,5 @@ private fun DiagnosticRow(
         )
     }
 }
+
+private const val GPU_CARD_BORDER_ALPHA = 0.28f

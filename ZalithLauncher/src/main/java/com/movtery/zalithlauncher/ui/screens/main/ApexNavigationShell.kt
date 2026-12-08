@@ -61,9 +61,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
+import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.spacing
 
 /**
@@ -114,12 +117,13 @@ fun ApexNavigationShell(
     ) {
         val useRail = maxWidth >= MaterialTheme.spacing.compactBreakpoint
 
+        val railContainerColor = influencedByBackgroundColor(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            enabled = useTransparentContainer
+        )
+        val blurRadius = LauncherSettings.backgroundBlur.state
+
         if (useRail) {
-            val railContainerColor = if (useTransparentContainer) {
-                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = RAIL_WALLPAPER_ALPHA)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            }
             Row(modifier = Modifier.fillMaxSize()) {
                 Surface(
                     modifier = Modifier
@@ -128,7 +132,15 @@ fun ApexNavigationShell(
                     color = railContainerColor,
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
-                    Row(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .backgroundGlass(
+                                blur = blurRadius,
+                                color = railContainerColor,
+                                enabled = useTransparentContainer
+                            )
+                    ) {
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -215,7 +227,12 @@ fun ApexNavigationShell(
                 ),
                 bottomBar = {
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.backgroundGlass(
+                            blur = blurRadius,
+                            color = railContainerColor,
+                            enabled = useTransparentContainer
+                        ),
+                        containerColor = railContainerColor,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ) {
                         ApexPrimaryDestination.entries.forEach { destination ->
@@ -264,5 +281,4 @@ fun ApexNavigationShell(
     }
 }
 
-private const val RAIL_WALLPAPER_ALPHA = 0.72f
 private const val RAIL_DIVIDER_ALPHA = 0.25f

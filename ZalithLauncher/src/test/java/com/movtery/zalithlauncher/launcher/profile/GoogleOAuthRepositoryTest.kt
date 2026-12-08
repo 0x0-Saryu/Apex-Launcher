@@ -74,6 +74,7 @@ class GoogleOAuthRepositoryTest {
         val storage = InMemoryTokenStorage()
         val repo = GoogleOAuthRepository(
             clientIdProvider = { "test-client-id" },
+            clientSecretProvider = { "test-client-secret" },
             httpClient = client,
             tokenStorage = storage,
             tokenEndpoint = server.url("/token").toString(),
@@ -119,6 +120,7 @@ class GoogleOAuthRepositoryTest {
         val tokenBody = URLDecoder.decode(tokenReq.body?.utf8().orEmpty(), "UTF-8")
         assertTrue(tokenBody.contains("grant_type=authorization_code"))
         assertTrue(tokenBody.contains("code_verifier=verifier-123"))
+        assertTrue(tokenBody.contains("client_secret=test-client-secret"))
 
         val userReq = server.takeRequest()
         assertEquals("Bearer access-1", userReq.headers["Authorization"])
@@ -132,6 +134,7 @@ class GoogleOAuthRepositoryTest {
         val refreshBody = URLDecoder.decode(refreshReq.body?.utf8().orEmpty(), "UTF-8")
         assertTrue(refreshBody.contains("grant_type=refresh_token"))
         assertTrue(refreshBody.contains("refresh_token=refresh-1"))
+        assertTrue(refreshBody.contains("client_secret=test-client-secret"))
 
         repo.signOut()
         assertFalse(repo.hasStoredSession())

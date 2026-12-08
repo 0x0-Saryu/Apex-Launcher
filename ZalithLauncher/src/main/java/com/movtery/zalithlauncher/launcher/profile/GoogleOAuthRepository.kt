@@ -57,6 +57,7 @@ import java.util.Base64
  */
 class GoogleOAuthRepository(
     private val clientIdProvider: () -> String = { BuildKeys.GOOGLE_OAUTH_CLIENT_ID },
+    private val clientSecretProvider: () -> String = { BuildKeys.GOOGLE_OAUTH_CLIENT_SECRET },
     private val httpClient: HttpClient = GLOBAL_CLIENT,
     private val tokenStorage: TokenStorage = SecureTokenCipher(),
     private val authorizationEndpoint: String = GOOGLE_AUTH_ENDPOINT,
@@ -233,6 +234,7 @@ class GoogleOAuthRepository(
         redirectUri: String,
         clientId: String = clientIdProvider().trim()
     ): GoogleProfile? = withContext(Dispatchers.IO) {
+        val clientSecret = clientSecretProvider().trim()
         val responseText = httpClient.post(tokenEndpoint) {
             setBody(
                 FormDataContent(
@@ -240,6 +242,9 @@ class GoogleOAuthRepository(
                         append("grant_type", "authorization_code")
                         append("code", code)
                         append("client_id", clientId)
+                        if (clientSecret.isNotEmpty()) {
+                            append("client_secret", clientSecret)
+                        }
                         append("redirect_uri", redirectUri)
                         append("code_verifier", codeVerifier)
                     }
@@ -329,6 +334,7 @@ class GoogleOAuthRepository(
         refreshToken: String,
         previousScope: String
     ): StoredTokens {
+        val clientSecret = clientSecretProvider().trim()
         val responseText = httpClient.post(tokenEndpoint) {
             setBody(
                 FormDataContent(
@@ -336,6 +342,9 @@ class GoogleOAuthRepository(
                         append("grant_type", "refresh_token")
                         append("refresh_token", refreshToken)
                         append("client_id", clientId)
+                        if (clientSecret.isNotEmpty()) {
+                            append("client_secret", clientSecret)
+                        }
                     }
                 )
             )

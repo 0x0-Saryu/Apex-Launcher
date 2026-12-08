@@ -29,6 +29,7 @@ val launcherVersionName = project.findProperty("launcher_version_name") as? Stri
 
 val defaultOAuthClientID = project.findProperty("oauth_client_id") as? String
 val defaultGoogleOAuthClientID = project.findProperty("google_oauth_client_id") as? String ?: ""
+val defaultGoogleOAuthClientSecret = project.findProperty("google_oauth_client_secret") as? String ?: ""
 val defaultStorePassword = project.findProperty("default_store_password") as? String ?: error("The \"default_store_password\" property is not set in gradle.properties.")
 val defaultKeyPassword = project.findProperty("default_key_password") as? String ?: error("The \"default_key_password\" property is not set in gradle.properties.")
 val defaultCurseForgeApiKey = project.findProperty("curseforge_api_key") as? String
@@ -430,6 +431,7 @@ kotlin {
 buildKeys {
     string("OAUTH_CLIENT_ID", getKeyFromLocal("OAUTH_CLIENT_ID", ".oauth_client_id.txt", defaultOAuthClientID), true)
     string("GOOGLE_OAUTH_CLIENT_ID", getKeyFromLocal("GOOGLE_OAUTH_CLIENT_ID", ".google_oauth_client_id.txt", defaultGoogleOAuthClientID), true)
+    string("GOOGLE_OAUTH_CLIENT_SECRET", getKeyFromLocal("GOOGLE_OAUTH_CLIENT_SECRET", ".google_oauth_client_secret.txt", defaultGoogleOAuthClientSecret), true)
     string("LAUNCHER_NAME", launcherAPPName, true)
     string("LAUNCHER_IDENTIFIER", launcherName, true)
     string("LAUNCHER_SHORT_NAME", launcherShortName, true)

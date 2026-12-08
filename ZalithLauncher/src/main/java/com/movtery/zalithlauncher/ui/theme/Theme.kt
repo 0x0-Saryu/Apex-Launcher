@@ -35,7 +35,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.movtery.zalithlauncher.setting.LauncherSettings
@@ -753,10 +756,22 @@ fun ZalithLauncherTheme(
         }
     }
 
+    val baseDensity = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    val shortestSideDp = minOf(configuration.screenWidthDp, configuration.screenHeightDp)
+    val effectiveScale = if (shortestSideDp in 1 until 540) 0.85f else 1f
+    val scaledDensity = remember(baseDensity, effectiveScale) {
+        Density(
+            density = baseDensity.density * effectiveScale,
+            fontScale = baseDensity.fontScale
+        )
+    }
+
     CompositionLocalProvider(
         LocalBackgroundViewModel provides backgroundViewModel,
         LocalFestivals provides festivals,
         LocalOverscrollFactory provides MiuixOverscrollFactory,
+        LocalDensity provides scaledDensity,
         LocalSpacing provides ApexSpacing(),
     ) {
         MaterialExpressiveTheme(

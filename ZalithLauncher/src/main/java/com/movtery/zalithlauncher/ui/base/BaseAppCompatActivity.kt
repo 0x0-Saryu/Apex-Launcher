@@ -20,6 +20,7 @@ package com.movtery.zalithlauncher.ui.base
 
 import android.app.ActivityManager
 import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.CallSuper
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.context.refreshContext
@@ -31,8 +32,16 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 open class BaseAppCompatActivity : FullScreenAppCompatActivity() {
+    /**
+     * Enables Android edge-to-edge system bar rendering for non-game launcher activities.
+     */
+    protected open fun shouldEnableEdgeToEdge(): Boolean = true
+
     @CallSuper
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (shouldEnableEdgeToEdge()) {
+            enableEdgeToEdge()
+        }
         super.onCreate(savedInstanceState)
 
         refreshContext(this)

@@ -25,7 +25,8 @@ import kotlinx.coroutines.flow.update
 class InstallableItem(
     val name: String,
     val summary: String?,
-    val task: AbstractUnpackTask
+    val task: AbstractUnpackTask,
+    val optional: Boolean = false,
 ) : Comparable<InstallableItem> {
     private val _state = MutableStateFlow(State.NOT_STARTED)
     /** 当前项的安装状态 */

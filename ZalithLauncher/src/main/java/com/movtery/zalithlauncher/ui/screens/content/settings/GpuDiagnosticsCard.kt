@@ -1,0 +1,240 @@
+/*
+ * Apex Launcher (derivative of Zalith Launcher 2)
+ * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
+ */
+
+package com.movtery.zalithlauncher.ui.screens.content.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.renderer.Renderers
+import com.movtery.zalithlauncher.game.renderer.mali.MaliRendererAdvisor
+import com.movtery.zalithlauncher.setting.RendererSettings
+import com.movtery.zalithlauncher.ui.theme.spacing
+import com.movtery.zalithlauncher.utils.device.GpuDetector
+import com.movtery.zalithlauncher.utils.device.GpuInfo
+import com.movtery.zalithlauncher.utils.device.VulkanCapabilities
+import com.movtery.zalithlauncher.utils.device.VulkanChecker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+private data class GpuDiagnosticSnapshot(
+    val gpuInfo: GpuInfo,
+    val vulkanCaps: VulkanCapabilities?
+)
+
+/**
+ * Displays live GPU vendor, ARM Mali generation, Vulkan capability status, and Mali auto-tuning controls.
+ */
+@Composable
+fun GpuDiagnosticsCard(
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val snapshot by produceState<GpuDiagnosticSnapshot?>(initialValue = null, context) {
+        value = withContext(Dispatchers.IO) {
+            val gpu = GpuDetector.detectGpu()
+            val vulkan = runCatching {
+                val probeCacheDir = File(context.cacheDir, "vulkan_probe").apply { mkdirs() }
+                VulkanChecker.checkCapabilities(
+                    driverPath = null,
+                    nativeDir = context.applicationInfo.nativeLibraryDir,
+                    cacheDir = probeCacheDir.absolutePath
+                )
+            }.getOrNull()
+            GpuDiagnosticSnapshot(gpuInfo = gpu, vulkanCaps = vulkan)
+        }
+    }
+
+    val autoOptimize = RendererSettings.maliAutoOptimize.state
+
+    ElevatedCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(MaterialTheme.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_video_settings),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(MaterialTheme.spacing.iconLg)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.apex_gpu_diagnostics_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.apex_gpu_diagnostics_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            val current = snapshot
+            if (current == null) {
+                Text(
+                    text = stringResource(R.string.apex_gpu_probing),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                val gpu = current.gpuInfo
+                val preset = MaliRendererAdvisor.buildPreset(gpu, current.vulkanCaps)
+                val recommendedName = Renderers.getRenderers()
+                    .find { it.getUniqueIdentifier() == preset.recommendedRendererId }
+                    ?.getRendererName()
+                    ?: preset.recommendedRendererId
+
+                DiagnosticRow(
+                    label = stringResource(R.string.apex_gpu_label_renderer),
+                    value = gpu.rendererRaw.ifBlank { gpu.vendor.displayName }
+                )
+                DiagnosticRow(
+                    label = stringResource(R.string.apex_gpu_label_vendor),
+                    value = if (gpu.isMali) {
+                        "${gpu.vendor.displayName} • ${gpu.maliArchitecture.displayName}"
+                    } else {
+                        gpu.vendor.displayName
+                    }
+                )
+                DiagnosticRow(
+                    label = stringResource(R.string.apex_gpu_label_vulkan),
+                    value = current.vulkanCaps?.let { caps ->
+                        val zinkStatus = if (preset.zinkCapable) {
+                            stringResource(R.string.apex_gpu_zink_ready)
+                        } else {
+                            stringResource(R.string.apex_gpu_zink_limited)
+                        }
+                        "v${caps.versionString} • $zinkStatus"
+                    } ?: stringResource(R.string.apex_gpu_vulkan_unavailable)
+                )
+                DiagnosticRow(
+                    label = stringResource(R.string.apex_gpu_label_recommended),
+                    value = recommendedName
+                )
+
+                if (preset.notes.isNotEmpty()) {
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(MaterialTheme.spacing.md),
+                            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
+                        ) {
+                            preset.notes.forEach { note ->
+                                Text(
+                                    text = "• $note",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.apex_gpu_auto_optimize_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.apex_gpu_auto_optimize_summary),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = autoOptimize,
+                    onCheckedChange = { RendererSettings.maliAutoOptimize.save(it) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticRow(
+    label: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = MaterialTheme.spacing.md)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}

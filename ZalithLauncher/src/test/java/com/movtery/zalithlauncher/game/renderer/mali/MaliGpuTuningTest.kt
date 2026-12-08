@@ -1,0 +1,90 @@
+package com.movtery.zalithlauncher.game.renderer.mali
+
+import com.movtery.zalithlauncher.game.renderer.config.ConfigScalar
+import com.movtery.zalithlauncher.game.renderer.config.RendererConfigStore
+import com.movtery.zalithlauncher.game.renderer.renderers.KopperZinkRenderer
+import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
+import com.movtery.zalithlauncher.utils.device.MaliArchitecture
+import com.movtery.zalithlauncher.utils.device.VulkanCapabilities
+import com.movtery.zalithlauncher.utils.device.parseGpuInfo
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MaliGpuTuningTest {
+    @Test
+    fun midgardPresetDisablesAngleAndCompute() {
+        val gpu = parseGpuInfo("ARM", "Mali-T880")
+        val preset = MaliRendererAdvisor.buildPreset(gpu)
+
+        assertEquals(MobileGluesRenderer.getUniqueIdentifier(), preset.recommendedRendererId)
+        assertEquals(ConfigScalar.IntValue(2), preset.mobileGluesOverrides["enableANGLE"])
+        assertEquals(ConfigScalar.BooleanValue(false), preset.mobileGluesOverrides["enableExtComputeShader"])
+        assertEquals(ConfigScalar.BooleanValue(true), preset.mobileGluesOverrides["angleDepthClearFixMode"])
+    }
+
+    @Test
+    fun bifrostPresetEnablesAngleWhenPossibleAndConservativeMultidraw() {
+        val gpu = parseGpuInfo("ARM", "Mali-G76")
+        val preset = MaliRendererAdvisor.buildPreset(gpu)
+
+        assertEquals(ConfigScalar.IntValue(1), preset.mobileGluesOverrides["enableANGLE"])
+        assertEquals(ConfigScalar.IntValue(64), preset.mobileGluesOverrides["maxGlslCacheSize"])
+    }
+
+    @Test
+    fun fifthGenWithFullVulkanRecommendsKopperZinkAndUnlocksCompute() {
+        val gpu = parseGpuInfo("ARM", "Immortalis-G720")
+        val caps = VulkanCapabilities(
+            apiVersionMajor = 1,
+            apiVersionMinor = 3,
+            apiVersionPatch = 260,
+            extensions = emptyList(),
+            features = mapOf(
+                "multiDrawIndirect" to true,
+                "fillModeNonSolid" to true,
+            ),
+            deviceName = "Immortalis-G720",
+            vendorId = 0x13B5,
+        )
+        val preset = MaliRendererAdvisor.buildPreset(gpu, caps)
+
+        assertTrue(preset.zinkCapable)
+        assertEquals(KopperZinkRenderer.getUniqueIdentifier(), preset.recommendedRendererId)
+        assertEquals(ConfigScalar.BooleanValue(true), preset.mobileGluesOverrides["enableExtComputeShader"])
+        assertEquals(ConfigScalar.IntValue(128), preset.mobileGluesOverrides["maxGlslCacheSize"])
+    }
+
+    @Test
+    fun nonMaliDoesNotInjectOverrides() {
+        val gpu = parseGpuInfo("Qualcomm", "Adreno (TM) 740")
+        val preset = MaliRendererAdvisor.buildPreset(gpu)
+
+        assertTrue(preset.mobileGluesOverrides.isEmpty())
+        assertTrue(preset.zinkEnv.isEmpty())
+    }
+
+    @Test
+    fun applyMobileGluesPresetPersistsToConfigStore() {
+        val gpu = parseGpuInfo("ARM", "Mali-G78")
+        val store = InMemoryConfigStore()
+        MaliRendererAdvisor.applyMobileGluesPreset(gpu, null, store)
+
+        val mgId = MobileGluesRenderer.getUniqueIdentifier()
+        assertEquals(ConfigScalar.IntValue(96), store.getValue(mgId, "maxGlslCacheSize"))
+        assertFalse((store.getValue(mgId, "enableExtComputeShader") as ConfigScalar.BooleanValue).value)
+    }
+
+    private class InMemoryConfigStore : RendererConfigStore {
+        private val map = mutableMapOf<Pair<String, String>, ConfigScalar>()
+        private val enabled = mutableMapOf<Pair<String, String>, Boolean>()
+        override fun getValue(rendererId: String, entryId: String): ConfigScalar? = map[rendererId to entryId]
+        override fun putValue(rendererId: String, entryId: String, value: ConfigScalar) { map[rendererId to entryId] = value }
+        override fun getEnabled(rendererId: String, entryId: String): Boolean? = enabled[rendererId to entryId]
+        override fun putEnabled(rendererId: String, entryId: String, enabled: Boolean) { this.enabled[rendererId to entryId] = enabled }
+        override fun removeEntry(rendererId: String, entryId: String) { map.remove(rendererId to entryId) }
+        override fun removeRenderer(rendererId: String) { map.keys.removeAll { it.first == rendererId } }
+        override fun keys(rendererId: String): Set<String> = map.keys.filter { it.first == rendererId }.map { it.second }.toSet()
+    }
+}

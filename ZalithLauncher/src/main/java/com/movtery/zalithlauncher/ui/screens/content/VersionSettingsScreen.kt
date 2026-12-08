@@ -18,9 +18,12 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,11 +32,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -77,6 +84,7 @@ import com.movtery.zalithlauncher.ui.screens.content.versions.VersionOverViewScr
 import com.movtery.zalithlauncher.ui.screens.navigateOnce
 import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
+import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.ModifyOperation
@@ -115,42 +123,94 @@ fun VersionSettingsScreen(
             screenKey = key,
             currentKey = backScreenViewModel.mainScreen.currentKey
         ) { isVisible ->
-            Row(modifier = Modifier.fillMaxSize()) {
-                TabMenu(
-                    isVisible = isVisible,
-                    backStack = key.backStack,
-                    versionsScreenKey = key.currentKey,
-                    modifier = Modifier.fillMaxHeight()
-                )
-
-                NavigationUI(
-                    modifier = Modifier.fillMaxHeight(),
-                    key = key,
-                    modifyViewModel = modifyViewModel,
-                    backScreenViewModel = backScreenViewModel,
-                    versionsScreenKey = key.currentKey,
-                    onCurrentKeyChange = { newKey ->
-                        key.currentKey = newKey
-                    },
-                    backToMainScreen = backToMainScreen,
-                    onExport = onExportModpack,
-                    version = key.version,
-                    onModify = { payload ->
-                        if (modifyViewModel.installOperation !is ModifyOperation.None) {
-                            //不是待修改状态，拒绝此次修改
-                            return@NavigationUI
-                        }
-                        if (!NotificationManager.checkNotificationEnabled(context)) {
-                            //警告通知权限
-                            modifyViewModel.installOperation = ModifyOperation.WarningForNotification(payload)
-                        } else {
-                            modifyViewModel.installOperation = ModifyOperation.Confirm(payload)
-                        }
-                    },
-                    eventViewModel = eventViewModel,
-                    submitError = submitError
-                )
+            val onModifyAction: (ModifyPayload) -> Unit = { payload ->
+                if (modifyViewModel.installOperation is ModifyOperation.None) {
+                    if (!NotificationManager.checkNotificationEnabled(context)) {
+                        modifyViewModel.installOperation = ModifyOperation.WarningForNotification(payload)
+                    } else {
+                        modifyViewModel.installOperation = ModifyOperation.Confirm(payload)
+                    }
+                }
             }
+
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val useRail = maxWidth >= MaterialTheme.spacing.compactBreakpoint
+                if (useRail) {
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        TabMenu(
+                            isVisible = isVisible,
+                            backStack = key.backStack,
+                            versionsScreenKey = key.currentKey,
+                            modifier = Modifier.fillMaxHeight()
+                        )
+
+                        NavigationUI(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            key = key,
+                            modifyViewModel = modifyViewModel,
+                            backScreenViewModel = backScreenViewModel,
+                            versionsScreenKey = key.currentKey,
+                            onCurrentKeyChange = { newKey ->
+                                key.currentKey = newKey
+                            },
+                            backToMainScreen = backToMainScreen,
+                            onExport = onExportModpack,
+                            version = key.version,
+                            onModify = onModifyAction,
+                            eventViewModel = eventViewModel,
+                            submitError = submitError
+                        )
+                    }
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        CompactVersionTabRow(
+                            backStack = key.backStack,
+                            versionsScreenKey = key.currentKey
+                        )
+                        NavigationUI(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            key = key,
+                            modifyViewModel = modifyViewModel,
+                            backScreenViewModel = backScreenViewModel,
+                            versionsScreenKey = key.currentKey,
+                            onCurrentKeyChange = { newKey ->
+                                key.currentKey = newKey
+                            },
+                            backToMainScreen = backToMainScreen,
+                            onExport = onExportModpack,
+                            version = key.version,
+                            onModify = onModifyAction,
+                            eventViewModel = eventViewModel,
+                            submitError = submitError
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactVersionTabRow(
+    backStack: NavBackStack<TitledNavKey>,
+    versionsScreenKey: TitledNavKey?
+) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.md, vertical = MaterialTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
+    ) {
+        items(settingItems, key = { it.textRes }) { item ->
+            FilterChip(
+                selected = versionsScreenKey === item.key,
+                onClick = { backStack.navigateOnce(item.key) },
+                leadingIcon = { item.icon() },
+                label = { Text(stringResource(item.textRes)) }
+            )
         }
     }
 }

@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,18 +43,25 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.nonInteractiveScrollbar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,9 +94,12 @@ import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.game.version.installed.VersionInfo
 import com.movtery.zalithlauncher.game.version.saves.SaveData
+import com.movtery.zalithlauncher.game.version.saves.cloud.CloudWorldBackup
+import com.movtery.zalithlauncher.game.version.saves.cloud.WorldBackupManager
 import com.movtery.zalithlauncher.game.version.saves.isCompatible
 import com.movtery.zalithlauncher.game.version.saves.parseLevelDatFile
 import com.movtery.zalithlauncher.game.version.saves.unpackSaveZip
+import com.movtery.zalithlauncher.launcher.profile.ApexProfileManager
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.MiscSettings
 import com.movtery.zalithlauncher.ui.androidText
@@ -126,6 +138,7 @@ import com.movtery.zalithlauncher.ui.screens.content.versions.elements.filterSav
 import com.movtery.zalithlauncher.ui.screens.content.versions.layouts.VersionChunkBackground
 import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onItemColor
+import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import com.movtery.zalithlauncher.utils.copyText
 import com.movtery.zalithlauncher.utils.file.shareFile
@@ -342,6 +355,18 @@ fun SavesManagerScreen(
         val operationScope = rememberCoroutineScope()
 
         var savesOperation by remember { mutableStateOf<SavesOperation>(SavesOperation.None) }
+        var showDriveBackupsSheet by remember { mutableStateOf(false) }
+
+        if (showDriveBackupsSheet) {
+            GoogleDriveBackupsSheet(
+                savesDir = savesDir,
+                onDismiss = { showDriveBackupsSheet = false },
+                onRestored = {
+                    viewModel.refresh()
+                },
+                submitError = submitError
+            )
+        }
         fun runProgress(task: () -> Unit) {
             operationScope.launch(Dispatchers.IO) {
                 savesOperation = SavesOperation.Progress
@@ -398,6 +423,7 @@ fun SavesManagerScreen(
                     onToggleSortOrder = { viewModel.updateSortOrder() },
                     savesDir = savesDir,
                     swapToDownload = swapToDownload,
+                    openDriveBackups = { showDriveBackupsSheet = true },
                     refreshSaves = { viewModel.refresh() },
                     submitError = submitError,
                     enabled = viewModel.savesState is LoadingState.None,
@@ -421,6 +447,38 @@ fun SavesManagerScreen(
                                 updateOperation = { savesOperation = it },
                                 onCompressShare = { saveData ->
                                     viewModel.compressAndShare(saveData, context)
+                                },
+                                onDriveBackup = { saveData ->
+                                    if (!ApexProfileManager.oauthRepository.hasStoredSession()) {
+                                        submitError(
+                                            ErrorViewModel.ThrowableMessage(
+                                                title = androidText(R.string.apex_drive_sign_in_required_title),
+                                                message = androidText(R.string.apex_drive_sign_in_required_body)
+                                            )
+                                        )
+                                    } else {
+                                        WorldBackupManager.submitBackupWorldTask(
+                                            saveData = saveData,
+                                            minecraftVersion = minecraftVersion,
+                                            onCompleted = { backup ->
+                                                operationScope.launch(Dispatchers.Main) {
+                                                    Toast.makeText(
+                                                        context,
+                                                        context.getString(R.string.apex_drive_backup_complete, backup.fileName),
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                            },
+                                            onError = { th ->
+                                                submitError(
+                                                    ErrorViewModel.ThrowableMessage(
+                                                        title = androidText(R.string.apex_drive_backup_failed),
+                                                        message = androidText(th.localizedMessage ?: th.message ?: th::class.java.simpleName)
+                                                    )
+                                                )
+                                            }
+                                        )
+                                    }
                                 }
                             )
                         }
@@ -451,6 +509,7 @@ private fun SavesActionsHeader(
     onToggleSortOrder: () -> Unit,
     savesDir: File,
     swapToDownload: () -> Unit,
+    openDriveBackups: () -> Unit,
     refreshSaves: () -> Unit,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
     inputFieldColor: Color = itemColor(),
@@ -566,6 +625,13 @@ private fun SavesActionsHeader(
                         enabled = enabled,
                     )
 
+                    IconTextButton(
+                        onClick = openDriveBackups,
+                        painter = painterResource(R.drawable.ic_upload),
+                        text = stringResource(R.string.apex_drive_backups_button),
+                        enabled = enabled,
+                    )
+
                     IconButton(
                         onClick = refreshSaves,
                         enabled = enabled,
@@ -591,7 +657,8 @@ private fun SavesList(
     quickPlay: VersionInfo.QuickPlay,
     minecraftVersion: String,
     updateOperation: (SavesOperation) -> Unit,
-    onCompressShare: (SaveData) -> Unit = {}
+    onCompressShare: (SaveData) -> Unit = {},
+    onDriveBackup: (SaveData) -> Unit = {}
 ) {
     savesList?.let { list ->
         if (list.isNotEmpty()) {
@@ -612,7 +679,8 @@ private fun SavesList(
                         quickPlay = quickPlay,
                         minecraftVersion = minecraftVersion,
                         updateOperation = updateOperation,
-                        onCompressShare = onCompressShare
+                        onCompressShare = onCompressShare,
+                        onDriveBackup = onDriveBackup
                     )
                 }
             }
@@ -650,6 +718,7 @@ private fun SaveItemLayout(
     onClick: () -> Unit = {},
     updateOperation: (SavesOperation) -> Unit = {},
     onCompressShare: (SaveData) -> Unit = {},
+    onDriveBackup: (SaveData) -> Unit = {},
     shape: Shape = MaterialTheme.shapes.large,
     itemColor: Color = itemColor(),
     itemContentColor: Color = onItemColor(),
@@ -796,6 +865,9 @@ private fun SaveItemLayout(
                     onCompressShareClick = {
                         onCompressShare(saveData)
                     },
+                    onDriveBackupClick = {
+                        onDriveBackup(saveData)
+                    },
                     onDeleteClick = {
                         updateOperation(SavesOperation.DeleteSave(saveData))
                     }
@@ -918,6 +990,7 @@ private fun SaveOperationMenu(
     onRenameClick: () -> Unit = {},
     onBackupClick: () -> Unit = {},
     onCompressShareClick: () -> Unit = {},
+    onDriveBackupClick: () -> Unit = {},
     onDeleteClick: () -> Unit = {}
 ) {
     Row {
@@ -1005,6 +1078,21 @@ private fun SaveOperationMenu(
                 },
                 onClick = {
                     onCompressShareClick()
+                    menuExpanded = false
+                }
+            )
+            DropdownMenuItem(
+                enabled = saveValid,
+                text = { Text(text = stringResource(R.string.apex_drive_backup_action)) },
+                leadingIcon = {
+                    Icon(
+                        modifier = Modifier.size(20.dp),
+                        painter = painterResource(R.drawable.ic_upload),
+                        contentDescription = stringResource(R.string.apex_drive_backup_action)
+                    )
+                },
+                onClick = {
+                    onDriveBackupClick()
                     menuExpanded = false
                 }
             )
@@ -1143,4 +1231,207 @@ private fun SaveNameInputDialog(
         onDismissRequest = onDismissRequest,
         onConfirm = onConfirm
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GoogleDriveBackupsSheet(
+    savesDir: File,
+    onDismiss: () -> Unit,
+    onRestored: () -> Unit,
+    submitError: (ErrorViewModel.ThrowableMessage) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var backups by remember { mutableStateOf<List<CloudWorldBackup>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var signedIn by remember { mutableStateOf(ApexProfileManager.oauthRepository.hasStoredSession()) }
+
+    fun loadBackups() {
+        signedIn = ApexProfileManager.oauthRepository.hasStoredSession()
+        if (!signedIn) {
+            isLoading = false
+            backups = emptyList()
+            errorMessage = null
+            return
+        }
+        scope.launch {
+            isLoading = true
+            errorMessage = null
+            runCatching {
+                WorldBackupManager.listBackups()
+            }.onSuccess { list ->
+                backups = list
+                isLoading = false
+            }.onFailure { th ->
+                isLoading = false
+                errorMessage = th.localizedMessage ?: th.message ?: th::class.simpleName
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        loadBackups()
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MaterialTheme.spacing.lg)
+                .padding(bottom = MaterialTheme.spacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.apex_drive_backups_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (signedIn) {
+                    IconButton(onClick = { loadBackups() }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_refresh),
+                            contentDescription = stringResource(R.string.generic_refresh)
+                        )
+                    }
+                }
+            }
+
+            when {
+                !signedIn -> {
+                    Text(
+                        text = stringResource(R.string.apex_drive_sign_in_required_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                isLoading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = MaterialTheme.spacing.xl),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+                errorMessage != null -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)) {
+                        Text(
+                            text = errorMessage.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Button(onClick = { loadBackups() }) {
+                            Text(stringResource(R.string.apex_action_retry))
+                        }
+                    }
+                }
+                backups.isEmpty() -> {
+                    Text(
+                        text = stringResource(R.string.apex_drive_backups_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                else -> {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
+                    ) {
+                        items(backups, key = { it.fileId }) { backup ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.large,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(MaterialTheme.spacing.md),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = backup.fileName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        val sizeKb = (backup.sizeBytes / 1024L).coerceAtLeast(1L)
+                                        val versionPart = backup.versionTag?.let { "MC $it • " }.orEmpty()
+                                        val datePart = backup.modifiedTime?.take(10).orEmpty()
+                                        Text(
+                                            text = "$versionPart${sizeKb} KB${if (datePart.isNotEmpty()) " • $datePart" else ""}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            WorldBackupManager.submitRestoreBackupTask(
+                                                backup = backup,
+                                                savesDir = savesDir,
+                                                onCompleted = {
+                                                    scope.launch(Dispatchers.Main) {
+                                                        Toast.makeText(
+                                                            context,
+                                                            context.getString(R.string.apex_drive_restore_complete, backup.fileName),
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
+                                                        onRestored()
+                                                    }
+                                                },
+                                                onError = { th ->
+                                                    submitError(
+                                                        ErrorViewModel.ThrowableMessage(
+                                                            title = androidText(R.string.apex_drive_restore_failed),
+                                                            message = androidText(th.localizedMessage ?: th.message ?: th::class.java.simpleName)
+                                                        )
+                                                    )
+                                                }
+                                            )
+                                            onDismiss()
+                                        }
+                                    ) {
+                                        Text(stringResource(R.string.apex_drive_restore_action))
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            scope.launch {
+                                                runCatching {
+                                                    WorldBackupManager.deleteBackup(backup.fileId)
+                                                }.onSuccess {
+                                                    loadBackups()
+                                                }.onFailure { th ->
+                                                    errorMessage = th.localizedMessage ?: th.message
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_delete_outlined),
+                                            contentDescription = stringResource(R.string.generic_delete),
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

@@ -14,9 +14,13 @@ on:
         required: false
       OAUTH_CLIENT_ID:
         required: false
+      GOOGLE_OAUTH_CLIENT_ID:
+        required: false
       CURSEFORGE_API_KEY:
         required: false
       LEGAL_DOCS_TOKEN:
+        required: false
+      APEX_KEYSTORE_BASE64:
         required: false
 
 jobs:
@@ -32,8 +36,12 @@ jobs:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
       OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
       LEGAL_DOCS_TOKEN: ${{ secrets.LEGAL_DOCS_TOKEN }}
+      DISCORD_NEWS_URL: ${{ vars.DISCORD_NEWS_URL }}
+      DISCORD_INVITE_URL: ${{ vars.DISCORD_INVITE_URL }}
+      RUNTIME_MANIFEST_URL: ${{ vars.RUNTIME_MANIFEST_URL }}
 
     steps:
       - name: Checkout
@@ -85,6 +93,13 @@ jobs:
           echo "Using NDK at $ndk"
           test -f "$ndk/source.properties"
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+
+      - name: Decode Apex Release Keystore if configured
+        if: inputs.variant == 'Release' && secrets.APEX_KEYSTORE_BASE64 != ''
+        env:
+          APEX_KEYSTORE_BASE64: ${{ secrets.APEX_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$APEX_KEYSTORE_BASE64" | base64 -d > ZalithLauncher/apex_launcher.jks
 
       - name: Build APK for ${{ matrix.arch }}
         run: |

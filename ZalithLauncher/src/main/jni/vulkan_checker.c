@@ -235,9 +235,17 @@ Java_com_movtery_zalithlauncher_utils_device_VulkanChecker_nativeCheckVulkan(
      * 避免盲取第一个设备读到低版本实现 */
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
     uint32_t deviceApiVersion = VK_API_VERSION_1_0;
+    uint32_t selectedVendorId = 0;
+    uint32_t selectedDriverVersion = 0;
+    char selectedDeviceName[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
+    selectedDeviceName[0] = '\0';
     const char *versionVia = "vkGetPhysicalDeviceProperties";
     for (uint32_t i = 0; i < deviceCount; i++) {
         uint32_t apiVersion = VK_API_VERSION_1_0;
+        uint32_t vendorId = 0;
+        uint32_t driverVersion = 0;
+        char deviceName[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
+        deviceName[0] = '\0';
         const char *via = "vkGetPhysicalDeviceProperties";
         if (pvkGetPhysicalDeviceProperties2) {
             VkPhysicalDeviceProperties2 props2 = {
@@ -246,15 +254,23 @@ Java_com_movtery_zalithlauncher_utils_device_VulkanChecker_nativeCheckVulkan(
             };
             pvkGetPhysicalDeviceProperties2(devices[i], &props2);
             apiVersion = props2.properties.apiVersion;
+            vendorId = props2.properties.vendorID;
+            driverVersion = props2.properties.driverVersion;
+            snprintf(deviceName, sizeof(deviceName), "%s", props2.properties.deviceName);
             via = "vkGetPhysicalDeviceProperties2";
         } else {
             VkPhysicalDeviceProperties props;
             pvkGetPhysicalDeviceProperties(devices[i], &props);
             apiVersion = props.apiVersion;
+            vendorId = props.vendorID;
+            driverVersion = props.driverVersion;
+            snprintf(deviceName, sizeof(deviceName), "%s", props.deviceName);
         }
 
-        LOG_I("Physical device %u reports Vulkan %u.%u.%u (via %s)",
+        LOG_I("Physical device %u (%s, vendor=0x%04x) reports Vulkan %u.%u.%u (via %s)",
               (unsigned int) i,
+              deviceName,
+              (unsigned int) vendorId,
               (unsigned int) VK_API_VERSION_MAJOR(apiVersion),
               (unsigned int) VK_API_VERSION_MINOR(apiVersion),
               (unsigned int) VK_API_VERSION_PATCH(apiVersion),
@@ -263,6 +279,9 @@ Java_com_movtery_zalithlauncher_utils_device_VulkanChecker_nativeCheckVulkan(
         if (physicalDevice == VK_NULL_HANDLE || apiVersion > deviceApiVersion) {
             physicalDevice = devices[i];
             deviceApiVersion = apiVersion;
+            selectedVendorId = vendorId;
+            selectedDriverVersion = driverVersion;
+            snprintf(selectedDeviceName, sizeof(selectedDeviceName), "%s", deviceName);
             versionVia = via;
         }
     }
@@ -416,19 +435,33 @@ Java_com_movtery_zalithlauncher_utils_device_VulkanChecker_nativeCheckVulkan(
     PUT_FEAT("vertexAttributeInstanceRateDivisor", vertexAttributeInstanceRateDivisor);
 #undef PUT_FEAT
 
+    // Sanitize device name to pure ASCII before passing to NewStringUTF
+    for (size_t idx = 0; idx < sizeof(selectedDeviceName) && selectedDeviceName[idx] != '\0'; idx++) {
+        unsigned char c = (unsigned char) selectedDeviceName[idx];
+        if (c < 0x20 || c > 0x7E) {
+            selectedDeviceName[idx] = '?';
+        }
+    }
+
     jclass capClass = (*env)->FindClass(env, "com/movtery/zalithlauncher/utils/device/VulkanCapabilities");
-    jmethodID capInit = (*env)->GetMethodID(env, capClass, "<init>", "(IIILjava/util/List;Ljava/util/Map;)V");
+    jmethodID capInit = (*env)->GetMethodID(env, capClass, "<init>", "(IIILjava/util/List;Ljava/util/Map;Ljava/lang/String;II)V");
 
     jint major = (jint) VK_API_VERSION_MAJOR(deviceApiVersion);
     jint minor = (jint) VK_API_VERSION_MINOR(deviceApiVersion);
     jint patch = (jint) VK_API_VERSION_PATCH(deviceApiVersion);
+    jstring jDeviceName = (*env)->NewStringUTF(env, selectedDeviceName);
 
-    LOG_I("Final device Vulkan version: %d.%d.%d", major, minor, patch);
+    LOG_I("Final device Vulkan version: %d.%d.%d (%s)", major, minor, patch, selectedDeviceName);
 
-    jobject result = (*env)->NewObject(env, capClass, capInit,
-                                       major, minor, patch,
-                                       extensionsList, featuresMap);
+    jobject result = NULL;
+    if (!(*env)->ExceptionCheck(env) && capInit != NULL && jDeviceName != NULL) {
+        result = (*env)->NewObject(env, capClass, capInit,
+                                   major, minor, patch,
+                                   extensionsList, featuresMap,
+                                   jDeviceName, (jint) selectedVendorId, (jint) selectedDriverVersion);
+    }
 
+    if (jDeviceName) (*env)->DeleteLocalRef(env, jDeviceName);
     (*env)->DeleteLocalRef(env, listClass);
     (*env)->DeleteLocalRef(env, mapClass);
     (*env)->DeleteLocalRef(env, boolClass);

@@ -281,6 +281,18 @@ class GameInstaller(
                     task = createMinecraftDownloadTask(info.gameVersion, pathConfig.tempGameVersionsDir)
                 )
 
+                //确保该版本及加载器所需的 Java 运行时已安装（未安装时按需下载）
+                addTask(
+                    id = "Download.Game.EnsureJava",
+                    title = androidText(R.string.multirt_ensure_required_java),
+                    icon = R.drawable.ic_java,
+                ) { task ->
+                    ensureRequiredJavaRuntime(
+                        tempClientDir = pathConfig.tempClientDir,
+                        onStatus = { status -> task.updateMessage(androidText(status)) }
+                    )
+                }
+
                 //下载加载器/模组
                 addLoaderTasks(
                     tempGameDir = pathConfig.tempGameDir,
@@ -373,6 +385,17 @@ class GameInstaller(
                     title = androidText(R.string.download_game_install_vanilla, info.gameVersion),
                     task = createMinecraftDownloadTask(info.gameVersion, pathConfig.tempGameVersionsDir)
                 )
+
+                addTask(
+                    id = "ModifyVersion.EnsureJava",
+                    title = androidText(R.string.multirt_ensure_required_java),
+                    icon = R.drawable.ic_java,
+                ) { task ->
+                    ensureRequiredJavaRuntime(
+                        tempClientDir = pathConfig.tempClientDir,
+                        onStatus = { status -> task.updateMessage(androidText(status)) }
+                    )
+                }
 
                 //下载加载器/模组
                 addLoaderTasks(
@@ -607,6 +630,37 @@ class GameInstaller(
     /**
      * 获取下载原版 Task
      */
+    private suspend fun ensureRequiredJavaRuntime(
+        tempClientDir: File,
+        onStatus: (String) -> Unit,
+    ) {
+        val clientJson = File(tempClientDir, "${info.gameVersion}.json")
+        val targetMajor = runCatching {
+            if (clientJson.isFile) {
+                com.movtery.zalithlauncher.utils.GSON.fromJson(
+                    clientJson.readText(),
+                    com.movtery.zalithlauncher.game.versioninfo.models.GameManifest::class.java
+                )?.javaVersion?.majorVersion
+            } else null
+        }.getOrNull() ?: 8
+
+        com.movtery.zalithlauncher.components.jre.JreRuntimeDownloader.ensureJreForMajorVersion(
+            majorVersion = targetMajor,
+            onStatus = onStatus
+        )
+
+        if ((info.forge != null || info.optifine != null) &&
+            !com.movtery.zalithlauncher.game.multirt.RuntimesManager.isRuntimeUsable(
+                com.movtery.zalithlauncher.components.jre.Jre.JRE_8.jreName
+            )
+        ) {
+            com.movtery.zalithlauncher.components.jre.JreRuntimeDownloader.ensureJreInstalled(
+                jre = com.movtery.zalithlauncher.components.jre.Jre.JRE_8,
+                onStatus = onStatus
+            )
+        }
+    }
+
     private fun createMinecraftDownloadTask(
         tempClientName: String,
         tempVersionsDir: File

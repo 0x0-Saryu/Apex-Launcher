@@ -19,8 +19,11 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,11 +32,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -66,6 +73,7 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.RendererSettingsSc
 import com.movtery.zalithlauncher.ui.screens.navigateOnce
 import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
+import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
@@ -82,27 +90,73 @@ fun SettingsScreen(
         screenKey = key,
         currentKey = backStackViewModel.mainScreen.currentKey
     ) { isVisible ->
-
-        Row(modifier = Modifier.fillMaxSize()) {
-            TabMenu(
-                modifier = Modifier.fillMaxHeight(),
-                isVisible = isVisible,
-                settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
-                navigateTo = { settingKey ->
-                    key.backStack.navigateOnce(settingKey)
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useRail = maxWidth >= MaterialTheme.spacing.compactBreakpoint
+            if (useRail) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    TabMenu(
+                        modifier = Modifier.fillMaxHeight(),
+                        isVisible = isVisible,
+                        settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
+                        navigateTo = { settingKey ->
+                            key.backStack.navigateOnce(settingKey)
+                        }
+                    )
+                    NavigationUI(
+                        key = key,
+                        mainScreenKey = backStackViewModel.mainScreen.currentKey,
+                        settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
+                        onCurrentKeyChange = { newKey ->
+                            backStackViewModel.settingsScreen.currentKey = newKey
+                        },
+                        openLicenseScreen = openLicenseScreen,
+                        eventViewModel = eventViewModel,
+                        submitError = submitError,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
                 }
-            )
-            NavigationUI(
-                key = key,
-                mainScreenKey = backStackViewModel.mainScreen.currentKey,
-                settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
-                onCurrentKeyChange = { newKey ->
-                    backStackViewModel.settingsScreen.currentKey = newKey
-                },
-                openLicenseScreen = openLicenseScreen,
-                eventViewModel = eventViewModel,
-                submitError = submitError,
-                modifier = Modifier.fillMaxHeight()
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    CompactTabRow(
+                        settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
+                        navigateTo = { settingKey ->
+                            key.backStack.navigateOnce(settingKey)
+                        }
+                    )
+                    NavigationUI(
+                        key = key,
+                        mainScreenKey = backStackViewModel.mainScreen.currentKey,
+                        settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
+                        onCurrentKeyChange = { newKey ->
+                            backStackViewModel.settingsScreen.currentKey = newKey
+                        },
+                        openLicenseScreen = openLicenseScreen,
+                        eventViewModel = eventViewModel,
+                        submitError = submitError,
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactTabRow(
+    settingsScreenKey: TitledNavKey?,
+    navigateTo: (TitledNavKey) -> Unit
+) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.md, vertical = MaterialTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
+    ) {
+        items(settingItems, key = { it.textRes }) { item ->
+            FilterChip(
+                selected = settingsScreenKey == item.key,
+                onClick = { navigateTo(item.key) },
+                leadingIcon = { item.icon() },
+                label = { Text(stringResource(item.textRes)) }
             )
         }
     }

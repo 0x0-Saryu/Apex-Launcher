@@ -40,6 +40,7 @@ import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.path.GamePathManager
 import com.movtery.zalithlauncher.keepalive.TaskKeepAlive
+import com.movtery.zalithlauncher.launcher.profile.ApexProfileManager
 import com.movtery.zalithlauncher.path.IMAGE_LOADER_CLIENT
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.loadAllSettings
@@ -71,6 +72,7 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             MMKV.initialize(this)
             loadAllSettings(this)
             Logger.initialize(this)
+            ApexProfileManager.initialize()
         }.onFailure {
             onLaunchFailed(it)
             return

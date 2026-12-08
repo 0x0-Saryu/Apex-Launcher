@@ -10,9 +10,15 @@
 .cxx
 local.properties
 .oauth_client_id.txt
+.google_oauth_client_id.txt
 .store_password.txt
 .key_password.txt
 .curseforge_api.txt
+.env
+.env.*
+!.env.example
+ZalithLauncher/apex_launcher*.jks
+ZalithLauncher/.release_keystore.b64
 LWJGL/build/
 LWJGL/*/build/
 /legal-docs

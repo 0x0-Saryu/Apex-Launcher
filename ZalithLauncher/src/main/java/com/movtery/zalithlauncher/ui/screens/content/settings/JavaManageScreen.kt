@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ZLApplication
+import com.movtery.zalithlauncher.components.jre.Jre
+import com.movtery.zalithlauncher.components.jre.JreRuntimeDownloader
 import com.movtery.zalithlauncher.context.getFileName
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskSystem
@@ -243,6 +245,35 @@ fun JavaManageScreen(
                         }
                     )
                 }
+
+                item {
+                    OfficialJreDownloadSection(
+                        installedNames = runtimes.mapTo(mutableSetOf()) { it.name },
+                        onInstallJre = { jre ->
+                            TaskSystem.submitTask(
+                                Task.runTask(
+                                    id = "install_${jre.jreName}",
+                                    dispatcher = Dispatchers.IO,
+                                    task = { task ->
+                                        JreRuntimeDownloader.ensureJreInstalled(
+                                            jre = jre,
+                                            onStatus = { status -> task.updateMessage(androidText(status)) }
+                                        )
+                                    },
+                                    onError = { err ->
+                                        submitError(
+                                            ErrorViewModel.ThrowableMessage(
+                                                title = androidText(R.string.generic_error),
+                                                message = androidText(err.getMessageOrToString())
+                                            )
+                                        )
+                                    },
+                                    onFinally = { runtimes = getRuntimes(true) }
+                                )
+                            )
+                        }
+                    )
+                }
             }
         }
     }
@@ -250,6 +281,60 @@ fun JavaManageScreen(
 
 private fun getRuntimes(forceLoad: Boolean = false): List<Runtime> =
     RuntimesManager.getRuntimes(forceLoad = forceLoad)
+
+@Composable
+private fun OfficialJreDownloadSection(
+    installedNames: Set<String>,
+    onInstallJre: (Jre) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.multirt_official_runtimes_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Jre.entries.forEach { jre ->
+            val installed = jre.jreName in installedNames
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = itemColor(),
+                contentColor = onItemColor(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.multirt_official_java_label, jre.majorVersion),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Text(
+                            text = stringResource(
+                                if (installed) R.string.multirt_official_installed
+                                else R.string.multirt_official_not_installed
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    if (!installed) {
+                        Button(onClick = { onInstallJre(jre) }) {
+                            Text(text = stringResource(R.string.multirt_official_download))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun RuntimeOperation(

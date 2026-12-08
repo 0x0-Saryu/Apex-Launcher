@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.StateFlow
 @Composable
 fun SplashScreen(
     startAllTask: () -> Unit,
+    onSkipOptionalClick: () -> Unit = {},
     onWelcomeFinished: () -> Unit,
     onExitClick: () -> Unit = {},
     availableAgreement: StateFlow<AvailableAgreement?>,
@@ -57,6 +58,7 @@ fun SplashScreen(
         NavigationUI(
             modifier = Modifier.fillMaxSize(),
             startAllTask = startAllTask,
+            onSkipOptionalClick = onSkipOptionalClick,
             onWelcomeFinished = onWelcomeFinished,
             onExitClick = onExitClick,
             availableAgreement = availableAgreement,
@@ -70,6 +72,7 @@ fun SplashScreen(
 private fun NavigationUI(
     modifier: Modifier = Modifier,
     startAllTask: () -> Unit,
+    onSkipOptionalClick: () -> Unit,
     onWelcomeFinished: () -> Unit,
     onExitClick: () -> Unit = {},
     availableAgreement: StateFlow<AvailableAgreement?>,
@@ -107,7 +110,8 @@ private fun NavigationUI(
                     UnpackScreen(
                         items = unpackItems,
                         screenViewModel = screenViewModel,
-                        onAgreeClick = startAllTask
+                        onAgreeClick = startAllTask,
+                        onSkipOptionalClick = onSkipOptionalClick,
                     )
                 }
                 entry<SplashOperation.ArchMismatch> {

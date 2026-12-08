@@ -129,7 +129,7 @@ void load_vulkan() {
 #endif
     }
 
-    printf("OSMDroid: Loading Vulkan regularly...\n");
+    printf("OSMDroid: Loading system Vulkan (Mali/non-Adreno or fallback)...\n");
     void* vulkanPtr = dlopen("libvulkan.so", RTLD_LAZY | RTLD_LOCAL);
     printf("OSMDroid: Loaded Vulkan, ptr=%p\n", vulkanPtr);
     set_vulkan_ptr(vulkanPtr);
@@ -177,7 +177,7 @@ int pojavInitOpenGL() {
     {
         pojav_environ->config_renderer = RENDERER_VK_ZINK;
         setenv("GALLIUM_DRIVER", "panfrost", 1);
-        setenv("MESA_DISK_CACHE_SINGLE_FILE", "1", 1);
+        setenv("MESA_DISK_CACHE_SINGLE_FILE", "1", 0);
         set_osm_bridge_tbl();
     }
 

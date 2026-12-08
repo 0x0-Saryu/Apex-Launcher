@@ -18,9 +18,16 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,10 +39,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,6 +67,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
@@ -66,10 +80,13 @@ import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.game.account.isMicrosoftLogging
 import com.movtery.zalithlauncher.game.account.wardrobe.toArmModel
 import com.movtery.zalithlauncher.game.account.yggdrasil.PlayerProfile
+import com.movtery.zalithlauncher.launcher.profile.ApexProfileManager
+import com.movtery.zalithlauncher.launcher.profile.AvatarSource
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedDirection
+import com.movtery.zalithlauncher.ui.components.ApexProfileAvatar
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.PetModelView
@@ -99,6 +116,7 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.OtherLoginOperatio
 import com.movtery.zalithlauncher.ui.screens.content.elements.OtherServerLoginDialog
 import com.movtery.zalithlauncher.ui.screens.content.elements.ServerOperation
 import com.movtery.zalithlauncher.utils.copyText
+import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.viewmodel.AccountManageIntent
 import com.movtery.zalithlauncher.viewmodel.AccountManageViewModel
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
@@ -106,6 +124,7 @@ import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -676,62 +695,220 @@ private fun AccountsLayout(
         modifier = modifier.animated(ctx),
         shape = MaterialTheme.shapes.extraLarge
     ) {
-        if (accounts.isNotEmpty()) {
-            val scrollState = rememberLazyListState()
-            LazyColumn(
+        Column(modifier = Modifier.fillMaxSize()) {
+            ApexProfileIdentityPanel(
+                currentAccount = currentAccount,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .nonInteractiveScrollbar(
-                        state = scrollState.scrollIndicatorState!!,
-                        orientation = Orientation.Vertical,
-                    )
-                    .clip(MaterialTheme.shapes.extraLarge),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                state = scrollState,
-            ) {
-                items(accounts, key = { it.uniqueUUID }) { account ->
-                    AccountItem(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        currentAccount = currentAccount,
-                        account = account,
-                        onSelected = { AccountsManager.setCurrentAccount(it) },
-                        openChangeSkinDialog = {
-                            if (!account.isAuthServerAccount()) {
+                    .fillMaxWidth()
+                    .padding(horizontal = MaterialTheme.spacing.md, vertical = MaterialTheme.spacing.sm)
+            )
+
+            if (accounts.isNotEmpty()) {
+                val scrollState = rememberLazyListState()
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .nonInteractiveScrollbar(
+                            state = scrollState.scrollIndicatorState!!,
+                            orientation = Orientation.Vertical,
+                        )
+                        .clip(MaterialTheme.shapes.extraLarge),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    state = scrollState,
+                ) {
+                    items(accounts, key = { it.uniqueUUID }) { account ->
+                        AccountItem(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp),
+                            currentAccount = currentAccount,
+                            account = account,
+                            onSelected = { AccountsManager.setCurrentAccount(it) },
+                            openChangeSkinDialog = {
+                                if (!account.isAuthServerAccount()) {
+                                    actions.onIntent(
+                                        AccountManageIntent.UpdateAccountSkinOp(
+                                            AccountSkinOperation.ChangeSkin(account)
+                                        )
+                                    )
+                                }
+                            },
+                            onRefreshClick = {
                                 actions.onIntent(
-                                    AccountManageIntent.UpdateAccountSkinOp(
-                                        AccountSkinOperation.ChangeSkin(account)
+                                    AccountManageIntent.RefreshAccount(
+                                        account
+                                    )
+                                )
+                            },
+                            onCopyUUID = {
+                                copyText(COPY_LABEL_ACCOUNT_UUID, account.profileId, context, true)
+                            },
+                            onDeleteClick = {
+                                actions.onIntent(
+                                    AccountManageIntent.UpdateAccountOp(
+                                        AccountOperation.Delete(account)
                                     )
                                 )
                             }
-                        },
-                        onRefreshClick = {
-                            actions.onIntent(
-                                AccountManageIntent.RefreshAccount(
-                                    account
-                                )
-                            )
-                        },
-                        onCopyUUID = {
-                            copyText(COPY_LABEL_ACCOUNT_UUID, account.profileId, context, true)
-                        },
-                        onDeleteClick = {
-                            actions.onIntent(
-                                AccountManageIntent.UpdateAccountOp(
-                                    AccountOperation.Delete(account)
-                                )
-                            )
-                        }
+                        )
+                    }
+                }
+            } else {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    ScalingLabel(
+                        modifier = Modifier.align(Alignment.Center),
+                        text = stringResource(R.string.account_no_account)
                     )
                 }
             }
-        } else {
-            Box(modifier = Modifier.fillMaxSize()) {
-                ScalingLabel(
-                    modifier = Modifier.align(Alignment.Center),
-                    text = stringResource(R.string.account_no_account)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ApexProfileIdentityPanel(
+    currentAccount: Account?,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val profileState by ApexProfileManager.state.collectAsStateWithLifecycle()
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                ApexProfileManager.importCustomAvatar(context, uri)
+            }
+        }
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(MaterialTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+            ) {
+                ApexProfileAvatar(
+                    profileState = profileState,
+                    account = currentAccount,
+                    avatarSize = MaterialTheme.spacing.hero
                 )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.apex_profile_section_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = profileState.googleProfile?.let { profile ->
+                            val detail = profile.email ?: profile.subject
+                            "${profile.displayName} ($detail)"
+                        } ?: stringResource(R.string.apex_profile_google_not_linked),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            if (profileState.isSigningIn) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
+            profileState.lastError?.let { errorMessage ->
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
+            ) {
+                FilterChip(
+                    selected = profileState.avatarSource == AvatarSource.MINECRAFT_SKIN,
+                    onClick = { ApexProfileManager.selectAvatarSource(AvatarSource.MINECRAFT_SKIN) },
+                    label = { Text(stringResource(R.string.apex_profile_source_minecraft)) }
+                )
+                if (profileState.googleProfile != null) {
+                    FilterChip(
+                        selected = profileState.avatarSource == AvatarSource.GOOGLE_ACCOUNT,
+                        onClick = { ApexProfileManager.selectAvatarSource(AvatarSource.GOOGLE_ACCOUNT) },
+                        label = { Text(stringResource(R.string.apex_profile_source_google)) }
+                    )
+                }
+                if (profileState.customAvatarPath != null) {
+                    FilterChip(
+                        selected = profileState.avatarSource == AvatarSource.CUSTOM_IMAGE,
+                        onClick = { ApexProfileManager.selectAvatarSource(AvatarSource.CUSTOM_IMAGE) },
+                        label = { Text(stringResource(R.string.apex_profile_source_custom)) }
+                    )
+                }
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
+            ) {
+                if (profileState.googleProfile == null) {
+                    Button(
+                        enabled = !profileState.isSigningIn,
+                        onClick = {
+                            scope.launch {
+                                ApexProfileManager.signInWithGoogle { authUrl ->
+                                    val intent = Intent(Intent.ACTION_VIEW, authUrl.toUri()).apply {
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    context.startActivity(intent)
+                                }
+                            }
+                        }
+                    ) {
+                        Text(stringResource(R.string.apex_profile_google_sign_in))
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                ApexProfileManager.signOutGoogle()
+                            }
+                        }
+                    ) {
+                        Text(stringResource(R.string.apex_profile_google_sign_out))
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }
+                ) {
+                    Text(stringResource(R.string.apex_profile_pick_photo))
+                }
+
+                if (profileState.customAvatarPath != null) {
+                    TextButton(
+                        onClick = { ApexProfileManager.clearCustomAvatar() }
+                    ) {
+                        Text(stringResource(R.string.apex_profile_clear_custom))
+                    }
+                }
             }
         }
     }

@@ -79,6 +79,7 @@ const val IMPORT_TYPE_UNKNOWN = "unknown"
 
 private const val AGREEMENT_DATA_PATH = "legal/data.json"
 private const val ACCEPTED_AGREEMENT_VERSION_KEY = "acceptedAgreementVersion"
+private const val INITIAL_JRE_SETUP_DONE_KEY = "apexInitialJreSetupDone"
 
 @SuppressLint("CustomSplashScreen")
 @AndroidEntryPoint
@@ -142,7 +143,11 @@ class SplashActivity : BaseAppCompatActivity() {
                     contentColor = onBackgroundColor()
                 ) {
                     SplashScreen(
-                        startAllTask = { startAllTask() },
+                        startAllTask = { startAllTask(includeOptional = true) },
+                        onSkipOptionalClick = {
+                            launcherMMKV().putBoolean(INITIAL_JRE_SETUP_DONE_KEY, true).apply()
+                            startAllTask(includeOptional = false)
+                        },
                         onWelcomeFinished = {
                             acceptCurrentAgreement()
                             switchScreen(SplashOperation.Loading)
@@ -216,16 +221,20 @@ class SplashActivity : BaseAppCompatActivity() {
                 )
             )
         }
-        Jre.entries.forEach { jre ->
-            val task = UnpackJreTask(this@SplashActivity, jre)
-            if (!task.isCheckFailed()) {
-                unpackItems.add(
-                    InstallableItem(
-                        jre.jreName,
-                        getString(jre.summary),
-                        task
+        val initialJreSetupDone = launcherMMKV().getBoolean(INITIAL_JRE_SETUP_DONE_KEY, false)
+        if (!initialJreSetupDone) {
+            Jre.entries.forEach { jre ->
+                val task = UnpackJreTask(this@SplashActivity, jre)
+                if (!task.isCheckFailed()) {
+                    unpackItems.add(
+                        InstallableItem(
+                            name = jre.jreName,
+                            summary = getString(jre.summary),
+                            task = task,
+                            optional = true,
+                        )
                     )
-                )
+                }
             }
         }
         unpackItems.add(
@@ -277,40 +286,46 @@ class SplashActivity : BaseAppCompatActivity() {
         }
     }
 
-    private fun startAllTask() {
+    private fun startAllTask(includeOptional: Boolean = true) {
         if (unpackJob?.isActive == true) return
         switchScreen(SplashOperation.Unpacking)
 
         unpackJob = lifecycleScope.launch {
-            val jobs = unpackItems
-                .filter {
-                    val state = it.state.value
-                    state == InstallableItem.State.NOT_STARTED ||
+            val pendingItems = unpackItems.filter {
+                val state = it.state.value
+                val needsWork = state == InstallableItem.State.NOT_STARTED ||
                     state == InstallableItem.State.PENDING ||
                     state == InstallableItem.State.FAILED
-                }
-                .map { item ->
-                    launch(Dispatchers.IO) {
-                        item.updateState(InstallableItem.State.RUNNING)
-                        item.task.updateMessage(null)
-                        try {
-                            item.task.run()
-                            finishedTaskCount.incrementAndGet()
-                            item.updateState(InstallableItem.State.FINISHED)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Logger.error(TAG, "Failed to install component: ${item.name}", e)
-                            item.task.updateMessage(e.message ?: e.javaClass.simpleName)
-                            item.updateState(InstallableItem.State.FAILED)
-                        }
+                needsWork && (includeOptional || !it.optional)
+            }
+            val jobs = pendingItems.map { item ->
+                launch(Dispatchers.IO) {
+                    item.updateState(InstallableItem.State.RUNNING)
+                    item.task.updateMessage(null)
+                    try {
+                        item.task.run()
+                        finishedTaskCount.incrementAndGet()
+                        item.updateState(InstallableItem.State.FINISHED)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Logger.error(TAG, "Failed to install component: ${item.name}", e)
+                        item.task.updateMessage(e.message ?: e.javaClass.simpleName)
+                        item.updateState(InstallableItem.State.FAILED)
                     }
                 }
+            }
             jobs.joinAll()
-            if (areAllTasksFinished()) {
+            val requiredDone = unpackItems.none { !it.optional && it.state.value != InstallableItem.State.FINISHED }
+            if (requiredDone && (!includeOptional || areAllTasksFinished())) {
+                launcherMMKV().putBoolean(INITIAL_JRE_SETUP_DONE_KEY, true).apply()
                 GameSettings.javaRuntime.apply {
-                    //检查并设置默认的Java环境
-                    if (getValue().isEmpty()) save(Jre.JRE_8.jreName)
+                    if (getValue().isEmpty()) {
+                        val available = com.movtery.zalithlauncher.game.multirt.RuntimesManager
+                            .getRuntimes(forceLoad = true)
+                            .firstOrNull { it.isCompatible() }?.name
+                        if (available != null) save(available)
+                    }
                 }
                 finishSplash()
             }

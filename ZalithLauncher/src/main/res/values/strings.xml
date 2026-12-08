@@ -129,6 +129,7 @@
     <!-- Option of the theme color setting in launcher settings -->
     <string name="theme_color_dynamic">Dynamic (Android 12+)</string>
     <!-- Option of the theme color setting in launcher settings -->
+    <string name="theme_color_apex_crimson">Apex Crimson</string>
     <string name="theme_color_embermire">Embermire</string>
     <!-- Option of the theme color setting in launcher settings -->
     <string name="theme_color_velvet_rose">Velvet Rose</string>
@@ -248,6 +249,7 @@
     <string name="splash_screen_installing">The launcher is extracting these files. Once done, it will automatically enter the main screen. Please wait patiently.</string>
     <!-- Button on the first run screen to start extracting and installing -->
     <string name="splash_screen_agree">Install</string>
+    <string name="splash_screen_skip_java_for_now">Skip Java for now</string>
     <!-- Title on the architecture mismatch screen shown when the APK arch does not match the device -->
     <string name="splash_arch_mismatch_title">It seems you have installed the wrong version!</string>
     <!-- Text on the architecture mismatch screen showing the build architecture of the installed APK -->
@@ -1281,6 +1283,18 @@
     <string name="multirt_runtime_version_arch">Architecture: %s</string>
     <!-- Toast shown when Java 8 is required but no Java 8 runtime is installed -->
     <string name="multirt_no_java_8">Java 8 is required for this feature, but was not found.</string>
+    <string name="multirt_official_runtimes_title">On-Demand Official Java Runtimes</string>
+    <string name="multirt_official_java_label">Java %1$d</string>
+    <string name="multirt_official_installed">Installed</string>
+    <string name="multirt_official_not_installed">Not installed</string>
+    <string name="multirt_official_download">Download</string>
+    <string name="multirt_ensure_required_java">Checking required Java runtime</string>
+    <string name="renderer_config_panfrost_single_cache_title">Single-File Mesa Shader Cache</string>
+    <string name="renderer_config_panfrost_single_cache_desc">Stores Panfrost shader cache in a single file to reduce I/O overhead on Mali.</string>
+    <string name="renderer_config_panfrost_debug_title">PAN_MESA_DEBUG Mode</string>
+    <string name="renderer_config_panfrost_debug_desc">Enable gl3 extensions or disable AFBC (noafbc) if graphical artifacts occur on Mali.</string>
+    <string name="renderer_config_panfrost_gl_version_title">Mesa OpenGL Version Override</string>
+    <string name="renderer_config_panfrost_gl_version_desc">Desktop OpenGL version advertised by Panfrost.</string>
     <!-- Button on the Java management screen to run a JAR file; also the title of the JAR execution screen -->
     <string name="execute_jar_title">Execute Jar</string>
     <!-- Label of the default game folder in the game folder list -->
@@ -3242,4 +3256,62 @@
     <string name="note_weaver_room_size">Room size</string>
     <!-- Parameter slider in the NoteWeaver reverb effect -->
     <string name="note_weaver_damping">Damping</string>
+
+    <!-- Apex Launcher UI, Navigation, Profile, Drive Backup, Discord News & Mali GPU -->
+    <string name="apex_nav_home">Home</string>
+    <string name="apex_nav_versions">Versions</string>
+    <string name="apex_action_retry">Retry</string>
+    <string name="apex_home_tap_manage_account">Tap to manage accounts and profile photo</string>
+    <string name="apex_home_no_version_title">No Minecraft version installed</string>
+    <string name="apex_home_no_version_summary">Tap to pick or download a Minecraft release</string>
+    <string name="apex_home_install_minecraft">Download Minecraft</string>
+    <string name="apex_home_chip_accounts">Accounts</string>
+    <string name="apex_home_chip_mali_tuning">Mali tuning</string>
+    <string name="apex_profile_avatar_cd">Player profile avatar</string>
+    <string name="apex_profile_section_title">Apex profile &amp; avatar</string>
+    <string name="apex_profile_google_not_linked">Not linked to a Google account</string>
+    <string name="apex_profile_source_minecraft">Minecraft skin</string>
+    <string name="apex_profile_source_google">Google photo</string>
+    <string name="apex_profile_source_custom">Custom photo</string>
+    <string name="apex_profile_google_sign_in">Sign in with Google</string>
+    <string name="apex_profile_google_sign_out">Sign out of Google</string>
+    <string name="apex_profile_pick_photo">Choose photo</string>
+    <string name="apex_profile_clear_custom">Remove photo</string>
+    <string name="apex_drive_backups_button">Drive backups</string>
+    <string name="apex_drive_backups_title">Google Drive world backups</string>
+    <string name="apex_drive_backups_empty">No world backups found in ApexLauncherBackups</string>
+    <string name="apex_drive_backup_action">Back up to Google Drive</string>
+    <string name="apex_drive_restore_action">Restore</string>
+    <string name="apex_drive_sign_in_required_title">Google account required</string>
+    <string name="apex_drive_sign_in_required_body">Link a Google account in Accounts to back up or restore Minecraft worlds on Google Drive.</string>
+    <string name="apex_drive_compressing_world">Compressing world: %1$s</string>
+    <string name="apex_drive_uploading_world">Uploading to Google Drive: %1$s</string>
+    <string name="apex_drive_downloading_backup">Downloading backup: %1$s</string>
+    <string name="apex_drive_extracting_backup">Restoring world: %1$s</string>
+    <string name="apex_drive_backup_complete">Backed up to Google Drive: %1$s</string>
+    <string name="apex_drive_backup_failed">Google Drive backup failed</string>
+    <string name="apex_drive_restore_complete">Restored world: %1$s</string>
+    <string name="apex_drive_restore_failed">Google Drive restore failed</string>
+    <string name="apex_news_title">Discord news</string>
+    <string name="apex_news_subtitle">Latest announcements from the community</string>
+    <string name="apex_news_loading">Loading announcements</string>
+    <string name="apex_news_not_configured">Configure DISCORD_NEWS_URL in .env to show live Discord announcements here.</string>
+    <string name="apex_news_cached_badge">Showing saved offline copy</string>
+    <string name="apex_news_empty">No announcements available yet</string>
+    <string name="apex_news_pinned">Pinned</string>
+    <string name="apex_news_join_discord">Join Discord</string>
+    <string name="apex_news_open_in_discord">Open in Discord</string>
+    <string name="apex_gpu_diagnostics_title">GPU &amp; Mali diagnostics</string>
+    <string name="apex_gpu_diagnostics_subtitle">Hardware detection and Vulkan capabilities</string>
+    <string name="apex_gpu_probing">Detecting GPU capabilities…</string>
+    <string name="apex_gpu_label_renderer">Renderer</string>
+    <string name="apex_gpu_label_vendor">GPU family</string>
+    <string name="apex_gpu_label_vulkan">Vulkan</string>
+    <string name="apex_gpu_label_recommended">Recommended preset</string>
+    <string name="apex_gpu_zink_ready">Zink ready</string>
+    <string name="apex_gpu_zink_limited">Limited Zink extensions</string>
+    <string name="apex_gpu_vulkan_unavailable">Vulkan unavailable</string>
+    <string name="apex_gpu_auto_optimize_title">Automatic Mali GPU tuning</string>
+    <string name="apex_gpu_auto_optimize_summary">Apply per-generation MobileGlues &amp; Zink environment defaults for ARM Mali GPUs on launch</string>
+    <string name="apex_renderer_zink_mali_warning">Some ARM Mali Vulkan drivers miss extensions required by Zink. If you see graphical glitches or crashes, switch back to MobileGlues or disable the system Vulkan driver override.</string>
 </resources>

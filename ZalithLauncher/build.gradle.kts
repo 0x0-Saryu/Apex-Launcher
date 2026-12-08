@@ -28,17 +28,36 @@ val launcherVersionCode = (project.findProperty("launcher_version_code") as? Str
 val launcherVersionName = project.findProperty("launcher_version_name") as? String ?: error("The \"launcher_version_name\" property is not set in gradle.properties.")
 
 val defaultOAuthClientID = project.findProperty("oauth_client_id") as? String
+val defaultGoogleOAuthClientID = project.findProperty("google_oauth_client_id") as? String ?: ""
 val defaultStorePassword = project.findProperty("default_store_password") as? String ?: error("The \"default_store_password\" property is not set in gradle.properties.")
 val defaultKeyPassword = project.findProperty("default_key_password") as? String ?: error("The \"default_key_password\" property is not set in gradle.properties.")
 val defaultCurseForgeApiKey = project.findProperty("curseforge_api_key") as? String
+val defaultDiscordNewsUrl = project.findProperty("discord_news_url") as? String ?: ""
+val defaultDiscordInviteUrl = project.findProperty("discord_invite_url") as? String ?: ""
+val defaultRuntimeManifestUrl = project.findProperty("runtime_manifest_url") as? String ?: ""
 
 val projectArch: String = System.getProperty("arch", "all")
 
+val dotEnvValues: Map<String, String> by lazy {
+    val envFile = File(rootDir, ".env")
+    if (!envFile.isFile || !envFile.canRead()) return@lazy emptyMap()
+    buildMap {
+        envFile.readLines().forEach { raw ->
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#") || !trimmed.contains('=')) return@forEach
+            val idx = trimmed.indexOf('=')
+            val k = trimmed.substring(0, idx).trim()
+            val v = trimmed.substring(idx + 1).trim().trim('"', '\'')
+            if (k.isNotEmpty() && v.isNotEmpty()) put(k, v)
+        }
+    }
+}
+
 fun getKeyFromLocal(envKey: String, fileName: String? = null, default: String? = null): String {
-    val key = System.getenv(envKey)
+    val key = System.getenv(envKey)?.takeIf { it.isNotBlank() } ?: dotEnvValues[envKey]
     return key ?: fileName?.let {
-        val file = File(rootDir, fileName)
-        if (file.canRead() && file.isFile) file.readText() else null
+        val file = File(rootDir, it)
+        if (file.canRead() && file.isFile) file.readText().trim() else null
     } ?: default ?: run {
         logger.warn("BUILD: $envKey not set; related features may throw exceptions.")
         ""
@@ -219,9 +238,15 @@ android {
 
     signingConfigs {
         create("releaseBuild") {
-            storeFile = file("zalith_launcher.jks")
+            val apexKeystore = file("apex_launcher.jks")
+            if (apexKeystore.isFile) {
+                storeFile = apexKeystore
+                keyAlias = "apex_launcher"
+            } else {
+                storeFile = file("zalith_launcher.jks")
+                keyAlias = "movtery_zalith"
+            }
             storePassword = getKeyFromLocal("STORE_PASSWORD", ".store_password.txt")
-            keyAlias = "movtery_zalith"
             keyPassword = getKeyFromLocal("KEY_PASSWORD", ".key_password.txt")
         }
         create("debugBuild") {
@@ -234,7 +259,7 @@ android {
 
     defaultConfig {
         applicationId = zalithPackageName
-        applicationIdSuffix = ".v2"
+        applicationIdSuffix = ".apex"
         minSdk = 26
         targetSdk = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -401,11 +426,15 @@ kotlin {
 
 buildKeys {
     string("OAUTH_CLIENT_ID", getKeyFromLocal("OAUTH_CLIENT_ID", ".oauth_client_id.txt", defaultOAuthClientID), true)
+    string("GOOGLE_OAUTH_CLIENT_ID", getKeyFromLocal("GOOGLE_OAUTH_CLIENT_ID", ".google_oauth_client_id.txt", defaultGoogleOAuthClientID), true)
     string("LAUNCHER_NAME", launcherAPPName, true)
     string("LAUNCHER_IDENTIFIER", launcherName, true)
     string("LAUNCHER_SHORT_NAME", launcherShortName, true)
     string("URL_HOME", launcherUrl, true)
     string("CURSEFORGE_API", getKeyFromLocal("CURSEFORGE_API_KEY", ".curseforge_api.txt", defaultCurseForgeApiKey), true)
+    string("DISCORD_NEWS_URL", getKeyFromLocal("DISCORD_NEWS_URL", null, defaultDiscordNewsUrl), true)
+    string("DISCORD_INVITE_URL", getKeyFromLocal("DISCORD_INVITE_URL", null, defaultDiscordInviteUrl), true)
+    string("RUNTIME_MANIFEST_URL", getKeyFromLocal("RUNTIME_MANIFEST_URL", null, defaultRuntimeManifestUrl), true)
     string("BUILD_ARCH", projectArch)
 }
 
@@ -504,4 +533,56 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
+}
+
+val apexDesignWatchPrefixes = listOf(
+    "ui/screens/main/ApexNavigationShell.kt",
+    "ui/screens/content/LauncherScreen.kt",
+    "ui/screens/content/home/ApexHomeOverview.kt",
+    "ui/screens/content/home/DiscordNewsCard.kt",
+    "ui/screens/content/settings/GpuDiagnosticsCard.kt",
+    "ui/components/ApexProfileAvatar.kt",
+)
+
+tasks.register("detektDesign") {
+    group = "verification"
+    description = "Enforces ui-android design token and ban-pattern rules on Apex UI files."
+    doLast {
+        val uiRoot = file("src/main/java/com/movtery/zalithlauncher")
+        val patterns = mapOf(
+            "Hardcoded dp literal outside theme" to Regex("""\b\d+\.dp\b"""),
+            "Hardcoded sp literal outside Type.kt" to Regex("""\b\d+\.sp\b"""),
+            "Color literal Color(0x...) outside Color.kt" to Regex("""Color\(0x[0-9A-Fa-f]+\)"""),
+            "Generic gradient slop" to Regex("""(?i)Brush\.\w*Gradient\([^)]*(?:purple|pink|magenta|fuchsia|violet|indigo)"""),
+            "Filler copy" to Regex("""(?i)(Lorem ipsum|Lightning fast|Blazing fast|Powered by AI|Built for the modern|Get started in seconds|Beautiful and intuitive|Seamlessly integrate|Effortlessly|The future of|Reimagined|Unleash the power of)"""),
+            "Generic CTA" to Regex(""""(Get Started|Learn More|Click Here|Submit)""""),
+            "Buzzword in code/copy" to Regex("""(?i)"[^"]*\b(clean|modern|professional|sleek|premium|beautiful|elegant)\b[^"]*""""),
+            "Inline FontFamily('Inter')" to Regex("""FontFamily\("Inter"\)"""),
+            "Infinite transition decoration" to Regex("""rememberInfiniteTransition"""),
+        )
+        val violations = mutableListOf<String>()
+        uiRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .forEach { f ->
+                val rel = f.relativeTo(uiRoot).invariantSeparatorsPath
+                val isApexFile = apexDesignWatchPrefixes.any { rel == it }
+                if (isApexFile && !rel.startsWith("ui/theme/")) {
+                    val text = f.readText()
+                    patterns.forEach { (label, regex) ->
+                        regex.findAll(text).forEach { match ->
+                            val line = text.substring(0, match.range.first).count { it == '\n' } + 1
+                            violations += "$rel:$line [$label] ${match.value}"
+                        }
+                    }
+                }
+            }
+        if (violations.isNotEmpty()) {
+            throw GradleException("ui-android design rule violations:\n" + violations.joinToString("\n"))
+        }
+        logger.lifecycle("detektDesign: 0 violations across monitored Apex UI files.")
+    }
+}
+
+tasks.matching { it.name == "check" }.configureEach {
+    dependsOn("detektDesign")
 }

@@ -226,6 +226,21 @@ class GameLaunchFlow(scope: CoroutineScope) {
                     .build()
                 val manifestString = GSON.toJson(manifest)
 
+                val requiredJavaMajor = manifest.javaVersion?.majorVersion ?: 8
+                val configuredRuntime = version.getJavaRuntime()
+                val hasConfiguredRuntime = configuredRuntime.isNotEmpty() &&
+                    com.movtery.zalithlauncher.game.multirt.RuntimesManager.isRuntimeUsable(configuredRuntime)
+                val hasCompatibleRuntime = com.movtery.zalithlauncher.game.multirt.RuntimesManager
+                    .getCompatibleJreName(requiredJavaMajor) != null ||
+                    com.movtery.zalithlauncher.game.multirt.RuntimesManager
+                        .getNearestJreName(requiredJavaMajor) != null
+                if (!hasConfiguredRuntime && !hasCompatibleRuntime) {
+                    com.movtery.zalithlauncher.components.jre.JreRuntimeDownloader.ensureJreForMajorVersion(
+                        majorVersion = requiredJavaMajor,
+                        onStatus = { status -> task.updateMessage(androidText(status)) }
+                    )
+                }
+
                 launchManifest = manifest
                 version.launchManifest = manifestString
 
@@ -362,8 +377,11 @@ class GameLaunchFlow(scope: CoroutineScope) {
                 (loaded.sfpewLayerEnabled ?: isSfpewConfiguredFor(renderer, version))
         val unsupportedMin = loaded.getMinMCVersion()?.let { !fpeProvided && mcVer.isLowerVer(it) } ?: false
         val unsupportedMax = loaded.getMaxMCVersion()?.let { mcVer.isBiggerVer(it) } ?: false
+        val missingPanfrostDri = renderer.getUniqueIdentifier() ==
+            com.movtery.zalithlauncher.game.renderer.renderers.PanfrostRenderer.getUniqueIdentifier() &&
+            !com.movtery.zalithlauncher.utils.device.GpuDetector.detectGpu().hasDriRenderNode
 
-        if ((unsupportedMin || unsupportedMax) && !onRendererUnsupported(renderer, version)) {
+        if ((unsupportedMin || unsupportedMax || missingPanfrostDri) && !onRendererUnsupported(renderer, version)) {
             throw LaunchRendererDeclined()
         }
     }

@@ -1,5 +1,5 @@
 /*
- * Zalith Launcher 2
+ * Zalith Launcher 2 / Apex Launcher
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
  *
  * This program is free software: you can redistribute it and/or modify
@@ -34,76 +34,67 @@ class UnpackJreTask(
     private val context: Context,
     private val jre: Jre
 ) : AbstractUnpackTask() {
-    private lateinit var assetManager: AssetManager
-    private lateinit var launcherRuntimeVersion: String
-    private var isCheckFailed: Boolean = false
+    private val assetManager: AssetManager = context.assets
+    private var bundledVersion: String? = null
+    private var hasBundledAssets: Boolean = false
 
     init {
         runCatching {
-            assetManager = context.assets
-            if (!isJreArchSupported()) {
-                //当前设备架构不支持使用这个环境
-                isCheckFailed = true
-                return@runCatching
+            val allPacks = assetManager.list(jre.jrePath)
+            val runtime = getRuntimeByArch()
+            if (allPacks != null && allPacks.contains(runtime) && allPacks.contains("universal.tar.xz")) {
+                bundledVersion = assetManager.open("${jre.jrePath}/version").readString()
+                hasBundledAssets = true
             }
-            launcherRuntimeVersion = assetManager.open(jre.jrePath + "/version").readString()
         }.onFailure { e ->
-            Logger.warning(TAG, "Failed to init jre version. assetsPath=${jre.jrePath}/version", e)
-            isCheckFailed = true
+            Logger.warning(TAG, "No bundled JRE asset for ${jre.jrePath}", e)
         }
     }
 
-    fun isCheckFailed() = isCheckFailed
+    fun isCheckFailed(): Boolean = false
 
     override suspend fun checkState(): InstallableItem.State {
-        if (isCheckFailed) return InstallableItem.State.NOT_EXISTS
-
         return runCatching {
-            val installedRuntimeVersion = RuntimesManager.loadInternalRuntimeVersion(jre.jreName)
+            val installedVersion = RuntimesManager.loadInternalRuntimeVersion(jre.jreName)
             when {
-                //未安装该环境
-                installedRuntimeVersion == null -> InstallableItem.State.NOT_STARTED
-                launcherRuntimeVersion != installedRuntimeVersion -> InstallableItem.State.PENDING
-                else -> InstallableItem.State.FINISHED
+                hasBundledAssets -> {
+                    when {
+                        installedVersion == null -> InstallableItem.State.NOT_STARTED
+                        bundledVersion != installedVersion -> InstallableItem.State.PENDING
+                        else -> InstallableItem.State.FINISHED
+                    }
+                }
+                RuntimesManager.isRuntimeUsable(jre.jreName) -> InstallableItem.State.FINISHED
+                else -> InstallableItem.State.NOT_STARTED
             }
         }.onFailure { e ->
             Logger.error("CheckJre", "An exception occurred while detecting the Java Runtime.", e)
         }.getOrElse {
-            //检查失败，要求重新进行安装
             InstallableItem.State.NOT_STARTED
-        }
-    }
-
-    private fun isJreArchSupported(): Boolean {
-        return runCatching {
-            val allPacks = assetManager.list(jre.jrePath) ?: return@runCatching false
-            //检查是否包含符合当前设备架构的环境
-            val runtime = getRuntimeByArch()
-            allPacks.contains(runtime).also {
-                Logger.info(TAG, "Device requires environment: ${jre.jrePath}/$runtime, contains = $it")
-            }
-        }.getOrElse { e ->
-            Logger.warning(TAG, "Failed to list assets directory", e)
-            false
         }
     }
 
     private fun getRuntimeByArch() = "bin-" + Architecture.archAsString(ZLApplication.DEVICE_ARCHITECTURE) + ".tar.xz"
 
     override suspend fun run() {
-        runCatching {
+        if (hasBundledAssets) {
+            val ver = bundledVersion ?: "1"
             RuntimesManager.installRuntimeBinPack(
-                universalFileInputStream = assetManager.open(jre.jrePath + "/universal.tar.xz"),
-                platformBinsInputStream = assetManager.open(jre.jrePath + "/" + getRuntimeByArch()),
+                universalFileInputStream = assetManager.open("${jre.jrePath}/universal.tar.xz"),
+                platformBinsInputStream = assetManager.open("${jre.jrePath}/${getRuntimeByArch()}"),
                 name = jre.jreName,
-                binPackVersion = launcherRuntimeVersion,
+                binPackVersion = ver,
                 updateProgress = { textRes, textArgs ->
                     updateMessage(context.getString(textRes, *textArgs))
                 }
             )
             RuntimesManager.postPrepare(jre.jreName)
-        }.onFailure {
-            Logger.error("UnpackJre", "Internal JRE unpack failed", it)
-        }.getOrThrow()
+            return
+        }
+
+        JreRuntimeDownloader.ensureJreInstalled(
+            jre = jre,
+            onStatus = { status -> updateMessage(status) },
+        )
     }
 }

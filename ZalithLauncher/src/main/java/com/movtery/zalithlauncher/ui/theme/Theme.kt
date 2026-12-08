@@ -47,6 +47,82 @@ import com.movtery.zalithlauncher.viewmodel.BackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import top.yukonga.miuix.kmp.utils.MiuixOverscrollFactory
 
+private val apexCrimsonLight = lightColorScheme(
+    primary = ApexCrimsonPalette.primaryLight,
+    onPrimary = ApexCrimsonPalette.onPrimaryLight,
+    primaryContainer = ApexCrimsonPalette.primaryContainerLight,
+    onPrimaryContainer = ApexCrimsonPalette.onPrimaryContainerLight,
+    secondary = ApexCrimsonPalette.secondaryLight,
+    onSecondary = ApexCrimsonPalette.onSecondaryLight,
+    secondaryContainer = ApexCrimsonPalette.secondaryContainerLight,
+    onSecondaryContainer = ApexCrimsonPalette.onSecondaryContainerLight,
+    tertiary = ApexCrimsonPalette.tertiaryLight,
+    onTertiary = ApexCrimsonPalette.onTertiaryLight,
+    tertiaryContainer = ApexCrimsonPalette.tertiaryContainerLight,
+    onTertiaryContainer = ApexCrimsonPalette.onTertiaryContainerLight,
+    error = ApexCrimsonPalette.errorLight,
+    onError = ApexCrimsonPalette.onErrorLight,
+    errorContainer = ApexCrimsonPalette.errorContainerLight,
+    onErrorContainer = ApexCrimsonPalette.onErrorContainerLight,
+    background = ApexCrimsonPalette.backgroundLight,
+    onBackground = ApexCrimsonPalette.onBackgroundLight,
+    surface = ApexCrimsonPalette.surfaceLight,
+    onSurface = ApexCrimsonPalette.onSurfaceLight,
+    surfaceVariant = ApexCrimsonPalette.surfaceVariantLight,
+    onSurfaceVariant = ApexCrimsonPalette.onSurfaceVariantLight,
+    outline = ApexCrimsonPalette.outlineLight,
+    outlineVariant = ApexCrimsonPalette.outlineVariantLight,
+    scrim = ApexCrimsonPalette.scrimLight,
+    inverseSurface = ApexCrimsonPalette.inverseSurfaceLight,
+    inverseOnSurface = ApexCrimsonPalette.inverseOnSurfaceLight,
+    inversePrimary = ApexCrimsonPalette.inversePrimaryLight,
+    surfaceDim = ApexCrimsonPalette.surfaceDimLight,
+    surfaceBright = ApexCrimsonPalette.surfaceBrightLight,
+    surfaceContainerLowest = ApexCrimsonPalette.surfaceContainerLowestLight,
+    surfaceContainerLow = ApexCrimsonPalette.surfaceContainerLowLight,
+    surfaceContainer = ApexCrimsonPalette.surfaceContainerLight,
+    surfaceContainerHigh = ApexCrimsonPalette.surfaceContainerHighLight,
+    surfaceContainerHighest = ApexCrimsonPalette.surfaceContainerHighestLight,
+)
+
+private val apexCrimsonDark = darkColorScheme(
+    primary = ApexCrimsonPalette.primaryDark,
+    onPrimary = ApexCrimsonPalette.onPrimaryDark,
+    primaryContainer = ApexCrimsonPalette.primaryContainerDark,
+    onPrimaryContainer = ApexCrimsonPalette.onPrimaryContainerDark,
+    secondary = ApexCrimsonPalette.secondaryDark,
+    onSecondary = ApexCrimsonPalette.onSecondaryDark,
+    secondaryContainer = ApexCrimsonPalette.secondaryContainerDark,
+    onSecondaryContainer = ApexCrimsonPalette.onSecondaryContainerDark,
+    tertiary = ApexCrimsonPalette.tertiaryDark,
+    onTertiary = ApexCrimsonPalette.onTertiaryDark,
+    tertiaryContainer = ApexCrimsonPalette.tertiaryContainerDark,
+    onTertiaryContainer = ApexCrimsonPalette.onTertiaryContainerDark,
+    error = ApexCrimsonPalette.errorDark,
+    onError = ApexCrimsonPalette.onErrorDark,
+    errorContainer = ApexCrimsonPalette.errorContainerDark,
+    onErrorContainer = ApexCrimsonPalette.onErrorContainerDark,
+    background = ApexCrimsonPalette.backgroundDark,
+    onBackground = ApexCrimsonPalette.onBackgroundDark,
+    surface = ApexCrimsonPalette.surfaceDark,
+    onSurface = ApexCrimsonPalette.onSurfaceDark,
+    surfaceVariant = ApexCrimsonPalette.surfaceVariantDark,
+    onSurfaceVariant = ApexCrimsonPalette.onSurfaceVariantDark,
+    outline = ApexCrimsonPalette.outlineDark,
+    outlineVariant = ApexCrimsonPalette.outlineVariantDark,
+    scrim = ApexCrimsonPalette.scrimDark,
+    inverseSurface = ApexCrimsonPalette.inverseSurfaceDark,
+    inverseOnSurface = ApexCrimsonPalette.inverseOnSurfaceDark,
+    inversePrimary = ApexCrimsonPalette.inversePrimaryDark,
+    surfaceDim = ApexCrimsonPalette.surfaceDimDark,
+    surfaceBright = ApexCrimsonPalette.surfaceBrightDark,
+    surfaceContainerLowest = ApexCrimsonPalette.surfaceContainerLowestDark,
+    surfaceContainerLow = ApexCrimsonPalette.surfaceContainerLowDark,
+    surfaceContainer = ApexCrimsonPalette.surfaceContainerDark,
+    surfaceContainerHigh = ApexCrimsonPalette.surfaceContainerHighDark,
+    surfaceContainerHighest = ApexCrimsonPalette.surfaceContainerHighestDark,
+)
+
 private val embermireLight = lightColorScheme(
     primary = primaryLight.embermire,
     onPrimary = onPrimaryLight.embermire,
@@ -624,6 +700,7 @@ fun ZalithLauncherTheme(
             }
 
             darkTheme -> when (colorTheme) {
+                ColorThemeType.APEX_CRIMSON -> apexCrimsonDark
                 ColorThemeType.EMBERMIRE -> embermireDark
                 ColorThemeType.VELVET_ROSE -> velvetRoseDark
                 ColorThemeType.MISTWAVE -> mistwaveDark
@@ -635,10 +712,11 @@ fun ZalithLauncherTheme(
                     color = customColor,
                     style = customPaletteStyle
                 )
-                else -> embermireDark
+                else -> apexCrimsonDark
             }
 
             else -> when (colorTheme) {
+                ColorThemeType.APEX_CRIMSON -> apexCrimsonLight
                 ColorThemeType.EMBERMIRE -> embermireLight
                 ColorThemeType.VELVET_ROSE -> velvetRoseLight
                 ColorThemeType.MISTWAVE -> mistwaveLight
@@ -650,7 +728,7 @@ fun ZalithLauncherTheme(
                     color = customColor,
                     style = customPaletteStyle
                 )
-                else -> embermireLight
+                else -> apexCrimsonLight
             }
         }
     }
@@ -679,10 +757,12 @@ fun ZalithLauncherTheme(
         LocalBackgroundViewModel provides backgroundViewModel,
         LocalFestivals provides festivals,
         LocalOverscrollFactory provides MiuixOverscrollFactory,
+        LocalSpacing provides ApexSpacing(),
     ) {
         MaterialExpressiveTheme(
             colorScheme = currentDisplayScheme,
             motionScheme = MotionScheme.expressive(),
+            shapes = ApexShapes,
             typography = AppTypography,
             content = content
         )

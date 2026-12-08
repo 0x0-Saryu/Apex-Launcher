@@ -19,7 +19,11 @@
 package com.movtery.zalithlauncher.setting
 
 import android.content.Context
+import com.movtery.zalithlauncher.game.renderer.config.GlobalRendererConfigStore
+import com.movtery.zalithlauncher.game.renderer.mali.MaliRendererAdvisor
+import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
 import com.movtery.zalithlauncher.utils.device.Architecture
+import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.platform.bytesToMB
 import com.movtery.zalithlauncher.utils.platform.getTotalMemory
 import com.movtery.zalithlauncher.utils.string.splitPreservingQuotes
@@ -48,6 +52,21 @@ fun loadAllSettings(context: Context, reloadAll: Boolean = false) {
     val jvmArgs = GameSettings.jvmArgs.getValue()
     jvmArgs.splitPreservingQuotes().find { it.startsWith(LWJGL_LIB_NAME_ARG) }?.let { arg ->
         GameSettings.jvmArgs.save(jvmArgs.replace(arg, ""))
+    }
+
+    if (RendererSettings.renderer.getValue().isEmpty()) {
+        runCatching {
+            val gpuInfo = GpuDetector.detectGpu()
+            if (gpuInfo.isMali) {
+                RendererSettings.renderer.save(MobileGluesRenderer.getUniqueIdentifier())
+                RendererSettings.zinkPreferSystemDriver.save(true)
+                MaliRendererAdvisor.applyMobileGluesPreset(
+                    gpuInfo = gpuInfo,
+                    vulkanCaps = null,
+                    store = GlobalRendererConfigStore
+                )
+            }
+        }
     }
 }
 

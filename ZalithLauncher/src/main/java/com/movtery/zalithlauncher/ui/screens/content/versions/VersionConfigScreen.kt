@@ -42,6 +42,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.control.ControlManager
 import com.movtery.zalithlauncher.game.multirt.RuntimesManager
@@ -94,16 +97,32 @@ import com.movtery.zalithlauncher.utils.platform.getMaxMemoryForSettings
 import com.movtery.zalithlauncher.utils.string.getMessageOrToString
 import com.movtery.zalithlauncher.utils.string.isNotEmptyOrBlank
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "VersionConfigScreen"
 
-/** 页面退出后的配置保存作用域 */
-private val configSaveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+private class VersionConfigSaveViewModel : ViewModel() {
+    fun saveConfig(
+        config: VersionConfig,
+        submitError: (ErrorViewModel.ThrowableMessage) -> Unit
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                config.saveWithThrowable()
+            }.onFailure { e ->
+                Logger.error(TAG, "Failed to save version config!", e)
+                submitError(
+                    ErrorViewModel.ThrowableMessage(
+                        title = androidText(R.string.versions_config_failed_to_save),
+                        message = androidText(e.getMessageOrToString())
+                    )
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun VersionConfigScreen(
@@ -128,13 +147,18 @@ fun VersionConfigScreen(
     ) { isVisible ->
         val config = version.getVersionConfig()
         val stateful = remember(version) { StatefulVersionConfig(config) }
+        val saveViewModel: VersionConfigSaveViewModel = viewModel(
+            key = "VersionConfigSave_${version.getVersionName()}"
+        ) {
+            VersionConfigSaveViewModel()
+        }
 
         DisposableEffect(version) {
             onDispose {
                 if (stateful.isModified()) {
                     // 页面退出时统一进行保存
                     stateful.packInto(config)
-                    saveConfigAsync(config, submitError)
+                    saveViewModel.saveConfig(config, submitError)
                 }
             }
         }
@@ -605,24 +629,5 @@ private fun <E> getIDList(list: List<E>, toIDItem: (E) -> IDItem): List<IDItem> 
         toIDItem(it)
     }.toMutableList().apply {
         add(0, IDItem("", stringResource(R.string.generic_follow_global)))
-    }
-}
-
-private fun saveConfigAsync(
-    config: VersionConfig,
-    submitError: (ErrorViewModel.ThrowableMessage) -> Unit
-) {
-    configSaveScope.launch {
-        runCatching {
-            config.saveWithThrowable()
-        }.onFailure { e ->
-            Logger.error(TAG, "Failed to save version config!", e)
-            submitError(
-                ErrorViewModel.ThrowableMessage(
-                    title = androidText(R.string.versions_config_failed_to_save),
-                    message = androidText(e.getMessageOrToString())
-                )
-            )
-        }
     }
 }

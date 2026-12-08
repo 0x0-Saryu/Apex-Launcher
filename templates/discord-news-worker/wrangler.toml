@@ -1,0 +1,7 @@
+name = "apex-discord-news"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Optional: set your Discord Server (Guild) ID for direct message jump links
+DISCORD_GUILD_ID = ""

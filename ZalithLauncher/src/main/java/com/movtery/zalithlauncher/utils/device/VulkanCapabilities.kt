@@ -34,8 +34,28 @@ data class VulkanCapabilities(
     val apiVersionMinor: Int,
     val apiVersionPatch: Int,
     val extensions: List<String>,
-    val features: Map<String, Boolean>
+    val features: Map<String, Boolean>,
+    val deviceName: String = "",
+    val vendorId: Int = 0,
+    val driverVersion: Int = 0
 ) {
+    constructor(
+        apiVersionMajor: Int,
+        apiVersionMinor: Int,
+        apiVersionPatch: Int,
+        extensions: List<String>,
+        features: Map<String, Boolean>
+    ) : this(
+        apiVersionMajor = apiVersionMajor,
+        apiVersionMinor = apiVersionMinor,
+        apiVersionPatch = apiVersionPatch,
+        extensions = extensions,
+        features = features,
+        deviceName = "",
+        vendorId = 0,
+        driverVersion = 0
+    )
+
     /** Vulkan 版本字符串 */
     val versionString: String
         get() = "$apiVersionMajor.$apiVersionMinor.$apiVersionPatch"
@@ -43,6 +63,10 @@ data class VulkanCapabilities(
     /** 检查 Vulkan 版本是否至少为 1.2 */
     val isVersionSupported: Boolean
         get() = apiVersionMajor > 1 || (apiVersionMajor == 1 && apiVersionMinor >= 2)
+
+    /** ARM Mali Vulkan vendor ID (0x13B5) */
+    val isArmMaliVendor: Boolean
+        get() = vendorId == 0x13B5 || deviceName.contains("Mali", ignoreCase = true) || deviceName.contains("Immortalis", ignoreCase = true)
 }
 
 @Keep

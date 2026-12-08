@@ -96,4 +96,9 @@ object RendererSettings : SettingsRegistry() {
      * 启用着色器日志输出
      */
     val dumpShaders = boolSetting("dumpShaders", false)
+
+    /**
+     * 自动为 ARM Mali GPU 应用优化环境变量与推荐渲染器
+     */
+    val maliAutoOptimize = boolSetting("maliAutoOptimize", true)
 }

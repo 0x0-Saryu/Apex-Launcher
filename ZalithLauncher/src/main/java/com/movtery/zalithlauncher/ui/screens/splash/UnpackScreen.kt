@@ -66,7 +66,8 @@ import com.movtery.zalithlauncher.viewmodel.SplashBackStackViewModel
 fun UnpackScreen(
     items: List<InstallableItem>,
     screenViewModel: SplashBackStackViewModel,
-    onAgreeClick: () -> Unit = {}
+    onAgreeClick: () -> Unit = {},
+    onSkipOptionalClick: () -> Unit = {},
 ) {
     BaseScreen(
         screenKey = SplashOperation.Unpacking,
@@ -93,7 +94,8 @@ fun UnpackScreen(
                     .fillMaxHeight(),
                 isVisible = isVisible,
                 items = items,
-                onAgreeClick = onAgreeClick
+                onAgreeClick = onAgreeClick,
+                onSkipOptionalClick = onSkipOptionalClick,
             )
         }
     }
@@ -104,17 +106,22 @@ private fun ActionMenu(
     isVisible: Boolean,
     items: List<InstallableItem>,
     modifier: Modifier = Modifier,
-    onAgreeClick: () -> Unit = {}
+    onAgreeClick: () -> Unit = {},
+    onSkipOptionalClick: () -> Unit = {},
 ) {
     val states = items.map { item ->
         item.state.collectAsStateWithLifecycle().value
     }
     val installing = states.any { it == InstallableItem.State.RUNNING }
     val hasFailed = states.any { it == InstallableItem.State.FAILED }
+    val hasOptionalPending = items.zip(states).any { (item, state) ->
+        item.optional && (state == InstallableItem.State.NOT_STARTED || state == InstallableItem.State.PENDING || state == InstallableItem.State.FAILED)
+    }
     val ctx = rememberAnimatedContext(isVisible = isVisible)
 
     Column(
         modifier = modifier.animated(ctx, from = AnimatedDirection.Right),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(
             modifier = Modifier
@@ -130,6 +137,18 @@ private fun ActionMenu(
                 },
                 style = MaterialTheme.typography.bodyMedium
             )
+        }
+
+        if (hasOptionalPending) {
+            androidx.compose.material3.OutlinedButton(
+                enabled = !installing,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onSkipOptionalClick,
+            ) {
+                MarqueeText(
+                    text = stringResource(R.string.splash_screen_skip_java_for_now)
+                )
+            }
         }
 
         ScalingActionButton(

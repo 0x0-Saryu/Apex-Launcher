@@ -20,8 +20,10 @@ package com.movtery.zalithlauncher.game.download.jvm_server
 
 import android.content.Intent
 import com.movtery.zalithlauncher.components.jre.Jre
+import com.movtery.zalithlauncher.components.jre.JreRuntimeDownloader
 import com.movtery.zalithlauncher.context.GlobalContext
 import com.movtery.zalithlauncher.coroutine.TaskLogOutput
+import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.notification.NoticeProgress
 import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.coroutines.CancellationException
@@ -74,6 +76,11 @@ suspend fun runJvmRetryRuntimes(
     waitForJvmExclusiveProcessesStopped(logId)
 
     start()
+
+    if (!RuntimesManager.isRuntimeUsable(jre.jreName)) {
+        Logger.info(TAG, "Installing missing ${jre.jreName} before running JVM installer...")
+        JreRuntimeDownloader.ensureJreInstalled(jre)
+    }
 
     val finalArgs = prefixArgs(jre)?.let {
         "$it $jvmArgs"

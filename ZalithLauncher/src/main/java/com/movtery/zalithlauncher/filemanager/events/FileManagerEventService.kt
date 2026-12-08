@@ -24,6 +24,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Message
 import android.os.Messenger
+import com.movtery.zalithlauncher.BuildConfig
 import com.movtery.zalithlauncher.filemanager.os.FmLog
 
 private const val TAG = "FmEventService"
@@ -50,6 +51,6 @@ class FileManagerEventService : Service() {
     override fun onBind(intent: Intent?): IBinder? = messenger.binder
 
     companion object {
-        const val ACTION_BIND = "com.movtery.zalithlauncher.filemanager.EVENT_SERVICE"
+        val ACTION_BIND: String = "${BuildConfig.APPLICATION_ID}.filemanager.EVENT_SERVICE"
     }
 }

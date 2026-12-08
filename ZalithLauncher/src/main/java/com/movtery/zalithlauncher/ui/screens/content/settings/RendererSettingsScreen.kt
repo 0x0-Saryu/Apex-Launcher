@@ -82,6 +82,7 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCa
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SwitchSettingsCard
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import com.movtery.zalithlauncher.utils.customResolutionRange
+import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.device.checkVulkanSupport
 import com.movtery.zalithlauncher.utils.ensureCustomResolutionInitialized
 import com.movtery.zalithlauncher.utils.getRealScreenSize
@@ -109,6 +110,14 @@ fun RendererSettingsScreen(
                 .padding(all = 12.dp),
             isVisible = isVisible
         ) {
+            AnimatedItem { ctx ->
+                GpuDiagnosticsCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animated(ctx)
+                )
+            }
+
             AnimatedItem { ctx ->
                 SettingsCardColumn(
                     modifier = Modifier
@@ -216,6 +225,7 @@ fun RendererSettingsScreen(
                     val hasVulkanSupport = checkVulkanSupport(LocalContext.current.packageManager)
                     if (hasVulkanSupport) {
                         var adrenoGPUAlert by remember { mutableStateOf(false) }
+                        var maliGPUAlert by remember { mutableStateOf(false) }
 
                         SwitchSettingsCard(
                             modifier = Modifier.fillMaxWidth(),
@@ -224,7 +234,12 @@ fun RendererSettingsScreen(
                             title = stringResource(R.string.settings_renderer_vulkan_driver_system_title),
                             summary = stringResource(R.string.settings_renderer_vulkan_driver_system_summary),
                             onCheckedChange = { checked ->
-                                if (checked && isAdrenoGPU()) adrenoGPUAlert = true
+                                if (checked) {
+                                    when {
+                                        isAdrenoGPU() -> adrenoGPUAlert = true
+                                        GpuDetector.detectGpu().isMali -> maliGPUAlert = true
+                                    }
+                                }
                             }
                         )
 
@@ -239,6 +254,21 @@ fun RendererSettingsScreen(
                                 onDismiss = {
                                     RendererSettings.zinkPreferSystemDriver.save(false)
                                     adrenoGPUAlert = false
+                                }
+                            )
+                        }
+
+                        if (maliGPUAlert) {
+                            SimpleAlertDialog(
+                                title = stringResource(R.string.generic_warning),
+                                text = stringResource(R.string.apex_renderer_zink_mali_warning),
+                                onConfirm = {
+                                    RendererSettings.zinkPreferSystemDriver.save(true)
+                                    maliGPUAlert = false
+                                },
+                                onDismiss = {
+                                    RendererSettings.zinkPreferSystemDriver.save(false)
+                                    maliGPUAlert = false
                                 }
                             )
                         }

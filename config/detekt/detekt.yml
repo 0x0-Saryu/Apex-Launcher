@@ -1,0 +1,21 @@
+# ui-android slop-blocking design rules for Apex Launcher
+style:
+  ForbiddenComment:
+    active: true
+    comments:
+      - reason: "Banned buzzword. Replace with a concrete property from your anchor recipe."
+        value: "(?i)\\b(clean|modern|professional|sleek|premium|beautiful|elegant)\\b"
+
+  MagicNumber:
+    active: true
+    excludes:
+      - '**/ui/theme/**'
+      - '**/test/**'
+      - '**/androidTest/**'
+    ignoreNumbers: ['-1', '0', '1', '2']
+
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - reason: "Banned: Modifier.blur() on regular surfaces. Allowed only on bottom-sheet scrims if anchor explicitly permits."
+        value: "androidx.compose.ui.draw.blur"

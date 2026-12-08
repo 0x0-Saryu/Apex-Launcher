@@ -49,6 +49,7 @@ import com.movtery.zalithlauncher.game.renderer.RendererLaunchConfig
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.renderer.getSfpewLibraryPath
 import com.movtery.zalithlauncher.game.renderer.isSfpewEnabledFor
+import com.movtery.zalithlauncher.game.renderer.mali.MaliRendererAdvisor
 import com.movtery.zalithlauncher.game.renderer.prepareRendererLaunchConfig
 import com.movtery.zalithlauncher.game.support.touch_controller.ControllerProxy
 import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
@@ -59,8 +60,11 @@ import com.movtery.zalithlauncher.game.versioninfo.models.GameManifest
 import com.movtery.zalithlauncher.path.LibPath
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.GameSettings
+import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.utils.GSON
 import com.movtery.zalithlauncher.utils.device.Architecture
+import com.movtery.zalithlauncher.utils.device.GpuDetector
+import com.movtery.zalithlauncher.utils.device.GpuInfo
 import com.movtery.zalithlauncher.utils.file.child
 import com.movtery.zalithlauncher.utils.file.ensureDirectorySilently
 import com.movtery.zalithlauncher.utils.logging.Logger
@@ -360,8 +364,9 @@ class GameLauncher(
         var runtime = versionRuntime.ifEmpty { GameSettings.javaRuntime.getValue() }
 
         if (!RuntimesManager.isRuntimeExists(runtime)) {
-            // 全局或版本设置中的环境不存在、已损坏时，回退到内置 Internal-8，并沿用下面的自动选择逻辑
-            runtime = Jre.JRE_8.jreName
+            runtime = RuntimesManager.getNearestJreName(8)
+                ?: RuntimesManager.getRuntimes().firstOrNull { it.isCompatible() }?.name
+                ?: Jre.JRE_8.jreName
         } else if (versionRuntime.isNotEmpty()) {
             return runtime
         }
@@ -547,6 +552,18 @@ private fun setRendererEnv(
         envMap["allow_glsl_extension_directive_midshader"] = "true"
     }
 
+    runCatching {
+        val gpuInfo = GpuDetector.detectGpu()
+        Logger.info(TAG, "Launch GPU profile: ${gpuInfo.vendor.displayName} (${gpuInfo.rendererRaw}, Mali=${gpuInfo.maliArchitecture})")
+        applyMaliLaunchEnv(
+            envMap = envMap,
+            needsZinkOverride = renderer.needsZinkDriverOverride,
+            gpuInfo = gpuInfo,
+            cacheDirPath = PathManager.DIR_CACHE.absolutePath,
+            autoOptimize = RendererSettings.maliAutoOptimize.getValue(),
+        )
+    }
+
     if (!envMap.containsKey("LIBGL_ES")) {
         val glesMajor = getDetectedVersion()
         Logger.info(TAG, "GLES version detected: $glesMajor")
@@ -561,6 +578,19 @@ private fun setRendererEnv(
             // Sure, they should provide GLES 3 support.
             "3"
         }
+    }
+}
+
+internal fun applyMaliLaunchEnv(
+    envMap: MutableMap<String, String>,
+    needsZinkOverride: Boolean,
+    gpuInfo: GpuInfo,
+    cacheDirPath: String,
+    autoOptimize: Boolean,
+) {
+    if (!gpuInfo.isMali || !autoOptimize) return
+    if (needsZinkOverride) {
+        envMap.putAll(MaliRendererAdvisor.zinkEnvForMali(gpuInfo, cacheDirPath))
     }
 }
 

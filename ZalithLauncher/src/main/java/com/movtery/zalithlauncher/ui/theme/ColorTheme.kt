@@ -31,6 +31,7 @@ data class ColorTheme(
 )
 
 enum class ColorThemeType {
+    APEX_CRIMSON,
     DYNAMIC,
     EMBERMIRE,
     VELVET_ROSE,

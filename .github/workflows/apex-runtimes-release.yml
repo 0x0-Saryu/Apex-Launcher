@@ -1,0 +1,47 @@
+name: Publish On-Demand Java Runtimes
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "Git ref containing original bundled JRE assets"
+        required: true
+        default: "ea0a8a64cc2127be605c49117eeb33fbaaf9a49b"
+        type: string
+      release_tag:
+        description: "Target GitHub release tag"
+        required: true
+        default: "runtimes-v1"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish_runtimes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current scripts
+        uses: actions/checkout@v6
+
+      - name: Checkout baseline JRE runtimes
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.source_ref }}
+          path: baseline_src
+
+      - name: Generate runtimes-manifest.json and flat assets
+        run: |
+          python3 scripts/generate_runtimes_manifest.py \
+            --runtimes-dir baseline_src/ZalithLauncher/src/main/assets/runtimes \
+            --base-url "https://github.com/${{ github.repository }}/releases/download/${{ inputs.release_tag }}" \
+            --output-dir release_runtimes
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          name: "Apex Java Runtimes (${{ inputs.release_tag }})"
+          body: "On-demand Java 8, 17, 21, and 25 runtime packages for Apex Launcher."
+          files: release_runtimes/*
+          fail_on_unmatched_files: true

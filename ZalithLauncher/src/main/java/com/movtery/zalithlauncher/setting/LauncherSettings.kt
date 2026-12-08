@@ -32,12 +32,11 @@ import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 object LauncherSettings : SettingsRegistry() {
     /**
      * 颜色主题色
-     * Android 12+ 默认动态主题色
+     * 默认使用 Apex Crimson (Gray & Dark Red)
      */
     val launcherColorTheme = enumSetting(
         "launcherColorTheme",
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ColorThemeType.DYNAMIC
-        else ColorThemeType.EMBERMIRE
+        ColorThemeType.APEX_CRIMSON
     )
 
     /**

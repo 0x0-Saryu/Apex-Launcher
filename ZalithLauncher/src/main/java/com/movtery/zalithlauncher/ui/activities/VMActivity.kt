@@ -436,6 +436,8 @@ class VMViewModel : ViewModel() {
 }
 
 class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
+    override fun shouldEnableEdgeToEdge(): Boolean = false
+
     override fun isIgnoreNotch(): Boolean = RendererSettings.gameFullScreen.getValue()
 
     private val errorViewModel: ErrorViewModel by viewModels()

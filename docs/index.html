@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Apex Launcher — Open-Source Minecraft: Java Edition Launcher for Android</title>
-  <meta name="description" content="Apex Launcher (com.apexlauncher.dev) is a GPL-3.0 Android launcher for Minecraft: Java Edition built on Zalith Launcher 2 and PojavLauncher, with optional Google Sign-In and Drive world backups.">
+  <meta name="description" content="Official home of Apex Launcher (com.apexlauncher.dev): a GPL-3.0 Android launcher for Minecraft: Java Edition built around ARM Mali GPU tuning, on-demand Java runtimes, and optional Google Drive backups.">
   <link rel="icon" href="apex_logo.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -17,6 +17,9 @@
       </a>
       <nav class="site-nav" aria-label="Primary navigation">
         <a href="./" aria-current="page">Home</a>
+        <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#google-oauth">Google Sign-In</a>
         <a href="privacy-policy.html">Privacy Policy</a>
         <a href="terms-of-service.html">Terms of Service</a>
         <a href="https://github.com/apex-launcher-dev/Apex-Launcher">GitHub</a>
@@ -24,99 +27,307 @@
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <div class="hero-head">
-        <img class="hero-logo" src="apex_logo.png" alt="Apex Launcher logo">
-        <div>
-          <span class="eyebrow">Open-Source Android App · com.apexlauncher.dev</span>
-          <h1>Apex Launcher</h1>
+  <main class="container container-wide">
+    <section class="hero hero-official hero-stagger">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="hero-head">
+          <img class="hero-logo hero-logo-float" src="apex_logo.png" alt="Apex Launcher emblem">
+          <div>
+            <span class="eyebrow">Official Project Site · com.apexlauncher.dev</span>
+            <h1>Apex Launcher</h1>
+          </div>
+        </div>
+        <p class="lead">
+          An independent, open-source Android launcher for <em>Minecraft: Java Edition</em> designed for real-world ARM Mali smartphones, slim on-demand Java runtimes, and an expressive Material 3 interface.
+        </p>
+        <p class="meta-line">
+          Derivative fork of <strong>Zalith Launcher 2</strong> (by MovTery &amp; contributors), built on <strong>PojavLauncher</strong>'s native core under <strong>GPL-3.0</strong> and maintained by <strong>Apex Dev</strong>.
+        </p>
+        <div class="badge-strip">
+          <span class="pill"><span class="pill-dot"></span> ARM Mali &amp; PanVK Ready</span>
+          <span class="pill"><span class="pill-dot"></span> On-Demand JRE 8 / 17 / 21 / 25</span>
+          <span class="pill"><span class="pill-dot"></span> Optional Drive <code>drive.file</code> Backups</span>
+          <span class="pill"><span class="pill-dot"></span> GPL-3.0 Open Source</span>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/apex-launcher-dev/Apex-Launcher/releases">Download Releases</a>
+          <a class="btn" href="#screenshots">Preview Screenshots</a>
+          <a class="btn" href="https://github.com/apex-launcher-dev/Apex-Launcher">View Source</a>
+          <a class="btn" href="privacy-policy.html">Privacy Policy</a>
+          <a class="btn" href="terms-of-service.html">Terms of Service</a>
         </div>
       </div>
-      <p class="lead">
-        An independent, open-source Android launcher for <em>Minecraft: Java Edition</em> built around ARM Mali GPU compatibility, on-demand Java runtimes, and a clean Material 3 Expressive interface.
-      </p>
-      <p class="meta-line">
-        Independent derivative fork of <strong>Zalith Launcher 2</strong> (MovTery and contributors), built on <strong>PojavLauncher</strong>'s core and licensed under <strong>GPL-3.0</strong>.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/apex-launcher-dev/Apex-Launcher">View Source on GitHub</a>
-        <a class="btn" href="privacy-policy.html">Privacy Policy</a>
-        <a class="btn" href="terms-of-service.html">Terms of Service</a>
-        <a class="btn" href="https://github.com/apex-launcher-dev/Apex-Launcher/issues">Developer Contact</a>
+    </section>
+
+    <section class="stats-grid reveal" aria-label="Key architectural highlights">
+      <div class="stat-card">
+        <div class="stat-value">Mali Generations</div>
+        <div class="stat-label">Auto-detects Midgard, Bifrost, Valhall, and 5th Gen GPUs via live EGL &amp; Vulkan checks.</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">Lean APK Footprint</div>
+        <div class="stat-label">Downloads &amp; SHA-256 verifies only the Java runtime your selected Minecraft version needs.</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">Adaptive Material 3</div>
+        <div class="stat-label">NavigationBar on compact phones, NavigationRail on tablets, edge-to-edge &amp; dynamic color.</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">Device-Only Auth</div>
+        <div class="stat-label">Optional Google PKCE sign-in stored locally with Android Keystore AES-GCM encryption.</div>
       </div>
     </section>
 
-    <section class="card">
-      <h2>What Apex Launcher Does</h2>
-      <p>
-        Apex Launcher lets you install, configure, and play <em>Minecraft: Java Edition</em> on Android phones and tablets without packing hundreds of megabytes of unused runtimes into the APK.
-      </p>
-      <ul>
-        <li><strong>Mali &amp; PanVK GPU tuning:</strong> Automatically detects ARM Mali generations and Vulkan capabilities so real-world Android devices get sensible renderer defaults out of the box.</li>
-        <li><strong>On-demand Java runtimes:</strong> Downloads and SHA-256 verifies only the Java runtime archive your chosen Minecraft version actually needs.</li>
-        <li><strong>Flexible player profile:</strong> Use your Minecraft skin as your launcher avatar, pick a local photo from your phone, or optionally connect a Google account.</li>
-        <li><strong>Optional Google Drive world backups:</strong> Back up and restore your Minecraft world saves directly to your own Google Drive whenever you ask the app to.</li>
-      </ul>
-      <div class="callout">
-        <strong>Unofficial Community Project:</strong> Apex Launcher is not an official Minecraft product, and it is not approved by or associated with Mojang AB or Microsoft Corporation. You need your own legitimate copy and account for <em>Minecraft: Java Edition</em> to play.
+    <div class="section-head reveal" id="features">
+      <h2>Built Around Real Android Hardware</h2>
+      <p class="section-sub">Most mobile Java launchers assume a flagship Adreno chip. Apex Launcher starts with the GPUs everyday players actually carry.</p>
+    </div>
+
+    <div class="grid-two reveal">
+      <section class="card card-hover">
+        <span class="feature-icon">GPU</span>
+        <h3>Mali-First Graphics Pipeline</h3>
+        <p>
+          At launch, <code>GpuDetector</code> inspects your EGL vendor, renderer string, <code>/dev/mali0</code> kbase node, and Vulkan driver extensions. Depending on your Mali architecture, Apex Launcher configures sensible <strong>MobileGlues</strong> GLSL cache budgets, shader hints, and <strong>Kopper / Zink</strong> environment settings.
+        </p>
+        <ul>
+          <li><strong>Native C/JNI fixes:</strong> big.LITTLE CPU affinity (<code>bigcoreaffinity.c</code>), 24-bit to 16-bit EGL depth fallback (<code>gl_bridge.c</code>), and Mesa Disk Cache Database caps.</li>
+          <li><strong>Safe custom driver ZIP import:</strong> Inspects <code>meta.json</code>, blocks zip-slip paths, enforces file size bounds, and displays the `.so` SHA-256 checksum before activation.</li>
+        </ul>
+      </section>
+
+      <section class="card card-hover">
+        <span class="feature-icon">JRE</span>
+        <h3>Slim APK, On-Demand Java</h3>
+        <p>
+          Instead of bundling multiple 100+ MB Java 8, 17, 21, and 25 runtimes directly inside the APK, Apex Launcher ships light and fetches only the exact runtime archive required for your Minecraft version from GitHub Releases.
+        </p>
+        <ul>
+          <li>Automatic ABI matching (<code>arm64-v8a</code>, <code>armeabi-v7a</code>, <code>x86_64</code>, <code>x86</code>).</li>
+          <li>Mandatory <code>SHA-256</code> integrity check before unpacking any runtime into private storage.</li>
+        </ul>
+      </section>
+
+      <section class="card card-hover">
+        <span class="feature-icon">UI</span>
+        <h3>Expressive Gray &amp; Crimson Design</h3>
+        <p>
+          Crafted with Jetpack Compose, Material 3 Expressive motion, and Navigation 3. Compact phones get a thumb-friendly bottom <code>NavigationBar</code>; foldables, tablets, and landscape layouts switch automatically to a persistent side <code>NavigationRail</code>.
+        </p>
+        <ul>
+          <li>Charcoal Gray neutral surfaces paired with Dark Crimson accents in both light and dark modes.</li>
+          <li>Optional image or video wallpapers with adjustable background opacity, glass blur, and seed-color extraction.</li>
+        </ul>
+      </section>
+
+      <section class="card card-hover">
+        <span class="feature-icon">ID</span>
+        <h3>Player Identity &amp; World Backups</h3>
+        <p>
+          Your profile badge can display your Minecraft skin face, a local photo picked cleanly through Android's Photo Picker, or your Google profile photo. When you want cloud safety for singleplayer worlds, optional resumable uploads save directly to your own Google Drive.
+        </p>
+        <ul>
+          <li>No account sync required to launch or play Minecraft offline or via Microsoft auth.</li>
+          <li>Strict <code>drive.file</code> scope means Apex Launcher only sees backups inside <code>ApexLauncherBackups</code>.</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="callout reveal">
+      <strong>Unofficial Community Project:</strong> Apex Launcher is not an official Minecraft product, and it is not approved by or associated with Mojang AB or Microsoft Corporation. You need your own legitimate copy and account for <em>Minecraft: Java Edition</em> to play.
+    </div>
+
+    <section class="reveal" id="screenshots">
+      <div class="section-head">
+        <h2>Inside Apex Launcher</h2>
+        <p class="section-sub">Real screenshots captured from Apex Launcher running on a MediaTek Dimensity / ARM Mali-G57 MC2 device. Click any frame to inspect full size.</p>
+      </div>
+
+      <div class="showcase-card">
+        <div class="showcase-tabs" role="tablist" aria-label="Screenshot categories">
+          <button class="tab-btn is-active" type="button" role="tab" aria-selected="true" data-slide-tab="0">1. GPU &amp; Mali Diagnostics</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-slide-tab="1">2. Renderer &amp; Driver Controls</button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-slide-tab="2">3. Rootless PanVK &amp; Zink</button>
+        </div>
+
+        <div class="device-frame">
+          <div class="device-stage" id="showcase-stage" tabindex="0" role="button" aria-label="Open full-size screenshot preview">
+            <img id="showcase-main-img" class="showcase-img" src="screenshots/mali-diagnostics.jpg" alt="Apex Launcher Settings - Renderer showing GPU &amp; Mali diagnostics for Mali-G57 MC2 with MobileGlues recommended">
+            <span class="zoom-hint">Click to zoom</span>
+          </div>
+        </div>
+
+        <div class="showcase-meta">
+          <div class="showcase-caption">
+            <h3 id="showcase-title">GPU &amp; Mali Diagnostics</h3>
+            <p id="showcase-desc">Live hardware probing identifies ARM Mali architecture (Valhall JM v9 on Mali-G57 MC2), /dev/mali0 Arm kbase support, Vulkan extensions, and applies per-generation MobileGlues presets without manual guesswork.</p>
+          </div>
+          <div class="showcase-controls">
+            <button class="btn" type="button" id="showcase-prev" aria-label="Previous screenshot">Previous</button>
+            <button class="btn" type="button" id="showcase-next" aria-label="Next screenshot">Next</button>
+          </div>
+        </div>
+
+        <div class="thumb-row">
+          <button class="thumb-btn is-active" type="button" data-slide-thumb="0">
+            <img src="screenshots/mali-diagnostics.jpg" alt="Thumbnail of Mali GPU diagnostics" loading="lazy">
+            <span class="thumb-label">Mali Diagnostics (MobileGlues)</span>
+          </button>
+          <button class="thumb-btn" type="button" data-slide-thumb="1">
+            <img src="screenshots/renderer-settings.jpg" alt="Thumbnail of Renderer settings" loading="lazy">
+            <span class="thumb-label">Renderer &amp; Driver Slots</span>
+          </button>
+          <button class="thumb-btn" type="button" data-slide-thumb="2">
+            <img src="screenshots/panvk-zink-diagnostics.jpg" alt="Thumbnail of PanVK Zink diagnostics" loading="lazy">
+            <span class="thumb-label">PanVK 1.4 &amp; Zink Status</span>
+          </button>
+        </div>
       </div>
     </section>
 
-    <section class="card">
-      <h2>How Google Sign-In &amp; Google Drive Work</h2>
+    <section class="card reveal" id="mali-matrix">
+      <h2>ARM Mali Architecture Support Matrix</h2>
       <p>
-        Signing in with Google is <strong>100% optional</strong>. You can launch and play Minecraft in Apex Launcher without ever connecting a Google account. When you do choose to sign in, the app uses standard Google OAuth 2.0 loopback PKCE directly between your Android device and Google's servers (<code>accounts.google.com</code>, <code>oauth2.googleapis.com</code>, and <code>openidconnect.googleapis.com</code>)—there is no middleman server.
+        Aligned with upstream Mesa Panfrost/PanVK tables and real Android kernel driver behavior (<code>GpuInfo.kt</code>):
       </p>
       <table class="scope-table">
         <thead>
           <tr>
+            <th>Generation</th>
+            <th>Example GPUs</th>
+            <th>Recommended Path</th>
+            <th>PanVK Custom Driver</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Midgard v4 / v5</strong></td>
+            <td>Mali-T600 / T720 / T860 / T880</td>
+            <td>MobileGlues / NG-GL4ES</td>
+            <td>Not supported (no Vulkan hardware)</td>
+          </tr>
+          <tr>
+            <td><strong>Bifrost JM (v6/v7)</strong></td>
+            <td>Mali-G31, G51, G52, G71, G72, G76</td>
+            <td>MobileGlues balanced preset</td>
+            <td>Experimental PanVK on Android 12+ via <code>/dev/mali0</code></td>
+          </tr>
+          <tr>
+            <td><strong>Valhall JM (v9)</strong></td>
+            <td>Mali-G57, G68, G77, G78</td>
+            <td>MobileGlues (96 MB GLSL cache)</td>
+            <td>Experimental PanVK on Android 12+ (rootless kbase)</td>
+          </tr>
+          <tr>
+            <td><strong>Valhall CSF &amp; 5th Gen (v10–v14)</strong></td>
+            <td>Mali-G510/G615/G715, G620/G720/G725, Immortalis</td>
+            <td>MobileGlues or Kopper Zink</td>
+            <td>PanVK 1.4 supported on Android 12+</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card reveal" id="google-oauth">
+      <h2>How Google Sign-In &amp; Google Drive Work</h2>
+      <p>
+        Signing in with Google is <strong>100% optional</strong>. You can launch and play <em>Minecraft: Java Edition</em> without ever connecting a Google account. When you choose to sign in, Apex Launcher uses standard Google OAuth 2.0 loopback PKCE directly between your Android device and Google's servers (<code>accounts.google.com</code>, <code>oauth2.googleapis.com</code>, and <code>openidconnect.googleapis.com</code>).
+      </p>
+
+      <div class="flow-list">
+        <div class="flow-step">
+          <span class="flow-num">Step 1 · PKCE Loopback</span>
+          <p>Your browser authenticates directly with Google using an ephemeral SHA-256 PKCE code challenge returned to localhost on your phone.</p>
+        </div>
+        <div class="flow-step">
+          <span class="flow-num">Step 2 · Local Keystore Lock</span>
+          <p>OAuth tokens are encrypted on-device in <code>google_auth.enc</code> using AES-GCM backed by Android Keystore. Zero tokens ever touch a developer server.</p>
+        </div>
+        <div class="flow-step">
+          <span class="flow-num">Step 3 · User-Triggered Only</span>
+          <p>World backups only upload to your <code>ApexLauncherBackups</code> Drive folder when you explicitly click backup or restore.</p>
+        </div>
+      </div>
+
+      <table class="scope-table" style="margin-top: 1rem;">
+        <thead>
+          <tr>
             <th>Google OAuth Scope</th>
-            <th>Why Apex Launcher asks for it</th>
+            <th>Why Apex Launcher requests it</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td><code>openid</code>, <code>email</code>, <code>profile</code></td>
-            <td>Displays your Google name, email address, and profile photo as your optional launcher profile badge inside Apex Launcher.</td>
+            <td>Displays your Google display name, email address, and profile photo as your optional launcher profile badge inside Apex Launcher.</td>
           </tr>
           <tr>
             <td><code>https://www.googleapis.com/auth/drive.file</code></td>
-            <td>Strictly used when you back up or restore Minecraft world archives in a dedicated <code>ApexLauncherBackups</code> folder on your own Google Drive. Apex Launcher cannot see or touch any other files in your Drive.</td>
+            <td>Strictly scoped to backing up and restoring your Minecraft world archives inside your own Drive's <code>ApexLauncherBackups</code> folder. Cannot read unrelated Drive files.</td>
           </tr>
         </tbody>
       </table>
-      <p style="margin-top: 0.9rem;">
-        Your OAuth tokens are encrypted right on your device in <code>google_auth.enc</code> using AES-GCM with a key kept in Android Keystore, and local profile preferences live in on-device MMKV storage (<code>ApexProfile</code>). Apex Dev runs zero backend servers that receive, log, or store your Google account data.
-      </p>
+
+      <div class="cta-row">
+        <a class="btn" href="privacy-policy.html">Read Full Privacy Policy</a>
+        <a class="btn" href="terms-of-service.html">Read Terms of Service</a>
+      </div>
     </section>
 
-    <div class="grid-two">
+    <section class="reveal" id="faq">
+      <div class="section-head">
+        <h2>Common Questions</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Do I have to sign in with Google to use Apex Launcher?</summary>
+          <div class="faq-body">
+            No. Google Sign-In is only needed if you want your Google photo on the profile badge or want to save/restore singleplayer world backups in Google Drive. You still sign in normally with your Microsoft/Minecraft account to play Minecraft: Java Edition.
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>Does PanVK on Mali require root access?</summary>
+          <div class="faq-body">
+            No root is required for experimental Android 12+ PanVK builds targeting <code>/dev/mali0</code> (such as <code>JimVulkan/mali-panvk</code>), though compatibility still varies by chipset and game mods. Kernel <code>/dev/dri</code> Panfrost nodes generally remain limited to custom kernels or rooted devices.
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>Why aren't Java 8, 17, 21, and 25 included in the APK?</summary>
+          <div class="faq-body">
+            Shipping four full Java runtime archives inside one APK bloats installs and updates for files most players only use one version of. Downloading and SHA-256 verifying runtimes on demand keeps releases compact and updates fast.
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>How can I build from source or report a bug?</summary>
+          <div class="faq-body">
+            Clone <code>https://github.com/apex-launcher-dev/Apex-Launcher</code> with submodules (requires JDK 21, Android SDK, NDK, and Rust + <code>cargo-ndk</code> for PetLib), check <code>.env.example</code> for optional keys, or open an issue on <a href="https://github.com/apex-launcher-dev/Apex-Launcher/issues">GitHub Issues</a>.
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <div class="grid-two reveal" style="margin-top: 1.35rem;">
       <section class="card">
-        <h2>Legal &amp; Trust Docs</h2>
-        <p>Before connecting your Google account or using the launcher, you can read the full plain-English policies:</p>
+        <h2>Legal &amp; Verification Docs</h2>
         <ul>
-          <li><a href="privacy-policy.html">Privacy Policy</a> — exactly what stays on your phone, what talks to Google, and how to disconnect or revoke access.</li>
-          <li><a href="terms-of-service.html">Terms of Service</a> — GPL-3.0 licensing, Mojang/Microsoft ownership rules, and user responsibilities.</li>
+          <li><a href="privacy-policy.html">Privacy Policy</a> — local storage, OAuth scopes, zero backend servers, and revocation instructions.</li>
+          <li><a href="terms-of-service.html">Terms of Service</a> — GPL-3.0 open-source rules, Mojang/Microsoft ownership notice, and responsibilities.</li>
         </ul>
       </section>
 
       <section class="card">
-        <h2>Maintainer &amp; Support</h2>
+        <h2>Open-Source Credits</h2>
         <p>
-          Apex Launcher is maintained in the open by <strong>Apex Dev</strong> (<code>apex-launcher-dev</code>).
+          Maintained by <strong>Apex Dev</strong> (<code>apex-launcher-dev</code>) under GPL-3.0. Built on the shoulders of <a href="https://github.com/ZalithLauncher/ZalithLauncher2">Zalith Launcher 2</a>, <a href="https://github.com/PojavLauncherTeam/PojavLauncher">PojavLauncher</a>, <a href="https://github.com/MobileGL-Dev/MobileGlues">MobileGlues</a>, <a href="https://mesa3d.org/">Mesa</a>, <a href="https://github.com/libsdl-org/SDL">SDL3</a>, and <a href="https://github.com/bytedance/bhook">ByteHook</a>.
         </p>
-        <ul>
-          <li>Source code: <a href="https://github.com/apex-launcher-dev/Apex-Launcher">github.com/apex-launcher-dev/Apex-Launcher</a></li>
-          <li>Bug reports &amp; questions: <a href="https://github.com/apex-launcher-dev/Apex-Launcher/issues">GitHub Issues</a></li>
-        </ul>
       </section>
     </div>
 
-    <aside class="attribution-box" aria-label="Document Authorship Attribution">
+    <aside class="attribution-box reveal" aria-label="Document Authorship Attribution">
       <h2>Document Authorship &amp; Attribution</h2>
       <p>
-        This documentation page was drafted by an AI coding agent in collaboration with the project maintainer, and verified against the Apex Launcher repository:
+        This website and its documentation were drafted by an AI coding agent in collaboration with the project maintainer, and verified against the Apex Launcher repository:
       </p>
       <ul class="attribution-list">
         <li><strong>Model:</strong> Gemini (Antigravity Coding Agent)</li>
@@ -126,6 +337,21 @@
     </aside>
   </main>
 
+  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-dialog">
+      <div class="lightbox-top">
+        <span class="lightbox-title" id="lightbox-title">Screenshot Preview</span>
+        <div class="showcase-controls">
+          <button class="btn" type="button" id="lightbox-prev">Prev</button>
+          <button class="btn" type="button" id="lightbox-next">Next</button>
+          <button class="btn btn-primary" type="button" id="lightbox-close">Close</button>
+        </div>
+      </div>
+      <img class="lightbox-img" id="lightbox-img" src="screenshots/mali-diagnostics.jpg" alt="Full size Apex Launcher screenshot">
+      <p class="lightbox-caption" id="lightbox-caption"></p>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-links">
@@ -133,6 +359,7 @@
         <a href="privacy-policy.html">Privacy Policy</a>
         <a href="terms-of-service.html">Terms of Service</a>
         <a href="https://github.com/apex-launcher-dev/Apex-Launcher">GitHub Repository</a>
+        <a href="https://github.com/apex-launcher-dev/Apex-Launcher/releases">Releases</a>
         <a href="https://github.com/apex-launcher-dev/Apex-Launcher/issues">Contact / Issues</a>
       </div>
       <div>
@@ -143,5 +370,7 @@
       </div>
     </div>
   </footer>
+
+  <script src="app.js" defer></script>
 </body>
 </html>

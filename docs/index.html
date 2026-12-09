@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apex Launcher — Open-Source Minecraft: Java Edition Launcher for Android</title>
+  <meta name="description" content="Apex Launcher (com.apexlauncher.dev) is a GPL-3.0 Android launcher for Minecraft: Java Edition built on Zalith Launcher 2 and PojavLauncher, with optional Google Sign-In and Drive world backups.">
+  <link rel="icon" href="apex_logo.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./">
+        <img src="apex_logo.png" alt="Apex Launcher icon">
+        <span>Apex Launcher</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="./" aria-current="page">Home</a>
+        <a href="privacy-policy.html">Privacy Policy</a>
+        <a href="terms-of-service.html">Terms of Service</a>
+        <a href="https://github.com/apex-launcher-dev/Apex-Launcher">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-head">
+        <img class="hero-logo" src="apex_logo.png" alt="Apex Launcher logo">
+        <div>
+          <span class="eyebrow">Open-Source Android App · com.apexlauncher.dev</span>
+          <h1>Apex Launcher</h1>
+        </div>
+      </div>
+      <p class="lead">
+        An independent, open-source Android launcher for <em>Minecraft: Java Edition</em> built around ARM Mali GPU compatibility, on-demand Java runtimes, and a clean Material 3 Expressive interface.
+      </p>
+      <p class="meta-line">
+        Independent derivative fork of <strong>Zalith Launcher 2</strong> (MovTery and contributors), built on <strong>PojavLauncher</strong>'s core and licensed under <strong>GPL-3.0</strong>.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/apex-launcher-dev/Apex-Launcher">View Source on GitHub</a>
+        <a class="btn" href="privacy-policy.html">Privacy Policy</a>
+        <a class="btn" href="terms-of-service.html">Terms of Service</a>
+        <a class="btn" href="https://github.com/apex-launcher-dev/Apex-Launcher/issues">Developer Contact</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>What Apex Launcher Does</h2>
+      <p>
+        Apex Launcher lets you install, configure, and play <em>Minecraft: Java Edition</em> on Android phones and tablets without packing hundreds of megabytes of unused runtimes into the APK.
+      </p>
+      <ul>
+        <li><strong>Mali &amp; PanVK GPU tuning:</strong> Automatically detects ARM Mali generations and Vulkan capabilities so real-world Android devices get sensible renderer defaults out of the box.</li>
+        <li><strong>On-demand Java runtimes:</strong> Downloads and SHA-256 verifies only the Java runtime archive your chosen Minecraft version actually needs.</li>
+        <li><strong>Flexible player profile:</strong> Use your Minecraft skin as your launcher avatar, pick a local photo from your phone, or optionally connect a Google account.</li>
+        <li><strong>Optional Google Drive world backups:</strong> Back up and restore your Minecraft world saves directly to your own Google Drive whenever you ask the app to.</li>
+      </ul>
+      <div class="callout">
+        <strong>Unofficial Community Project:</strong> Apex Launcher is not an official Minecraft product, and it is not approved by or associated with Mojang AB or Microsoft Corporation. You need your own legitimate copy and account for <em>Minecraft: Java Edition</em> to play.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>How Google Sign-In &amp; Google Drive Work</h2>
+      <p>
+        Signing in with Google is <strong>100% optional</strong>. You can launch and play Minecraft in Apex Launcher without ever connecting a Google account. When you do choose to sign in, the app uses standard Google OAuth 2.0 loopback PKCE directly between your Android device and Google's servers (<code>accounts.google.com</code>, <code>oauth2.googleapis.com</code>, and <code>openidconnect.googleapis.com</code>)—there is no middleman server.
+      </p>
+      <table class="scope-table">
+        <thead>
+          <tr>
+            <th>Google OAuth Scope</th>
+            <th>Why Apex Launcher asks for it</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>openid</code>, <code>email</code>, <code>profile</code></td>
+            <td>Displays your Google name, email address, and profile photo as your optional launcher profile badge inside Apex Launcher.</td>
+          </tr>
+          <tr>
+            <td><code>https://www.googleapis.com/auth/drive.file</code></td>
+            <td>Strictly used when you back up or restore Minecraft world archives in a dedicated <code>ApexLauncherBackups</code> folder on your own Google Drive. Apex Launcher cannot see or touch any other files in your Drive.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin-top: 0.9rem;">
+        Your OAuth tokens are encrypted right on your device in <code>google_auth.enc</code> using AES-GCM with a key kept in Android Keystore, and local profile preferences live in on-device MMKV storage (<code>ApexProfile</code>). Apex Dev runs zero backend servers that receive, log, or store your Google account data.
+      </p>
+    </section>
+
+    <div class="grid-two">
+      <section class="card">
+        <h2>Legal &amp; Trust Docs</h2>
+        <p>Before connecting your Google account or using the launcher, you can read the full plain-English policies:</p>
+        <ul>
+          <li><a href="privacy-policy.html">Privacy Policy</a> — exactly what stays on your phone, what talks to Google, and how to disconnect or revoke access.</li>
+          <li><a href="terms-of-service.html">Terms of Service</a> — GPL-3.0 licensing, Mojang/Microsoft ownership rules, and user responsibilities.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Maintainer &amp; Support</h2>
+        <p>
+          Apex Launcher is maintained in the open by <strong>Apex Dev</strong> (<code>apex-launcher-dev</code>).
+        </p>
+        <ul>
+          <li>Source code: <a href="https://github.com/apex-launcher-dev/Apex-Launcher">github.com/apex-launcher-dev/Apex-Launcher</a></li>
+          <li>Bug reports &amp; questions: <a href="https://github.com/apex-launcher-dev/Apex-Launcher/issues">GitHub Issues</a></li>
+        </ul>
+      </section>
+    </div>
+
+    <aside class="attribution-box" aria-label="Document Authorship Attribution">
+      <h2>Document Authorship &amp; Attribution</h2>
+      <p>
+        This documentation page was drafted by an AI coding agent in collaboration with the project maintainer, and verified against the Apex Launcher repository:
+      </p>
+      <ul class="attribution-list">
+        <li><strong>Model:</strong> Gemini (Antigravity Coding Agent)</li>
+        <li><strong>Platform:</strong> Antigravity CLI &amp; GitHub Pages (<code>apex-launcher-dev/Apex-Launcher</code>)</li>
+        <li><strong>Creator / Maintainer:</strong> Apex Dev (<code>apex-launcher-dev</code>, <a href="https://github.com/apex-launcher-dev/Apex-Launcher">https://github.com/apex-launcher-dev/Apex-Launcher</a>)</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-links">
+        <a href="./">Home</a>
+        <a href="privacy-policy.html">Privacy Policy</a>
+        <a href="terms-of-service.html">Terms of Service</a>
+        <a href="https://github.com/apex-launcher-dev/Apex-Launcher">GitHub Repository</a>
+        <a href="https://github.com/apex-launcher-dev/Apex-Launcher/issues">Contact / Issues</a>
+      </div>
+      <div>
+        Apex Launcher (<code>com.apexlauncher.dev</code>) · GPL-3.0 · Not an official Minecraft product; not affiliated with Mojang AB or Microsoft Corporation.
+      </div>
+      <div>
+        Colophon: Drafted by Gemini (Antigravity Coding Agent) via Antigravity CLI &amp; GitHub Pages (<code>apex-launcher-dev/Apex-Launcher</code>) for Creator / Maintainer Apex Dev (<code>apex-launcher-dev</code>).
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

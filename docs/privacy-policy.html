@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Apex Launcher</title>
+  <meta name="description" content="Plain-English Privacy Policy for Apex Launcher (com.apexlauncher.dev): how optional Google OAuth, Drive world backups, and on-device encrypted storage work.">
+  <link rel="icon" href="apex_logo.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./">
+        <img src="apex_logo.png" alt="Apex Launcher icon">
+        <span>Apex Launcher</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="./">Home</a>
+        <a href="privacy-policy.html" aria-current="page">Privacy Policy</a>
+        <a href="terms-of-service.html">Terms of Service</a>
+        <a href="https://github.com/apex-launcher-dev/Apex-Launcher">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-head">
+        <img class="hero-logo" src="apex_logo.png" alt="Apex Launcher logo">
+        <div>
+          <span class="eyebrow">Privacy Policy · com.apexlauncher.dev</span>
+          <h1>Apex Launcher Privacy Policy</h1>
+        </div>
+      </div>
+      <p class="lead">
+        Here is the straight story on what stays on your Android phone, what talks directly to Google when you choose to connect an account, and why Apex Dev never sees your data.
+      </p>
+      <p class="meta-line">
+        Effective date: December 9, 2026 · Maintainer: <strong>Apex Dev</strong> (<code>apex-launcher-dev</code>)
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>The Short Version</h2>
+      <ul>
+        <li><strong>No developer servers:</strong> Apex Dev does not operate a backend server that collects, logs, stores, sells, or shares your Google tokens, email address, profile info, or Minecraft world saves.</li>
+        <li><strong>Google Sign-In is optional:</strong> You can play <em>Minecraft: Java Edition</em> and use a Minecraft skin avatar or a local photo from your device without ever signing in with Google.</li>
+        <li><strong>Everything talks device-to-Google:</strong> When you connect Google, your phone authenticates directly with Google using OAuth 2.0 loopback PKCE and stores your tokens encrypted on your own device.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>1. Google Account Sign-In &amp; Scopes Requested</h2>
+      <p>
+        If you tap to connect your Google account inside Apex Launcher, the app starts a standard OAuth 2.0 loopback PKCE flow (<code>http://127.0.0.1:&lt;port&gt;/oauth2callback</code>) straight from your phone to Google's official endpoints (<code>accounts.google.com</code>, <code>oauth2.googleapis.com</code>, and <code>openidconnect.googleapis.com</code>).
+      </p>
+      <table class="scope-table">
+        <thead>
+          <tr>
+            <th>Scope</th>
+            <th>What Apex Launcher reads &amp; why</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>openid</code>, <code>email</code>, <code>profile</code></td>
+            <td>Reads your Google display name, email address, and profile picture URL so the launcher can show them in your optional profile badge and avatar picker.</td>
+          </tr>
+          <tr>
+            <td><code>https://www.googleapis.com/auth/drive.file</code></td>
+            <td>Used only when you explicitly back up or restore a Minecraft world save to or from your Google Drive. Because of Google's <code>drive.file</code> restriction, Apex Launcher can only see and manage backup archives that Apex Launcher itself created (inside your <code>ApexLauncherBackups</code> folder). It cannot read, list, or modify any other files in your Google Drive.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin-top: 0.9rem;">
+        Apex Launcher never uses your Google data for advertising, profiling, analytics, or third-party data sharing.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>2. What Lives on Your Phone (Local Storage)</h2>
+      <p>Apex Launcher keeps your configuration and credentials right on your Android device inside its private app storage:</p>
+      <ul>
+        <li><strong>Encrypted OAuth tokens (<code>google_auth.enc</code>):</strong> Access and refresh tokens are encrypted using AES-GCM through Android Keystore (<code>SecureTokenCipher</code>) before being written to disk.</li>
+        <li><strong>Profile preferences (<code>ApexProfile</code>):</strong> Your chosen avatar mode (Minecraft skin, Google account photo, or custom local image) and cached Google display name, email, and avatar URL are saved locally in MMKV.</li>
+        <li><strong>Custom local avatar (<code>custom_avatar.png</code>):</strong> If you pick a photo using the Android Photo Picker, a downscaled copy is saved locally on your device and never uploaded anywhere.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>3. Optional News Feed &amp; Other Network Requests</h2>
+      <p>
+        <strong>Community news feed:</strong> If configured in a build, the Home screen can pull public community announcements from a read-only JSON relay and cache them locally in <code>discord_news_cache.json</code> so they load offline. No Google account info, tokens, or personal identifiers are sent to that relay.
+      </p>
+      <p>
+        <strong>Minecraft &amp; game assets:</strong> Playing <em>Minecraft: Java Edition</em> or downloading Java runtimes, game files, or mods connects your device directly to the relevant upstream services (such as Mojang/Microsoft authentication for your Minecraft account, GitHub Releases for on-demand Java runtimes, or mod platforms you browse). Those services operate under their own privacy policies.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>4. How to Disconnect, Revoke Access, or Delete Your Data</h2>
+      <p>You stay in control of your data and can wipe it at any time:</p>
+      <ol>
+        <li><strong>Sign out inside Apex Launcher:</strong> Signing out sends a best-effort token revocation call to <code>oauth2.googleapis.com/revoke</code>, deletes <code>google_auth.enc</code> from your device, and clears your cached Google profile metadata from MMKV.</li>
+        <li><strong>Revoke from Google directly:</strong> Visit <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, select <strong>Apex Launcher</strong>, and remove access.</li>
+        <li><strong>Remove Drive backups or app data:</strong> You can delete individual world backups inside the launcher, delete the <code>ApexLauncherBackups</code> folder in Google Drive, or clear/uninstall Apex Launcher in Android Settings to remove all local app files.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>5. Children's Privacy &amp; Policy Updates</h2>
+      <p>
+        Apex Launcher does not knowingly collect personal information from anyone on developer-run servers, including children under 13 (or the minimum age required in your region). Any Google or Microsoft sign-in happens directly with Google or Microsoft under their respective account rules.
+      </p>
+      <p>
+        If Apex Launcher adds features that change how data or permissions work, we will update this page in the repository alongside the code change and bump the effective date above.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>6. Questions or Concerns</h2>
+      <p>
+        Apex Launcher is open source under GPL-3.0, so you can inspect the exact networking and encryption code in the repository at any time. If you spot a bug or have a privacy question, open an issue on GitHub:
+      </p>
+      <ul>
+        <li>Repository: <a href="https://github.com/apex-launcher-dev/Apex-Launcher">https://github.com/apex-launcher-dev/Apex-Launcher</a></li>
+        <li>Contact / Issues: <a href="https://github.com/apex-launcher-dev/Apex-Launcher/issues">https://github.com/apex-launcher-dev/Apex-Launcher/issues</a></li>
+      </ul>
+    </section>
+
+    <aside class="attribution-box" aria-label="Document Authorship Attribution">
+      <h2>Document Authorship &amp; Attribution</h2>
+      <p>
+        This Privacy Policy was drafted by an AI coding agent in collaboration with the project maintainer, and verified against the Apex Launcher codebase:
+      </p>
+      <ul class="attribution-list">
+        <li><strong>Model:</strong> Gemini (Antigravity Coding Agent)</li>
+        <li><strong>Platform:</strong> Antigravity CLI &amp; GitHub Pages (<code>apex-launcher-dev/Apex-Launcher</code>)</li>
+        <li><strong>Creator / Maintainer:</strong> Apex Dev (<code>apex-launcher-dev</code>, <a href="https://github.com/apex-launcher-dev/Apex-Launcher">https://github.com/apex-launcher-dev/Apex-Launcher</a>)</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-links">
+        <a href="./">Home</a>
+        <a href="privacy-policy.html">Privacy Policy</a>
+        <a href="terms-of-service.html">Terms of Service</a>
+        <a href="https://github.com/apex-launcher-dev/Apex-Launcher">GitHub Repository</a>
+        <a href="https://github.com/apex-launcher-dev/Apex-Launcher/issues">Contact / Issues</a>
+      </div>
+      <div>
+        Apex Launcher (<code>com.apexlauncher.dev</code>) · GPL-3.0 · Not an official Minecraft product; not affiliated with Mojang AB or Microsoft Corporation.
+      </div>
+      <div>
+        Colophon: Drafted by Gemini (Antigravity Coding Agent) via Antigravity CLI &amp; GitHub Pages (<code>apex-launcher-dev/Apex-Launcher</code>) for Creator / Maintainer Apex Dev (<code>apex-launcher-dev</code>).
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

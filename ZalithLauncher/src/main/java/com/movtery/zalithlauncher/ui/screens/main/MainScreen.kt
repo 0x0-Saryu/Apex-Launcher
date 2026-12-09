@@ -73,7 +73,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import com.movtery.zalithlauncher.BuildKeys
@@ -129,6 +128,8 @@ import com.movtery.zalithlauncher.viewmodel.ModpackImportViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import com.movtery.zalithlauncher.viewmodel.sendKeepScreen
 import com.movtery.zalithlauncher.viewmodel.sendToast
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun MainScreen(
@@ -141,11 +142,13 @@ fun MainScreen(
     //监控当前是否有任务正在进行
     var taskRunning by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        TaskSystem.tasksFlow.collect { tasks ->
-            val noTasks = tasks.isEmpty()
-            eventViewModel.sendKeepScreen(!noTasks)
-            taskRunning = noTasks
-        }
+        TaskSystem.tasksFlow
+            .map { it.isEmpty() }
+            .distinctUntilChanged()
+            .collect { noTasks ->
+                eventViewModel.sendKeepScreen(!noTasks)
+                taskRunning = noTasks
+            }
     }
 
     val isTaskMenuExpanded = LauncherSettings.launcherTaskMenuExpanded.state
@@ -155,8 +158,10 @@ fun MainScreen(
     }
 
     /** 回到主页面通用函数 */
-    val toMainScreen: () -> Unit = {
-        screenBackStackModel.mainScreen.clearWith(NormalNavKey.LauncherMain)
+    val toMainScreen: () -> Unit = remember(screenBackStackModel) {
+        {
+            screenBackStackModel.mainScreen.clearWith(NormalNavKey.LauncherMain)
+        }
     }
 
     val mainScreenKey = screenBackStackModel.mainScreen.currentKey
@@ -306,19 +311,15 @@ private fun <E: TitledNavKey> TopBar(
     CompositionLocalProvider(
         LocalContentColor provides contentColor
     ) {
-        ConstraintLayout(modifier = modifier) {
-            val (backCenter, title, endButtons) = createRefs()
-
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
             Row(
-                modifier = Modifier
-                    .constrainAs(backCenter) {
-                        start.linkTo(parent.start)
-                        top.linkTo(parent.top)
-                        bottom.linkTo(parent.bottom)
-                    }
-                    .fillMaxHeight()
+                modifier = Modifier.fillMaxHeight(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 AnimatedVisibility(
                     visible = !inLauncherScreen
@@ -361,14 +362,12 @@ private fun <E: TitledNavKey> TopBar(
                     }
                 }
             }
+            Spacer(Modifier.width(if (inLauncherScreen) 12.dp else 16.dp))
             val parentRes = mainScreenKey?.title
             val childRes = (mainScreenKey as? BackStackNavKey<*>)?.currentKey?.title
 
             Crossfade(
-                modifier = Modifier.constrainAs(title) {
-                    centerVerticallyTo(parent)
-                    start.linkTo(backCenter.end, margin = if (inLauncherScreen) 12.dp else 16.dp)
-                },
+                modifier = Modifier.weight(1f),
                 targetState = parentRes to childRes
             ) { (parent, child) ->
                 val style = MaterialTheme.typography.titleMedium
@@ -418,12 +417,7 @@ private fun <E: TitledNavKey> TopBar(
             }
 
             Row(
-                modifier = Modifier
-                    .constrainAs(endButtons) {
-                        top.linkTo(parent.top)
-                        bottom.linkTo(parent.bottom)
-                        end.linkTo(parent.end, margin = 12.dp)
-                    },
+                modifier = Modifier.padding(end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {

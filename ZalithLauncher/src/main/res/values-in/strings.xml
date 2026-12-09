@@ -1759,4 +1759,26 @@
     <string name="apex_tips_backup_title">Cadangkan world ke Google Drive</string>
     <string name="apex_tips_backup_body">Tautkan akun Google di menu Akun agar Anda bisa mencadangkan dan memulihkan world langsung dari Pengelola Save.</string>
     <string name="apex_tips_confirm">Mengerti</string>
+    <string name="apex_telemetry_title">Monitor sistem</string>
+    <string name="apex_telemetry_ram_label">Sisa RAM</string>
+    <string name="apex_telemetry_ram_value">%1$s / %2$s</string>
+    <string name="apex_telemetry_ram_low">Rendah</string>
+    <string name="apex_telemetry_cpu_label">Penggunaan CPU</string>
+    <string name="apex_telemetry_cpu_cores">%1$d%% · %2$d core</string>
+    <string name="apex_telemetry_cpu_source_proc">CPU Kernel</string>
+    <string name="apex_telemetry_cpu_source_freq">Beban clock</string>
+    <string name="apex_telemetry_cpu_source_proc_app">CPU Launcher</string>
+    <string name="apex_media_title">Sedang diputar</string>
+    <string name="apex_media_listener_label">Deteksi Pemutar Media Apex Launcher</string>
+    <string name="apex_media_playing_status">Diputar</string>
+    <string name="apex_media_paused_status">Dijeda</string>
+    <string name="apex_media_idle_title">Tidak ada media aktif</string>
+    <string name="apex_media_idle_subtitle">Putar YT Music, Spotify, atau pemutar lain untuk menampilkan lagu</string>
+    <string name="apex_media_audio_active_title">Audio aktif terdeteksi</string>
+    <string name="apex_media_grant_hint">Izinkan akses notifikasi untuk menampilkan judul lagu &amp; artis</string>
+    <string name="apex_media_connect_button">Aktifkan deteksi YT Music / Spotify</string>
+    <string name="apex_media_prev_cd">Lagu sebelumnya</string>
+    <string name="apex_media_play_pause_cd">Putar atau jeda</string>
+    <string name="apex_media_next_cd">Lagu berikutnya</string>
+    <string name="apex_media_unknown_artist">Artis tidak diketahui</string>
 </resources>

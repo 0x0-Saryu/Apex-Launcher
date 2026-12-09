@@ -52,6 +52,8 @@ data class ApexSpacing(
     val navRailPillWidth: Dp = 40.dp,
     val navRailPillHeight: Dp = 36.dp,
     val cardMediaHeight: Dp = 136.dp,
+    val miniArtworkSize: Dp = 46.dp,
+    val meterTrackHeight: Dp = 6.dp,
     val compactBreakpoint: Dp = 600.dp,
 )
 

@@ -3372,4 +3372,26 @@
     <string name="apex_tips_backup_title">Back up worlds to Google Drive</string>
     <string name="apex_tips_backup_body">Link Google in Accounts to back up and restore your Minecraft worlds safely from World Manager.</string>
     <string name="apex_tips_confirm">Got it</string>
+    <string name="apex_telemetry_title">System monitor</string>
+    <string name="apex_telemetry_ram_label">Free RAM</string>
+    <string name="apex_telemetry_ram_value">%1$s / %2$s</string>
+    <string name="apex_telemetry_ram_low">Low</string>
+    <string name="apex_telemetry_cpu_label">CPU usage</string>
+    <string name="apex_telemetry_cpu_cores">%1$d%% · %2$d cores</string>
+    <string name="apex_telemetry_cpu_source_proc">Kernel CPU</string>
+    <string name="apex_telemetry_cpu_source_freq">Clock load</string>
+    <string name="apex_telemetry_cpu_source_proc_app">Launcher CPU</string>
+    <string name="apex_media_title">Now playing</string>
+    <string name="apex_media_listener_label">Apex Launcher Media Detection</string>
+    <string name="apex_media_playing_status">Playing</string>
+    <string name="apex_media_paused_status">Paused</string>
+    <string name="apex_media_idle_title">No active playback</string>
+    <string name="apex_media_idle_subtitle">Start YouTube Music, Spotify, or any player to see track details</string>
+    <string name="apex_media_audio_active_title">External audio playing</string>
+    <string name="apex_media_grant_hint">Grant notification access to display song title and artist</string>
+    <string name="apex_media_connect_button">Detect YT Music / Spotify</string>
+    <string name="apex_media_prev_cd">Previous track</string>
+    <string name="apex_media_play_pause_cd">Play or pause</string>
+    <string name="apex_media_next_cd">Next track</string>
+    <string name="apex_media_unknown_artist">Unknown artist</string>
 </resources>

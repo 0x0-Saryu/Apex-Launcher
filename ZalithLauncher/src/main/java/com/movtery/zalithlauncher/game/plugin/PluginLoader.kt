@@ -34,13 +34,16 @@ import com.movtery.zalithlauncher.utils.logging.Logger
  * 统一插件的加载，保证仅获取一次应用列表
  */
 object PluginLoader {
+    @Volatile
     private var isInitialized: Boolean = false
+    private val loadLock = Any()
     private const val PACKAGE_FLAGS =
         PackageManager.GET_META_DATA or PackageManager.GET_SHARED_LIBRARY_FILES
 
     /**
      * 所有已加载的应用插件
      */
+    @Volatile
     var allPlugins: List<ApkPlugin> = emptyList()
         private set
 
@@ -48,9 +51,11 @@ object PluginLoader {
     @SuppressLint("QueryPermissionsNeeded")
     fun loadAllPlugins(context: Context, force: Boolean = false) {
         if (isInitialized && !force) return
-        isInitialized = true
+        synchronized(loadLock) {
+            if (isInitialized && !force) return
+            isInitialized = true
 
-        val apkPluginList: MutableList<ApkPlugin> = mutableListOf()
+            val apkPluginList: MutableList<ApkPlugin> = mutableListOf()
 
         DriverPluginManager.initDriver(context)
         RendererPluginManager.clearPlugin()
@@ -96,7 +101,8 @@ object PluginLoader {
         val seenPackages = mutableSetOf<String>()
         apkPluginList.removeAll { !seenPackages.add(it.packageName) }
 
-        //全部已加载的插件
-        allPlugins = apkPluginList.sortedBy { it.appName }
+            //全部已加载的插件
+            allPlugins = apkPluginList.sortedBy { it.appName }
+        }
     }
 }

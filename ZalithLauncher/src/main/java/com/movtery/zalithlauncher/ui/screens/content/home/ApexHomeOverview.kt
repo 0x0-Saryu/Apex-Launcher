@@ -1,6 +1,7 @@
 /*
  * Apex Launcher (derivative of Zalith Launcher 2)
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
+ * Additional Terms: see APEX_LICENSE.md (GPL-3.0 Section 7).
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +19,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,51 +40,66 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.guide.GuideSide
 import com.movtery.guide.guideNode
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.version.installed.Version
+import com.movtery.zalithlauncher.launcher.media.ActiveMediaState
+import com.movtery.zalithlauncher.launcher.media.MediaPlaybackMonitor
 import com.movtery.zalithlauncher.launcher.news.NewsItem
 import com.movtery.zalithlauncher.launcher.news.NewsUiState
 import com.movtery.zalithlauncher.launcher.profile.ApexProfileState
-import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.ApexProfileAvatar
-import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
+import com.movtery.zalithlauncher.ui.components.rememberRecessedGlassBorder
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
-import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
+import com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens
 import com.movtery.zalithlauncher.ui.theme.spacing
+import com.movtery.zalithlauncher.utils.device.CpuTelemetrySource
 import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.device.GpuInfo
-import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
+import com.movtery.zalithlauncher.utils.device.SystemTelemetryReader
+import com.movtery.zalithlauncher.utils.file.formatFileSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Material You Expressive home dashboard presenting player identity, active Minecraft version launch
- * controls, Mali GPU status, and Discord community announcements.
+ * Material You Expressive home dashboard with Liquid Glass cards, active player launch controls,
+ * Discord announcements, live system RAM/CPU telemetry, and active media playback detection.
  */
 @Composable
 fun ApexHomeOverview(
@@ -102,9 +118,11 @@ fun ApexHomeOverview(
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val gpuInfo by produceState<GpuInfo?>(initialValue = null) {
-        value = withContext(Dispatchers.IO) {
-            GpuDetector.detectGpu()
+    val gpuInfo by produceState<GpuInfo?>(initialValue = GpuDetector.peekCached()) {
+        if (value == null) {
+            value = withContext(Dispatchers.IO) {
+                GpuDetector.detectGpu()
+            }
         }
     }
 
@@ -118,16 +136,6 @@ fun ApexHomeOverview(
 
     val configuration = LocalConfiguration.current
     val isWide = Dp(configuration.screenWidthDp.toFloat()) >= MaterialTheme.spacing.compactBreakpoint
-    val minPaneHeight = (
-        Dp(configuration.screenHeightDp.toFloat()) -
-            MaterialTheme.spacing.section -
-            MaterialTheme.spacing.lg * 2
-        ).coerceAtLeast(MaterialTheme.spacing.none)
-    val paneHeightModifier = if (minPaneHeight > MaterialTheme.spacing.none) {
-        Modifier.heightIn(min = minPaneHeight)
-    } else {
-        Modifier
-    }
 
     Box(
         modifier = modifier
@@ -136,47 +144,60 @@ fun ApexHomeOverview(
             .padding(MaterialTheme.spacing.lg)
     ) {
         if (isWide) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg),
-                verticalAlignment = Alignment.Top
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
             ) {
-                Column(
-                    modifier = Modifier
-                        .weight(LEFT_PANE_WEIGHT)
-                        .then(paneHeightModifier),
-                    verticalArrangement = Arrangement.SpaceBetween
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    HeroLaunchCard(
-                        account = account,
-                        profileState = profileState,
-                        version = version,
-                        isRefreshingVersion = isRefreshingVersion,
-                        gpuInfo = gpuInfo,
-                        onLaunchGame = onLaunchGame,
-                        onSelectVersionClick = onSelectVersionClick,
-                        onVersionSettingsClick = onVersionSettingsClick,
-                        onAccountClick = onAccountClick,
-                        onDownloadClick = onDownloadClick
-                    )
-                    Spacer(modifier = Modifier.height(MaterialTheme.spacing.md))
-                    QuickActionsStrip(
-                        gpuInfo = gpuInfo,
-                        onAccountClick = onAccountClick,
-                        onSelectVersionClick = onSelectVersionClick,
-                        onGpuSettingsClick = onGpuSettingsClick
+                    Column(
+                        modifier = Modifier.weight(LEFT_PANE_WEIGHT),
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                    ) {
+                        HeroLaunchCard(
+                            account = account,
+                            profileState = profileState,
+                            version = version,
+                            isRefreshingVersion = isRefreshingVersion,
+                            gpuInfo = gpuInfo,
+                            onLaunchGame = onLaunchGame,
+                            onSelectVersionClick = onSelectVersionClick,
+                            onVersionSettingsClick = onVersionSettingsClick,
+                            onAccountClick = onAccountClick,
+                            onDownloadClick = onDownloadClick
+                        )
+                        QuickActionsStrip(
+                            gpuInfo = gpuInfo,
+                            onAccountClick = onAccountClick,
+                            onSelectVersionClick = onSelectVersionClick,
+                            onGpuSettingsClick = onGpuSettingsClick
+                        )
+                    }
+
+                    DiscordNewsCard(
+                        uiState = newsState,
+                        onRefresh = onRefreshNews,
+                        onSelectItem = { selectedNewsItem = it },
+                        onOpenLink = onOpenLink,
+                        modifier = Modifier.weight(RIGHT_PANE_WEIGHT)
                     )
                 }
 
-                DiscordNewsCard(
-                    uiState = newsState,
-                    onRefresh = onRefreshNews,
-                    onSelectItem = { selectedNewsItem = it },
-                    onOpenLink = onOpenLink,
-                    modifier = Modifier
-                        .weight(RIGHT_PANE_WEIGHT)
-                        .then(paneHeightModifier)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    SystemTelemetryCard(
+                        modifier = Modifier.weight(HALF_ROW_WEIGHT)
+                    )
+                    NowPlayingMediaCard(
+                        modifier = Modifier.weight(HALF_ROW_WEIGHT)
+                    )
+                }
             }
         } else {
             Column(
@@ -201,6 +222,8 @@ fun ApexHomeOverview(
                     onSelectVersionClick = onSelectVersionClick,
                     onGpuSettingsClick = onGpuSettingsClick
                 )
+                SystemTelemetryCard()
+                NowPlayingMediaCard()
                 DiscordNewsCard(
                     uiState = newsState,
                     onRefresh = onRefreshNews,
@@ -226,44 +249,32 @@ private fun HeroLaunchCard(
     onDownloadClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
-    val cardContainerColor = influencedByBackgroundColor(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    val cardContainerColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
     )
-    val subSurfaceColor = influencedByBackgroundColor(
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+    val subSurfaceColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        isSubSurface = true
     )
-    val cardBorder = if (hasCustomBackground) {
-        BorderStroke(
-            MaterialTheme.spacing.hairLine,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = CARD_BORDER_WALLPAPER_ALPHA)
-        )
-    } else {
-        null
-    }
-    val cardElevation = if (hasCustomBackground) {
-        CardDefaults.cardElevation(defaultElevation = MaterialTheme.spacing.none)
-    } else {
-        CardDefaults.elevatedCardElevation()
-    }
+    val recessedBorder = rememberRecessedGlassBorder()
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(
+                shape = MaterialTheme.shapes.extraLarge,
+                containerColor = cardContainerColor,
+                accentGlowColor = MaterialTheme.colorScheme.primary.copy(
+                    alpha = LiquidGlassTokens.MEDIA_TINT_ALPHA
+                )
+            ),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = cardContainerColor,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
-        elevation = cardElevation,
-        border = cardBorder
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .backgroundGlass(
-                    blur = LauncherSettings.backgroundBlur.state,
-                    color = cardContainerColor
-                )
                 .padding(MaterialTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
         ) {
@@ -310,7 +321,8 @@ private fun HeroLaunchCard(
                     gpuInfo?.let { gpu ->
                         Surface(
                             shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.primaryContainer
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            border = recessedBorder
                         ) {
                             val badgeLabel = if (gpu.isMali) {
                                 gpu.rendererRaw.ifBlank { gpu.maliArchitecture.displayName }
@@ -336,6 +348,7 @@ private fun HeroLaunchCard(
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = subSurfaceColor,
+                border = recessedBorder,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (isRefreshingVersion) {
@@ -466,9 +479,11 @@ private fun QuickActionsStrip(
     onSelectVersionClick: () -> Unit,
     onGpuSettingsClick: () -> Unit
 ) {
-    val chipContainerColor = influencedByBackgroundColor(
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+    val chipContainerColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        isSubSurface = true
     )
+    val chipBorder = rememberRecessedGlassBorder()
     val chipColors = AssistChipDefaults.assistChipColors(
         containerColor = chipContainerColor,
         labelColor = MaterialTheme.colorScheme.onSurface
@@ -480,6 +495,7 @@ private fun QuickActionsStrip(
         AssistChip(
             onClick = onAccountClick,
             colors = chipColors,
+            border = chipBorder,
             leadingIcon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_person_filled),
@@ -492,6 +508,7 @@ private fun QuickActionsStrip(
         AssistChip(
             onClick = onSelectVersionClick,
             colors = chipColors,
+            border = chipBorder,
             leadingIcon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_dashboard_outlined),
@@ -504,6 +521,7 @@ private fun QuickActionsStrip(
         AssistChip(
             onClick = onGpuSettingsClick,
             colors = chipColors,
+            border = chipBorder,
             modifier = Modifier.guideNode(
                 key = GuideKeys.Main.Step.CardTip,
                 holeShape = MaterialTheme.shapes.small,
@@ -528,6 +546,451 @@ private fun QuickActionsStrip(
     }
 }
 
+/**
+ * Half-width bottom-left Liquid Glass telemetry card displaying available RAM and CPU load.
+ * State observation is scoped strictly inside this composable so periodic ticks never recompose siblings.
+ */
+@Composable
+private fun SystemTelemetryCard(
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val reader = remember(context) { SystemTelemetryReader(context) }
+    val telemetryFlow = remember(reader) { reader.observe() }
+    val telemetry by telemetryFlow.collectAsStateWithLifecycle(initialValue = null)
+
+    val cardContainerColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+    val subSurfaceColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        isSubSurface = true
+    )
+    val recessedBorder = rememberRecessedGlassBorder()
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(
+                shape = MaterialTheme.shapes.extraLarge,
+                containerColor = cardContainerColor,
+                accentGlowColor = MaterialTheme.colorScheme.primary.copy(
+                    alpha = LiquidGlassTokens.MEDIA_TINT_ALPHA
+                )
+            ),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(MaterialTheme.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_info_outlined),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(MaterialTheme.spacing.iconMd)
+                    )
+                    Text(
+                        text = stringResource(R.string.apex_telemetry_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                telemetry?.let { snap ->
+                    val sourceLabel = when (snap.cpuSource) {
+                        CpuTelemetrySource.PROC_STAT -> stringResource(R.string.apex_telemetry_cpu_source_proc)
+                        CpuTelemetrySource.CPU_FREQUENCY -> stringResource(R.string.apex_telemetry_cpu_source_freq)
+                        CpuTelemetrySource.PROCESS_CPU -> stringResource(R.string.apex_telemetry_cpu_source_proc_app)
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = subSurfaceColor,
+                        border = recessedBorder
+                    ) {
+                        Text(
+                            text = sourceLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(
+                                horizontal = MaterialTheme.spacing.sm,
+                                vertical = MaterialTheme.spacing.xs
+                            )
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = subSurfaceColor,
+                border = recessedBorder,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(MaterialTheme.spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                ) {
+                    val current = telemetry
+                    if (current == null) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.apex_telemetry_ram_label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (current.isLowMemory) {
+                                        Text(
+                                            text = stringResource(R.string.apex_telemetry_ram_low),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(
+                                            R.string.apex_telemetry_ram_value,
+                                            formatFileSize(current.freeRamBytes),
+                                            formatFileSize(current.totalRamBytes)
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                            LinearProgressIndicator(
+                                progress = { current.usedRamRatio },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(MaterialTheme.spacing.meterTrackHeight)
+                                    .clip(MaterialTheme.shapes.small),
+                                color = if (current.isLowMemory) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            )
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.apex_telemetry_cpu_label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.apex_telemetry_cpu_cores,
+                                        current.cpuUsagePercent,
+                                        current.coreCount
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = {
+                                    (current.cpuUsagePercent / LiquidGlassTokens.PERCENT_SCALE)
+                                        .coerceIn(0f, 1f)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(MaterialTheme.spacing.meterTrackHeight)
+                                    .clip(MaterialTheme.shapes.small),
+                                color = MaterialTheme.colorScheme.tertiary,
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Half-width bottom-right Liquid Glass media card showing active music playback from YouTube Music,
+ * Spotify, or any other active session, with transport controls and 1-tap permission access.
+ */
+@Composable
+private fun NowPlayingMediaCard(
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumeTick by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                resumeTick++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val monitor = remember(context) { MediaPlaybackMonitor(context) }
+    val mediaFlow = remember(monitor, resumeTick) { monitor.observe() }
+    val media by mediaFlow.collectAsStateWithLifecycle(initialValue = ActiveMediaState())
+
+    val cardContainerColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+    val subSurfaceColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        isSubSurface = true
+    )
+    val recessedBorder = rememberRecessedGlassBorder()
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(
+                shape = MaterialTheme.shapes.extraLarge,
+                containerColor = cardContainerColor,
+                accentGlowColor = if (media.isPlaying) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = LiquidGlassTokens.MEDIA_TINT_ALPHA)
+                } else {
+                    Color.Transparent
+                }
+            ),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(MaterialTheme.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_music_note),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(MaterialTheme.spacing.iconMd)
+                    )
+                    Text(
+                        text = stringResource(R.string.apex_media_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                val statusBadge = media.playerDisplayName
+                    ?: if (media.isPlaying) {
+                        stringResource(R.string.apex_media_playing_status)
+                    } else if (media.hasTrackMetadata) {
+                        stringResource(R.string.apex_media_paused_status)
+                    } else {
+                        null
+                    }
+                statusBadge?.let { badgeText ->
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = if (media.isPlaying) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            subSurfaceColor
+                        },
+                        border = recessedBorder,
+                        modifier = Modifier.then(
+                            if (media.packageName != null) {
+                                Modifier.clickable {
+                                    monitor.buildOpenPlayerIntent(media.packageName)?.let { intent ->
+                                        runCatching { context.startActivity(intent) }
+                                    }
+                                }
+                            } else {
+                                Modifier
+                            }
+                        )
+                    ) {
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (media.isPlaying) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(
+                                horizontal = MaterialTheme.spacing.sm,
+                                vertical = MaterialTheme.spacing.xs
+                            )
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = subSurfaceColor,
+                border = recessedBorder,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(MaterialTheme.spacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                ) {
+                    val coverArt = media.albumArt
+                    val coverBitmap = remember(coverArt) { coverArt?.asImageBitmap() }
+                    Box(
+                        modifier = Modifier
+                            .size(MaterialTheme.spacing.miniArtworkSize)
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (coverBitmap != null) {
+                            Image(
+                                bitmap = coverBitmap,
+                                contentDescription = media.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_music_note),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(MaterialTheme.spacing.iconLg)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs)
+                    ) {
+                        val headline = when {
+                            media.hasTrackMetadata -> media.title.orEmpty()
+                            media.isAudioActive -> stringResource(R.string.apex_media_audio_active_title)
+                            else -> stringResource(R.string.apex_media_idle_title)
+                        }
+                        val subline = when {
+                            media.hasTrackMetadata -> media.artist?.takeIf { it.isNotBlank() }
+                                ?: stringResource(R.string.apex_media_unknown_artist)
+                            !media.hasListenerPermission -> stringResource(R.string.apex_media_grant_hint)
+                            else -> stringResource(R.string.apex_media_idle_subtitle)
+                        }
+                        Text(
+                            text = headline,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = subline,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { monitor.skipPrevious() }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_skip_previous_filled),
+                                contentDescription = stringResource(R.string.apex_media_prev_cd),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(onClick = { monitor.togglePlayPause() }) {
+                            Icon(
+                                painter = painterResource(
+                                    if (media.isPlaying) R.drawable.ic_pause_filled
+                                    else R.drawable.ic_play_arrow_filled
+                                ),
+                                contentDescription = stringResource(R.string.apex_media_play_pause_cd),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        IconButton(onClick = { monitor.skipNext() }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_skip_next_filled),
+                                contentDescription = stringResource(R.string.apex_media_next_cd),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (!media.hasListenerPermission) {
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(monitor.buildNotificationAccessIntent())
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Text(
+                        text = stringResource(R.string.apex_media_connect_button),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
 private const val LEFT_PANE_WEIGHT = 1.05f
 private const val RIGHT_PANE_WEIGHT = 0.95f
-private const val CARD_BORDER_WALLPAPER_ALPHA = 0.28f
+private const val HALF_ROW_WEIGHT = 1f

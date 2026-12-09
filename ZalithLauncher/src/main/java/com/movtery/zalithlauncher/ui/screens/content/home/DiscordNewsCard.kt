@@ -1,6 +1,7 @@
 /*
  * Apex Launcher (derivative of Zalith Launcher 2)
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
+ * Additional Terms: see APEX_LICENSE.md (GPL-3.0 Section 7).
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +19,6 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,8 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -63,15 +61,15 @@ import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.launcher.news.NewsItem
 import com.movtery.zalithlauncher.launcher.news.NewsUiState
-import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.MarkdownView
-import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
-import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
+import com.movtery.zalithlauncher.ui.components.rememberRecessedGlassBorder
+import com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens
 import com.movtery.zalithlauncher.ui.theme.spacing
-import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 
 /**
- * Displays live community announcements fetched from the Apex Discord news relay inside the home UI.
+ * Displays live community announcements fetched from the Apex Discord news relay inside a Liquid Glass card.
  */
 @Composable
 fun DiscordNewsCard(
@@ -81,44 +79,32 @@ fun DiscordNewsCard(
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
-    val cardContainerColor = influencedByBackgroundColor(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    val cardContainerColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
     )
-    val subSurfaceColor = influencedByBackgroundColor(
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+    val subSurfaceColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        isSubSurface = true
     )
-    val cardBorder = if (hasCustomBackground) {
-        BorderStroke(
-            MaterialTheme.spacing.hairLine,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = NEWS_BORDER_WALLPAPER_ALPHA)
-        )
-    } else {
-        null
-    }
-    val cardElevation = if (hasCustomBackground) {
-        CardDefaults.cardElevation(defaultElevation = MaterialTheme.spacing.none)
-    } else {
-        CardDefaults.elevatedCardElevation()
-    }
+    val recessedBorder = rememberRecessedGlassBorder()
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(
+                shape = MaterialTheme.shapes.extraLarge,
+                containerColor = cardContainerColor,
+                accentGlowColor = MaterialTheme.colorScheme.primary.copy(
+                    alpha = LiquidGlassTokens.MEDIA_TINT_ALPHA
+                )
+            ),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = cardContainerColor,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
-        elevation = cardElevation,
-        border = cardBorder
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .backgroundGlass(
-                    blur = LauncherSettings.backgroundBlur.state,
-                    color = cardContainerColor
-                )
                 .padding(MaterialTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
         ) {
@@ -188,6 +174,7 @@ fun DiscordNewsCard(
                 is NewsUiState.NotConfigured -> {
                     NewsFriendlyFallbackContent(
                         containerColor = subSurfaceColor,
+                        borderStroke = recessedBorder,
                         onOpenLink = onOpenLink,
                         onRetry = null
                     )
@@ -220,6 +207,7 @@ fun DiscordNewsCard(
                     } else {
                         NewsFriendlyFallbackContent(
                             containerColor = subSurfaceColor,
+                            borderStroke = recessedBorder,
                             onOpenLink = onOpenLink,
                             onRetry = onRefresh
                         )
@@ -279,10 +267,12 @@ private fun NewsRowItem(
     containerColor: Color,
     onClick: () -> Unit
 ) {
+    val borderStroke = rememberRecessedGlassBorder()
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        color = containerColor
+        color = containerColor,
+        border = borderStroke
     ) {
         Column(
             modifier = Modifier
@@ -321,7 +311,7 @@ private fun NewsRowItem(
                 )
             }
 
-            val publishedDate = item.publishedAtIso.take(10)
+            val publishedDate = item.publishedAtIso.take(DATE_PREFIX_LENGTH)
             Text(
                 text = if (publishedDate.isNotBlank()) "${item.author} • $publishedDate" else item.author,
                 style = MaterialTheme.typography.labelSmall,
@@ -364,7 +354,7 @@ fun DiscordNewsDetailSheet(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            val datePart = item.publishedAtIso.take(10)
+            val datePart = item.publishedAtIso.take(DATE_PREFIX_LENGTH)
             Text(
                 text = if (datePart.isNotBlank()) "${item.author} • $datePart" else item.author,
                 style = MaterialTheme.typography.labelMedium,
@@ -408,17 +398,19 @@ fun DiscordNewsDetailSheet(
 }
 
 private const val MAX_VISIBLE_NEWS_ITEMS = 4
-private const val NEWS_BORDER_WALLPAPER_ALPHA = 0.28f
+private const val DATE_PREFIX_LENGTH = 10
 
 @Composable
 private fun NewsFriendlyFallbackContent(
     containerColor: Color,
+    borderStroke: androidx.compose.foundation.BorderStroke,
     onOpenLink: (String) -> Unit,
     onRetry: (() -> Unit)?
 ) {
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = containerColor
+        color = containerColor,
+        border = borderStroke
     ) {
         Column(
             modifier = Modifier

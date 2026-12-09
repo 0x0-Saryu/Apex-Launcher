@@ -231,6 +231,8 @@ object GpuDetector {
     private val cachedInfo = AtomicReference<GpuInfo?>(null)
     private val probeLock = Any()
 
+    fun peekCached(): GpuInfo? = cachedInfo.get()
+
     fun detectGpu(forceRefresh: Boolean = false): GpuInfo {
         if (!forceRefresh) {
             cachedInfo.get()?.let { return it }

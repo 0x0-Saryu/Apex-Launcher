@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,13 +34,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.size.Size
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.launcher.profile.ApexProfileState
@@ -64,8 +66,9 @@ fun ApexProfileAvatar(
     contentDescription: String = stringResource(R.string.apex_profile_avatar_cd),
 ) {
     val context = LocalContext.current
+    val avatarSizePx = with(LocalDensity.current) { avatarSize.roundToPx().coerceAtLeast(1) }
     val customFile = remember(profileState.customAvatarPath) {
-        profileState.customAvatarPath?.let(::File)?.takeIf { it.isFile }
+        profileState.customAvatarPath?.takeIf { it.isNotBlank() }?.let(::File)
     }
     val remoteUrl = profileState.googleProfile?.photoUrl?.takeIf { it.isNotBlank() }
 
@@ -93,15 +96,16 @@ fun ApexProfileAvatar(
         )
     ) {
         if (model != null) {
-            val request = remember(context, model, profileState.customAvatarVersion) {
+            val request = remember(context, model, profileState.customAvatarVersion, avatarSizePx) {
                 ImageRequest.Builder(context)
                     .data(model)
+                    .size(Size(avatarSizePx, avatarSizePx))
                     .memoryCacheKey("apex_avatar_${profileState.avatarSource}_${profileState.customAvatarVersion}_$model")
                     .crossfade(true)
                     .build()
             }
             val painter = rememberAsyncImagePainter(model = request)
-            val painterState by painter.state.collectAsState()
+            val painterState by painter.state.collectAsStateWithLifecycle()
             if (painterState is AsyncImagePainter.State.Success) {
                 Image(
                     painter = painter,

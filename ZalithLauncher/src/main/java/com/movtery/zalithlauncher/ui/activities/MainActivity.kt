@@ -92,6 +92,7 @@ import com.movtery.zalithlauncher.upgrade.TooFrequentOperationException
 import com.movtery.zalithlauncher.upgrade.UpgradePrefs
 import com.movtery.zalithlauncher.utils.compareLangTag
 import com.movtery.zalithlauncher.utils.copyText
+import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.festival.getTodayFestivals
 import com.movtery.zalithlauncher.ui.components.LocalFileRevisions
 import com.movtery.zalithlauncher.utils.file.shareFile
@@ -223,9 +224,12 @@ class MainActivity : BaseAppCompatActivity() {
 
         //加载渲染器
         Renderers.init()
-        //加载插件
-        PluginLoader.loadAllPlugins(this, false)
         refreshData()
+        //插件扫描涉及 PackageManager 全量 IPC 与图标缓存，GPU 探测涉及 EGL 初始化，移至 IO 线程避免卡顿首帧
+        lifecycleScope.launch(Dispatchers.IO) {
+            PluginLoader.loadAllPlugins(applicationContext, false)
+            GpuDetector.detectGpu()
+        }
 
         //注册文件管理器事件监听
         fmEventRegistrar = FileManagerEventRegistrar(this, ::onFileManagerEvent).also { it.start() }
@@ -560,10 +564,11 @@ class MainActivity : BaseAppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleImportIfNeeded(intent)
-        // 重载渲染器
+        // 重载渲染器与插件
         Renderers.init(true)
-        // 重载插件
-        PluginLoader.loadAllPlugins(this, true)
+        lifecycleScope.launch(Dispatchers.IO) {
+            PluginLoader.loadAllPlugins(applicationContext, true)
+        }
     }
 
     override fun onDestroy() {

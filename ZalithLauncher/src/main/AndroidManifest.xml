@@ -208,6 +208,16 @@
         </service>
 
         <service
+            android:name=".launcher.media.ApexMediaListenerService"
+            android:label="@string/apex_media_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"
             android:exported="false">
@@ -238,6 +248,14 @@
     </application>
     <queries>
         <package android:name="net.kdt.pojavlaunch.ffmpeg"/>
+        <package android:name="com.google.android.apps.youtube.music"/>
+        <package android:name="com.spotify.music"/>
+        <package android:name="com.spotify.lite"/>
+        <package android:name="com.google.android.youtube"/>
+        <package android:name="com.apple.android.music"/>
+        <package android:name="com.soundcloud.android"/>
+        <package android:name="com.maxmpz.audioplayer"/>
+        <package android:name="com.aimp.player"/>
         <intent>
             <action android:name="android.intent.action.MAIN" />
         </intent>

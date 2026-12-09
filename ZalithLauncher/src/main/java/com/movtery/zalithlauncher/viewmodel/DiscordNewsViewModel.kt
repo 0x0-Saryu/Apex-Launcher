@@ -23,10 +23,13 @@ import androidx.lifecycle.viewModelScope
 import com.movtery.zalithlauncher.launcher.news.DiscordNewsRepository
 import com.movtery.zalithlauncher.launcher.news.NewsUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -38,21 +41,23 @@ class DiscordNewsViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<NewsUiState>(NewsUiState.Loading)
     val uiState: StateFlow<NewsUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
     init {
         refresh()
     }
 
     fun refresh() {
-        viewModelScope.launch {
-            val cached = repository.readCached()
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            val cached = withContext(Dispatchers.IO) { repository.readCached() }
             if (cached != null && cached.items.isNotEmpty() && _uiState.value is NewsUiState.Loading) {
                 _uiState.value = NewsUiState.Success(
                     items = cached.items,
                     isFromCache = true,
                     lastUpdatedIso = cached.updatedAtIso
                 )
-            } else {
+            } else if (_uiState.value !is NewsUiState.Success) {
                 _uiState.value = NewsUiState.Loading
             }
             _uiState.value = repository.fetchNews()

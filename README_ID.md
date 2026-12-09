@@ -72,10 +72,10 @@ Lihat [`.env.example`](.env.example) bila ingin menyediakan client ID OAuth atau
 
 ## Lisensi & Atribusi
 
-Dilisensikan di bawah **[GPL-3.0](LICENSE)**.
+Dilisensikan di bawah **[GPL-3.0](LICENSE)** dengan ketentuan pengaman tambahan **GPL-3.0 Bagian 7** dalam [**Apex License (`APEX_LICENSE.md`)**](APEX_LICENSE.md).
 
-Sesuai ketentuan **GPL-3.0** dan Zalith Launcher 2 Bagian 7:
-- **Identitas Terpisah:** Dikonfigurasi sebagai `Apex Launcher` (`com.apexlauncher.dev`) untuk membedakannya secara jelas dari Zalith Launcher 2 upstream.
+Sesuai ketentuan **GPL-3.0**, **Apex License (Bagian 7)**, dan Zalith Launcher 2 Bagian 7:
+- **Identitas Terpisah:** Dikonfigurasi sebagai `Apex Launcher` (`com.apexlauncher.dev`) untuk membedakannya secara jelas dari Zalith Launcher 2 upstream; fork modifikasi pihak ketiga juga wajib mengganti nama aplikasi, logo, dan ID paket sendiri.
 - **Pelestarian Hak Cipta:** Seluruh pemberitahuan hak cipta upstream tetap dipertahankan.
 - **Pengecualian Dokumen Legal:** Berkas proprietary `legal-docs` upstream tidak disertakan pada build fork tanpa `LEGAL_DOCS_TOKEN`.
 

@@ -72,10 +72,10 @@ See [`.env.example`](.env.example) if you want to supply local OAuth client IDs 
 
 ## License & Attribution
 
-Licensed under **[GPL-3.0](LICENSE)**.
+Licensed under **[GPL-3.0](LICENSE)** with supplemental **GPL-3.0 Section 7** protective terms in [**Apex License (`APEX_LICENSE.md`)**](APEX_LICENSE.md).
 
-In accordance with **GPL-3.0** and Zalith Launcher 2 Section 7 terms:
-- **Distinct Identity:** Configured as `Apex Launcher` (`com.apexlauncher.dev`) to distinguish it clearly from upstream Zalith Launcher 2.
+In accordance with **GPL-3.0**, **Apex License (Section 7)**, and Zalith Launcher 2 Section 7 terms:
+- **Distinct Identity:** Configured as `Apex Launcher` (`com.apexlauncher.dev`) to distinguish it clearly from upstream Zalith Launcher 2; third-party modified forks must also adopt their own distinct app name, logo artwork, and package ID.
 - **Copyright Preservation:** All upstream copyright notices are preserved.
 - **Legal Docs Exclusion:** Upstream proprietary `legal-docs` are excluded from fork builds without `LEGAL_DOCS_TOKEN`.
 

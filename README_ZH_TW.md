@@ -72,10 +72,10 @@ cd Apex-Launcher
 
 ## 授權與致謝
 
-本專案依 **[GPL-3.0](LICENSE)** 協議授權。
+本專案依 **[GPL-3.0](LICENSE)** 協議授權，並針對 Apex Dev 原創與品牌內容適用 [**Apex License（`APEX_LICENSE.md`，GPL-3.0 第七條附加條款）**](APEX_LICENSE.md)。
 
-依 **GPL-3.0** 與 Zalith Launcher 2 第七條附加條款：
-- **獨立識別：** 設定為 `Apex Launcher`（`com.apexlauncher.dev`），明確區分於上游 Zalith Launcher 2。
+依 **GPL-3.0**、**Apex License（第七條）** 與 Zalith Launcher 2 第七條附加條款：
+- **獨立識別：** 設定為 `Apex Launcher`（`com.apexlauncher.dev`），明確區分於上游 Zalith Launcher 2；第三方修改分支亦須替換應用程式名稱、圖示標誌與獨立套件 ID。
 - **保留版權聲明：** 完整保留所有上游版權與授權標頭。
 - **排除專有法律文件：** 未設定 `LEGAL_DOCS_TOKEN` 的分支建置不包含上游專有 `legal-docs`。
 

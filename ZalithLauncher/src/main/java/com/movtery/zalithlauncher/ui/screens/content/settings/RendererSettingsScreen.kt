@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -282,6 +283,7 @@ fun RendererSettingsScreen(
                     }
 
                     val driverContext = LocalContext.current
+                    val driverResources = LocalResources.current
                     val driverScope = rememberCoroutineScope()
                     var driverRevision by remember { mutableIntStateOf(0) }
                     val driverList = remember(driverRevision) { DriverPluginManager.getCompatibleDriverList() }
@@ -305,13 +307,13 @@ fun RendererSettingsScreen(
                                     driverRevision++
                                     Toast.makeText(
                                         driverContext,
-                                        driverContext.getString(R.string.apex_driver_import_success, imported.name),
+                                        driverResources.getString(R.string.apex_driver_import_success, imported.name),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }.onFailure { err ->
                                     Toast.makeText(
                                         driverContext,
-                                        driverContext.getString(
+                                        driverResources.getString(
                                             R.string.apex_driver_import_failed,
                                             err.message ?: err.javaClass.simpleName
                                         ),

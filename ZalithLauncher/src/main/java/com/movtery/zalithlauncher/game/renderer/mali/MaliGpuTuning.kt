@@ -52,6 +52,7 @@ enum class MaliAdvisoryKey {
     PANVK_SUPPORTED,
     PANVK_ACTIVE,
     PANVK_UNSUPPORTED_MIDGARD,
+    PANVK_UNTESTED_MODEL,
     LOW_RAM_MALI_HEAP_CAP,
     PANFROST_MIDGARD_V4_GLES2
 }
@@ -78,6 +79,7 @@ object MaliRendererAdvisor {
         panvkNoMediump: Boolean = false,
         panvkForceIdvs: Boolean = false,
         panvkDisableWsiAfbc: Boolean = false,
+        zinkLazyDescriptors: Boolean = false,
     ): MaliTuningPreset {
         val hasFullZinkVulkan = vulkanCaps != null &&
             vulkanCaps.isVersionSupported &&
@@ -91,6 +93,7 @@ object MaliRendererAdvisor {
             panvkNoMediump = panvkNoMediump,
             panvkForceIdvs = panvkForceIdvs,
             panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+            zinkLazyDescriptors = zinkLazyDescriptors,
         )
         val panvkEnv = panvkEnvForMali(
             gpuInfo = gpuInfo,
@@ -197,6 +200,10 @@ object MaliRendererAdvisor {
             notes += "PanVK is not supported on ${gpuInfo.maliGeneration.displayName}; use MobileGlues or Panfrost DRM."
             advisoryKeys += MaliAdvisoryKey.PANVK_UNSUPPORTED_MIDGARD
         }
+        if (gpuInfo.isPanvkUntestedModel && gpuInfo.supportsPanvk) {
+            notes += "PanVK support on ${gpuInfo.rendererRaw.ifBlank { "Mali-G${gpuInfo.maliModelNumber}" }} is marked untested upstream (G610/G710/G715); verify behavior on-device."
+            advisoryKeys += MaliAdvisoryKey.PANVK_UNTESTED_MODEL
+        }
         if (heapCapMb != null) {
             notes += "Unified Mali memory on <=4 GB RAM: starting heap baseline ${heapCapMb} MB (editable in RAM settings)."
             advisoryKeys += MaliAdvisoryKey.LOW_RAM_MALI_HEAP_CAP
@@ -248,11 +255,10 @@ object MaliRendererAdvisor {
         panvkForceIdvs: Boolean = false,
         panvkDisableWsiAfbc: Boolean = false,
     ): Map<String, String> {
-        if (!gpuInfo.isMali) return emptyMap()
+        if (!gpuInfo.supportsPanvk) return emptyMap()
         return buildMap {
-            if (gpuInfo.maliGeneration.requiresExperimentalPanvkFlag) {
-                put("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1")
-            }
+            // Upstream Mesa rejects v6/v7/v9/v11/v14 without this flag; set it uniformly for all custom PanVK loads.
+            put("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1")
             put("MESA_SHADER_CACHE_DISABLE", "false")
             put("MESA_DISK_CACHE_DATABASE", "1")
             put("MESA_SHADER_CACHE_MAX_SIZE", "256M")
@@ -279,6 +285,7 @@ object MaliRendererAdvisor {
         panvkNoMediump: Boolean = false,
         panvkForceIdvs: Boolean = false,
         panvkDisableWsiAfbc: Boolean = false,
+        zinkLazyDescriptors: Boolean = false,
     ): Map<String, String> {
         if (!gpuInfo.isMali) return emptyMap()
         return buildMap {
@@ -286,7 +293,9 @@ object MaliRendererAdvisor {
                 "POJAV_ZINK_PREFER_SYSTEM_DRIVER",
                 if (useCustomPanvkDriver) "0" else "1"
             )
-            put("ZINK_DESCRIPTORS", "lazy")
+            if (zinkLazyDescriptors) {
+                put("ZINK_DESCRIPTORS", "lazy")
+            }
             put("MESA_DISK_CACHE_DATABASE", "1")
             put("MESA_SHADER_CACHE_MAX_SIZE", "256M")
             if (cacheDirPath.isNotBlank()) {

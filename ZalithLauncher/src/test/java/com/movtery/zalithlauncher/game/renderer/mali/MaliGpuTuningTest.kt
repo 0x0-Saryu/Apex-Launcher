@@ -121,6 +121,19 @@ class MaliGpuTuningTest {
         assertTrue(MaliAdvisoryKey.PANVK_ACTIVE in preset.advisoryKeys)
     }
 
+    @Test
+    fun untestedPanvkModelsG610G710G715EmitUntestedAdvisory() {
+        val g610 = parseGpuInfo("ARM", "Mali-G610 MC6", hasMaliDeviceNode = true)
+        val g715 = parseGpuInfo("ARM", "Immortalis-G715 MC11", hasMaliDeviceNode = true)
+        val g720 = parseGpuInfo("ARM", "Immortalis-G720 MC12", hasMaliDeviceNode = true)
+
+        assertTrue(g610.isPanvkUntestedModel)
+        assertTrue(g715.isPanvkUntestedModel)
+        assertFalse(g720.isPanvkUntestedModel)
+        assertTrue(MaliAdvisoryKey.PANVK_UNTESTED_MODEL in MaliRendererAdvisor.buildPreset(g610).advisoryKeys)
+        assertFalse(MaliAdvisoryKey.PANVK_UNTESTED_MODEL in MaliRendererAdvisor.buildPreset(g720).advisoryKeys)
+    }
+
     private class InMemoryConfigStore : RendererConfigStore {
         private val map = mutableMapOf<Pair<String, String>, ConfigScalar>()
         private val enabled = mutableMapOf<Pair<String, String>, Boolean>()

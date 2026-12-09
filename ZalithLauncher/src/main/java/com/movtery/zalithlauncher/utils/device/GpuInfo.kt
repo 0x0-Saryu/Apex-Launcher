@@ -111,8 +111,11 @@ data class GpuInfo(
     val isMali: Boolean get() = vendor == GpuVendor.MALI
     val isAdreno: Boolean get() = vendor == GpuVendor.ADRENO
     val supportsPanvk: Boolean get() = isMali && maliGeneration.supportsPanvk
+    /** Models explicitly marked untested in `JimVulkan/mali-panvk` README (`G610`, `G710`, `G715`). */
+    val isPanvkUntestedModel: Boolean get() = isMali && maliModelNumber in PANVK_UNTESTED_MODELS
 }
 
+private val PANVK_UNTESTED_MODELS = setOf(610, 710, 715)
 private val MALI_MODEL_REGEX = Regex("""(?i)\b(?:Immortalis|Mali|PanVK)-([GT])(\d{1,3})\b|\b(G\d{1,3})-(?:Immortalis)\b""")
 private val MIDGARD_V4_MODELS = setOf(600, 620, 720)
 private val BIFROST_MODELS = setOf(31, 51, 52, 71, 72, 76)

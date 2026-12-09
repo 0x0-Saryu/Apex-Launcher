@@ -20,9 +20,20 @@ class MaliLaunchEnvTest {
         )
 
         assertEquals("1", env["POJAV_ZINK_PREFER_SYSTEM_DRIVER"])
-        assertEquals("lazy", env["ZINK_DESCRIPTORS"])
+        assertFalse(env.containsKey("ZINK_DESCRIPTORS"))
         assertEquals("1", env["MESA_DISK_CACHE_DATABASE"])
         assertEquals("/tmp/cache", env["MESA_SHADER_CACHE_DIR"])
+
+        val lazyEnv = mutableMapOf<String, String>()
+        applyMaliLaunchEnv(
+            envMap = lazyEnv,
+            needsZinkOverride = true,
+            gpuInfo = mali,
+            cacheDirPath = "/tmp/cache",
+            autoOptimize = true,
+            zinkLazyDescriptors = true,
+        )
+        assertEquals("lazy", lazyEnv["ZINK_DESCRIPTORS"])
     }
 
     @Test
@@ -87,5 +98,32 @@ class MaliLaunchEnvTest {
         assertEquals("1", env["PAN_I_WANT_A_BROKEN_VULKAN_DRIVER"])
         assertEquals("/tmp/panvk_cache", env["MESA_SHADER_CACHE_DIR"])
         assertEquals("wsi_no_afbc", env["PANVK_DEBUG"])
+    }
+
+    @Test
+    fun panvkBrokenDriverFlagEmittedUniformlyForV11AndV14() {
+        val g615Env = mutableMapOf<String, String>()
+        applyMaliLaunchEnv(
+            envMap = g615Env,
+            needsZinkOverride = true,
+            gpuInfo = parseGpuInfo("ARM", "Mali-G615 MC6", hasMaliDeviceNode = true),
+            cacheDirPath = "/tmp/cache",
+            autoOptimize = true,
+            preferSystemDriver = false,
+            hasCustomPanvkDriver = true,
+        )
+        assertEquals("1", g615Env["PAN_I_WANT_A_BROKEN_VULKAN_DRIVER"])
+
+        val g1Env = mutableMapOf<String, String>()
+        applyMaliLaunchEnv(
+            envMap = g1Env,
+            needsZinkOverride = true,
+            gpuInfo = parseGpuInfo("ARM", "Mali-G1-Ultra", hasMaliDeviceNode = true),
+            cacheDirPath = "/tmp/cache",
+            autoOptimize = true,
+            preferSystemDriver = false,
+            hasCustomPanvkDriver = true,
+        )
+        assertEquals("1", g1Env["PAN_I_WANT_A_BROKEN_VULKAN_DRIVER"])
     }
 }

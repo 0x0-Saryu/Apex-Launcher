@@ -1720,6 +1720,9 @@
     <string name="apex_gpu_note_panvk_supported">PanVK (Mesa Vulkan lewat /dev/mali0 kbase) didukung di Android 12+. Impor ZIP driver JimVulkan/mali-panvk dan matikan override driver sistem untuk memakai Zink/Vulkan penuh.</string>
     <string name="apex_gpu_note_panvk_active">PanVK (Mesa Vulkan lewat /dev/mali0) aktif dengan cache shader disk.</string>
     <string name="apex_gpu_note_panvk_unsupported_midgard">PanVK tidak didukung di %1$s; gunakan MobileGlues atau Panfrost DRM.</string>
+    <string name="apex_gpu_note_panvk_untested_model">PanVK pada %1$s (G610/G710/G715) berstatus belum diuji di JimVulkan/mali-panvk; potensi tidak stabil dapat terjadi.</string>
+    <string name="apex_gpu_zink_lazy_descriptors_title">Zink: Mode lazy descriptors</string>
+    <string name="apex_gpu_zink_lazy_descriptors_summary">Opsi eksperimental ZINK_DESCRIPTORS=lazy untuk membandingkan performa terhadap mode default "auto" pada Mali.</string>
     <string name="apex_gpu_note_low_ram_heap">Perangkat memiliki RAM terpadu &lt;=4 GB: baseline awal heap Java disarankan %1$d MB agar memori GPU Mali tidak mudah terkena OOM (tetap bisa dinaikkan di pengaturan RAM untuk mod berat).</string>
     <string name="apex_gpu_note_panfrost_midgard_v4">Midgard v4 (Mali-T6xx/T720) mendukung OpenGL 2.1 / GLES 2.0 di Panfrost; matikan gl3 jika muncul error shader.</string>
     <string name="apex_gpu_panvk_no_mediump_title">PanVK: Matikan mediump 16-bit</string>

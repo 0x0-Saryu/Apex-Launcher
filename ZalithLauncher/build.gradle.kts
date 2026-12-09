@@ -239,14 +239,8 @@ android {
 
     signingConfigs {
         create("releaseBuild") {
-            val apexKeystore = file("apex_launcher.jks")
-            if (apexKeystore.isFile) {
-                storeFile = apexKeystore
-                keyAlias = "apex_launcher"
-            } else {
-                storeFile = file("zalith_launcher.jks")
-                keyAlias = "movtery_zalith"
-            }
+            storeFile = file("apex_launcher.jks")
+            keyAlias = "apex_launcher"
             storePassword = getKeyFromLocal("STORE_PASSWORD", ".store_password.txt")
             keyPassword = getKeyFromLocal("KEY_PASSWORD", ".key_password.txt")
         }

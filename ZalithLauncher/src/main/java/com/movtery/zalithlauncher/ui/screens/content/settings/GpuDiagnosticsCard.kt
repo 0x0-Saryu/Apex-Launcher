@@ -127,6 +127,7 @@ fun GpuDiagnosticsCard(
     val panvkNoMediump = RendererSettings.panvkDisableMediump.state
     val panvkForceIdvs = RendererSettings.panvkForceIdvs.state
     val panvkDisableWsiAfbc = RendererSettings.panvkDisableWsiAfbc.state
+    val zinkLazyDescriptors = RendererSettings.zinkLazyDescriptors.state
 
     val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
     val cardContainerColor = influencedByBackgroundColor(
@@ -211,6 +212,7 @@ fun GpuDiagnosticsCard(
                     panvkNoMediump = panvkNoMediump,
                     panvkForceIdvs = panvkForceIdvs,
                     panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+                    zinkLazyDescriptors = zinkLazyDescriptors,
                 )
                 val recommendedName = Renderers.getRenderers()
                     .find { it.getUniqueIdentifier() == preset.recommendedRendererId }
@@ -307,6 +309,14 @@ fun GpuDiagnosticsCard(
             )
 
             val detectedGpu = current?.gpuInfo
+            if (detectedGpu != null && detectedGpu.isMali && autoOptimize) {
+                DiagnosticSwitchRow(
+                    title = stringResource(R.string.apex_gpu_zink_lazy_descriptors_title),
+                    summary = stringResource(R.string.apex_gpu_zink_lazy_descriptors_summary),
+                    unit = RendererSettings.zinkLazyDescriptors,
+                    checked = zinkLazyDescriptors
+                )
+            }
             if (detectedGpu != null && detectedGpu.isMali && detectedGpu.supportsPanvk && autoOptimize) {
                 DiagnosticSwitchRow(
                     title = stringResource(R.string.apex_gpu_panvk_no_mediump_title),
@@ -353,6 +363,10 @@ private fun resolveAdvisoryText(
     MaliAdvisoryKey.PANVK_ACTIVE -> stringResource(R.string.apex_gpu_note_panvk_active)
     MaliAdvisoryKey.PANVK_UNSUPPORTED_MIDGARD ->
         stringResource(R.string.apex_gpu_note_panvk_unsupported_midgard, gpu.maliGeneration.displayName)
+    MaliAdvisoryKey.PANVK_UNTESTED_MODEL -> stringResource(
+        R.string.apex_gpu_note_panvk_untested_model,
+        gpu.rendererRaw.ifBlank { "Mali-G${gpu.maliModelNumber}" }
+    )
     MaliAdvisoryKey.LOW_RAM_MALI_HEAP_CAP ->
         stringResource(R.string.apex_gpu_note_low_ram_heap, heapCapMb ?: DEFAULT_LOW_RAM_HINT_MB)
     MaliAdvisoryKey.PANFROST_MIDGARD_V4_GLES2 -> stringResource(R.string.apex_gpu_note_panfrost_midgard_v4)

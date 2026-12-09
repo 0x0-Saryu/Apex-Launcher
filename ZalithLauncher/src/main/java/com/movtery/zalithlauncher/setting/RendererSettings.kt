@@ -116,4 +116,9 @@ object RendererSettings : SettingsRegistry() {
      * PanVK: disable AFBC on presentation swapchain images (fixes display corruption on some MediaTek/Exynos devices)
      */
     val panvkDisableWsiAfbc = boolSetting("panvkDisableWsiAfbc", false)
+
+    /**
+     * Zink: optional ZINK_DESCRIPTORS=lazy override for Mali CPU/descriptor benchmarking vs Mesa default "auto"
+     */
+    val zinkLazyDescriptors = boolSetting("zinkLazyDescriptors", false)
 }

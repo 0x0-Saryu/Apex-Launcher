@@ -574,6 +574,7 @@ private fun setRendererEnv(
             panvkNoMediump = RendererSettings.panvkDisableMediump.getValue(),
             panvkForceIdvs = RendererSettings.panvkForceIdvs.getValue(),
             panvkDisableWsiAfbc = RendererSettings.panvkDisableWsiAfbc.getValue(),
+            zinkLazyDescriptors = RendererSettings.zinkLazyDescriptors.getValue(),
         )
     }
 
@@ -605,6 +606,7 @@ internal fun applyMaliLaunchEnv(
     panvkNoMediump: Boolean = false,
     panvkForceIdvs: Boolean = false,
     panvkDisableWsiAfbc: Boolean = false,
+    zinkLazyDescriptors: Boolean = false,
 ) {
     if (!gpuInfo.isMali || !autoOptimize) return
     val useCustomPanvk = hasCustomPanvkDriver && !preferSystemDriver
@@ -617,6 +619,7 @@ internal fun applyMaliLaunchEnv(
                 panvkNoMediump = panvkNoMediump,
                 panvkForceIdvs = panvkForceIdvs,
                 panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+                zinkLazyDescriptors = zinkLazyDescriptors,
             )
         )
     } else if (useCustomPanvk) {

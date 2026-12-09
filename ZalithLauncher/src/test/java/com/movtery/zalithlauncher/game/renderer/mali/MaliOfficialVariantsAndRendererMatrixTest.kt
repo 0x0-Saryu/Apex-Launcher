@@ -149,9 +149,9 @@ class MaliOfficialVariantsAndRendererMatrixTest {
                 fullPreset.mobileGluesOverrides["maxGlslCacheSize"]
             )
 
-            // 4) Zink env vars are populated for Mesa/Zink shader cache
+            // 4) Zink env vars are populated for Mesa/Zink shader cache (lazy descriptors opt-in)
             assertEquals("1", fullPreset.zinkEnv["POJAV_ZINK_PREFER_SYSTEM_DRIVER"])
-            assertEquals("lazy", fullPreset.zinkEnv["ZINK_DESCRIPTORS"])
+            assertFalse(fullPreset.zinkEnv.containsKey("ZINK_DESCRIPTORS"))
             assertEquals("1", fullPreset.zinkEnv["MESA_DISK_CACHE_DATABASE"])
             assertEquals("/tmp/mali_cache", fullPreset.zinkEnv["MESA_SHADER_CACHE_DIR"])
 
@@ -162,6 +162,7 @@ class MaliOfficialVariantsAndRendererMatrixTest {
                 gpuInfo = gpu,
                 cacheDirPath = "/tmp/mali_cache",
                 autoOptimize = true,
+                zinkLazyDescriptors = true,
             )
             assertEquals("lazy", launchEnv["ZINK_DESCRIPTORS"])
         }

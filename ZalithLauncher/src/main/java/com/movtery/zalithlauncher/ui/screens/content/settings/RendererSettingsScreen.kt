@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -36,9 +39,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +65,9 @@ import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
 import com.movtery.zalithlauncher.path.URL_CLOUD_DRIVE_DRIVER_PLUGINS
 import com.movtery.zalithlauncher.path.URL_CLOUD_RENDERER_PLUGINS
 import com.movtery.zalithlauncher.path.URL_GITHUB_DRIVER_PLUGINS
+import com.movtery.zalithlauncher.path.URL_GITHUB_PANVK_DRIVERS
 import com.movtery.zalithlauncher.path.URL_GITHUB_RENDERER_PLUGINS
+import kotlinx.coroutines.launch
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.setting.enums.ResolutionRule
 import com.movtery.zalithlauncher.setting.unit.floatRange
@@ -274,11 +281,52 @@ fun RendererSettingsScreen(
                         }
                     }
 
+                    val driverContext = LocalContext.current
+                    val driverScope = rememberCoroutineScope()
+                    var driverRevision by remember { mutableIntStateOf(0) }
+                    val driverList = remember(driverRevision) { DriverPluginManager.getDriverList() }
+                    val selectedDriverId = RendererSettings.vulkanDriver.state
+                    val selectedDriver = remember(driverList, selectedDriverId) {
+                        driverList.find { it.id == selectedDriverId }
+                    }
+                    val importDriverLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.OpenDocument()
+                    ) { uri ->
+                        if (uri != null) {
+                            driverScope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    runCatching { DriverPluginManager.importDriverZip(driverContext, uri) }
+                                }
+                                result.onSuccess { imported ->
+                                    RendererSettings.vulkanDriver.save(imported.id)
+                                    if (GpuDetector.detectGpu().isMali && imported.isPanvk) {
+                                        RendererSettings.zinkPreferSystemDriver.save(false)
+                                    }
+                                    driverRevision++
+                                    Toast.makeText(
+                                        driverContext,
+                                        driverContext.getString(R.string.apex_driver_import_success, imported.name),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }.onFailure { err ->
+                                    Toast.makeText(
+                                        driverContext,
+                                        driverContext.getString(
+                                            R.string.apex_driver_import_failed,
+                                            err.message ?: err.javaClass.simpleName
+                                        ),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }
+                        }
+                    }
+
                     ListSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
                         unit = RendererSettings.vulkanDriver,
-                        items = DriverPluginManager.getDriverList(),
+                        items = driverList,
                         title = stringResource(R.string.settings_renderer_global_vulkan_driver_title),
                         getItemText = { it.name },
                         getItemId = { it.id },
@@ -286,23 +334,53 @@ fun RendererSettingsScreen(
                             DriverSummaryLayout(it)
                         },
                         trailingIcon = {
-                            IconButton(
-                                onClick = {
-                                    eventViewModel.sendDLPlugin(
-                                        githubLink = URL_GITHUB_DRIVER_PLUGINS,
-                                        cloudDrives = listOf(
-                                            EventViewModel.Event.DownloadPlugins.CloudDrive(
-                                                language = "zh",
-                                                link = URL_CLOUD_DRIVE_DRIVER_PLUGINS
-                                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (selectedDriver?.isImportedZip == true) {
+                                    IconButton(
+                                        onClick = {
+                                            DriverPluginManager.deleteImportedDriver(driverContext, selectedDriver.id)
+                                            RendererSettings.vulkanDriver.save(RendererSettings.vulkanDriver.defaultValue)
+                                            driverRevision++
+                                        }
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_delete_outlined),
+                                            contentDescription = stringResource(R.string.apex_driver_delete_imported)
                                         )
+                                    }
+                                }
+                                IconButton(
+                                    onClick = {
+                                        importDriverLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                                    }
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_folder_zip_outlined),
+                                        contentDescription = stringResource(R.string.apex_driver_import_zip)
                                     )
                                 }
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_download_2_filled),
-                                    contentDescription = stringResource(R.string.generic_download)
-                                )
+                                IconButton(
+                                    onClick = {
+                                        if (GpuDetector.detectGpu().isMali) {
+                                            eventViewModel.sendEvent(EventViewModel.Event.OpenLink(URL_GITHUB_PANVK_DRIVERS))
+                                        } else {
+                                            eventViewModel.sendDLPlugin(
+                                                githubLink = URL_GITHUB_DRIVER_PLUGINS,
+                                                cloudDrives = listOf(
+                                                    EventViewModel.Event.DownloadPlugins.CloudDrive(
+                                                        language = "zh",
+                                                        link = URL_CLOUD_DRIVE_DRIVER_PLUGINS
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_download_2_filled),
+                                        contentDescription = stringResource(R.string.generic_download)
+                                    )
+                                }
                             }
                         },
                         enabled = !hasVulkanSupport || !RendererSettings.zinkPreferSystemDriver.state

@@ -40,8 +40,61 @@ enum class MaliArchitecture(val displayName: String) {
     MIDGARD("Midgard (Mali-T6xx/T7xx/T8xx)"),
     BIFROST("Bifrost (Mali-G31/G51/G52/G71/G72/G76)"),
     VALHALL("Valhall (Mali-G57/G68/G77/G78/G310/G510/G610/G710/G615/G715)"),
-    FIFTH_GEN("5th Gen (Immortalis-G715/G720/G925, Mali-G720/G725/G925)"),
+    FIFTH_GEN("5th Gen (Immortalis-G715/G720/G925, Mali-G620/G720/G625/G725/G1)"),
     UNKNOWN("Mali (Unknown Generation)")
+}
+
+/**
+ * Hardware sub-architecture aligned with Mesa Panfrost & PanVK hardware tables.
+ */
+enum class MaliGeneration(
+    val displayName: String,
+    val supportsPanvk: Boolean,
+    val requiresExperimentalPanvkFlag: Boolean,
+    val supportsPanfrostGl3: Boolean,
+) {
+    MIDGARD_V4(
+        displayName = "Midgard v4 (GLES 2.0 / GL 2.1)",
+        supportsPanvk = false,
+        requiresExperimentalPanvkFlag = false,
+        supportsPanfrostGl3 = false
+    ),
+    MIDGARD_V5(
+        displayName = "Midgard v5 (GLES 3.1 / GL 3.1)",
+        supportsPanvk = false,
+        requiresExperimentalPanvkFlag = false,
+        supportsPanfrostGl3 = true
+    ),
+    BIFROST(
+        displayName = "Bifrost JM (v6/v7, PanVK 1.3-1.4)",
+        supportsPanvk = true,
+        requiresExperimentalPanvkFlag = true,
+        supportsPanfrostGl3 = true
+    ),
+    VALHALL_JM(
+        displayName = "Valhall JM (v9, PanVK 1.4)",
+        supportsPanvk = true,
+        requiresExperimentalPanvkFlag = true,
+        supportsPanfrostGl3 = true
+    ),
+    VALHALL_CSF(
+        displayName = "Valhall CSF (v10/v11, PanVK 1.4)",
+        supportsPanvk = true,
+        requiresExperimentalPanvkFlag = false,
+        supportsPanfrostGl3 = true
+    ),
+    FIFTH_GEN(
+        displayName = "5th Gen CSF (v12-v14, PanVK 1.4)",
+        supportsPanvk = true,
+        requiresExperimentalPanvkFlag = false,
+        supportsPanfrostGl3 = true
+    ),
+    UNKNOWN(
+        displayName = "Mali (Unknown Generation)",
+        supportsPanvk = false,
+        requiresExperimentalPanvkFlag = false,
+        supportsPanfrostGl3 = true
+    )
 }
 
 data class GpuInfo(
@@ -52,16 +105,25 @@ data class GpuInfo(
     val maliArchitecture: MaliArchitecture = MaliArchitecture.UNKNOWN,
     val maliModelNumber: Int? = null,
     val hasDriRenderNode: Boolean = false,
-    val hasMaliDeviceNode: Boolean = false
+    val hasMaliDeviceNode: Boolean = false,
+    val maliGeneration: MaliGeneration = MaliGeneration.UNKNOWN,
 ) {
     val isMali: Boolean get() = vendor == GpuVendor.MALI
     val isAdreno: Boolean get() = vendor == GpuVendor.ADRENO
+    val supportsPanvk: Boolean get() = isMali && maliGeneration.supportsPanvk
 }
 
-private val MALI_MODEL_REGEX = Regex("""(?i)\b(?:Immortalis|Mali)-([GT])(\d{2,3})\b""")
+private val MALI_MODEL_REGEX = Regex("""(?i)\b(?:Immortalis|Mali|PanVK)-([GT])(\d{1,3})\b|\b(G\d{1,3})-(?:Immortalis)\b""")
+private val MIDGARD_V4_MODELS = setOf(600, 620, 720)
 private val BIFROST_MODELS = setOf(31, 51, 52, 71, 72, 76)
-private val VALHALL_MODELS = setOf(57, 68, 77, 78, 310, 510, 610, 615, 710, 715)
-private val FIFTH_GEN_MALI_MODELS = setOf(720, 725, 925)
+private val VALHALL_JM_MODELS = setOf(57, 68, 77, 78)
+private val VALHALL_CSF_MODELS = setOf(310, 510, 610, 615, 710, 715)
+private val VALHALL_MODELS = VALHALL_JM_MODELS + VALHALL_CSF_MODELS
+private val FIFTH_GEN_MALI_MODELS = setOf(1, 620, 625, 720, 725, 925)
+private const val VALHALL_MODEL_RANGE_START = 300
+private const val VALHALL_MODEL_RANGE_END = 719
+private const val FIFTH_GEN_MODEL_THRESHOLD = 720
+private const val ALT_MODEL_GROUP_INDEX = 3
 
 /**
  * Pure parser for EGL/GLES GPU identification strings.
@@ -82,7 +144,8 @@ fun parseGpuInfo(
             GpuVendor.ADRENO
         v.contains("ARM", ignoreCase = true) ||
             r.contains("Mali", ignoreCase = true) ||
-            r.contains("Immortalis", ignoreCase = true) ->
+            r.contains("Immortalis", ignoreCase = true) ||
+            r.contains("PanVK", ignoreCase = true) ->
             GpuVendor.MALI
         r.contains("Xclipse", ignoreCase = true) ->
             GpuVendor.XCLIPSE
@@ -100,13 +163,23 @@ fun parseGpuInfo(
             maliArchitecture = MaliArchitecture.UNKNOWN,
             maliModelNumber = null,
             hasDriRenderNode = hasDriRenderNode,
-            hasMaliDeviceNode = hasMaliDeviceNode
+            hasMaliDeviceNode = hasMaliDeviceNode,
+            maliGeneration = MaliGeneration.UNKNOWN,
         )
     }
 
     val match = MALI_MODEL_REGEX.find(r)
-    val prefix = match?.groupValues?.get(1)?.uppercase()
-    val modelNum = match?.groupValues?.get(2)?.toIntOrNull()
+    val altModel = match?.groupValues?.getOrNull(ALT_MODEL_GROUP_INDEX).orEmpty()
+    val prefix = if (altModel.isNotEmpty()) {
+        altModel.first().uppercase()
+    } else {
+        match?.groupValues?.getOrNull(1)?.uppercase()
+    }
+    val modelNum = if (altModel.isNotEmpty()) {
+        altModel.drop(1).toIntOrNull()
+    } else {
+        match?.groupValues?.getOrNull(2)?.toIntOrNull()
+    }
     val isImmortalis = r.contains("Immortalis", ignoreCase = true)
 
     val arch = when {
@@ -116,9 +189,22 @@ fun parseGpuInfo(
         modelNum in FIFTH_GEN_MALI_MODELS -> MaliArchitecture.FIFTH_GEN
         modelNum in VALHALL_MODELS -> MaliArchitecture.VALHALL
         modelNum in BIFROST_MODELS -> MaliArchitecture.BIFROST
-        modelNum >= 720 -> MaliArchitecture.FIFTH_GEN
-        modelNum in 300..719 -> MaliArchitecture.VALHALL
+        modelNum >= FIFTH_GEN_MODEL_THRESHOLD -> MaliArchitecture.FIFTH_GEN
+        modelNum in VALHALL_MODEL_RANGE_START..VALHALL_MODEL_RANGE_END -> MaliArchitecture.VALHALL
         else -> MaliArchitecture.UNKNOWN
+    }
+
+    val generation = when {
+        prefix == "T" && modelNum in MIDGARD_V4_MODELS -> MaliGeneration.MIDGARD_V4
+        prefix == "T" -> MaliGeneration.MIDGARD_V5
+        modelNum in FIFTH_GEN_MALI_MODELS -> MaliGeneration.FIFTH_GEN
+        modelNum in VALHALL_CSF_MODELS -> MaliGeneration.VALHALL_CSF
+        modelNum in VALHALL_JM_MODELS -> MaliGeneration.VALHALL_JM
+        modelNum in BIFROST_MODELS -> MaliGeneration.BIFROST
+        isImmortalis -> MaliGeneration.FIFTH_GEN
+        modelNum != null && modelNum >= FIFTH_GEN_MODEL_THRESHOLD -> MaliGeneration.FIFTH_GEN
+        modelNum != null && modelNum in VALHALL_MODEL_RANGE_START..VALHALL_MODEL_RANGE_END -> MaliGeneration.VALHALL_CSF
+        else -> MaliGeneration.UNKNOWN
     }
 
     return GpuInfo(
@@ -129,7 +215,8 @@ fun parseGpuInfo(
         maliArchitecture = arch,
         maliModelNumber = modelNum,
         hasDriRenderNode = hasDriRenderNode,
-        hasMaliDeviceNode = hasMaliDeviceNode
+        hasMaliDeviceNode = hasMaliDeviceNode,
+        maliGeneration = generation,
     )
 }
 

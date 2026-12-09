@@ -45,8 +45,9 @@ fun loadAllSettings(context: Context, reloadAll: Boolean = false) {
         return
     }
 
+    val gpuInfo = runCatching { GpuDetector.detectGpu() }.getOrNull()
     if (GameSettings.ramAllocation.getValue() == null) {
-        val ram = findBestRAMAllocation(context)
+        val ram = findBestRAMAllocation(context, gpuInfo)
         GameSettings.ramAllocation.save(ram)
     }
     val jvmArgs = GameSettings.jvmArgs.getValue()
@@ -54,7 +55,6 @@ fun loadAllSettings(context: Context, reloadAll: Boolean = false) {
         GameSettings.jvmArgs.save(jvmArgs.replace(arg, ""))
     }
 
-    val gpuInfo = runCatching { GpuDetector.detectGpu() }.getOrNull()
     if (RendererSettings.renderer.getValue().isEmpty() && gpuInfo != null && gpuInfo.isMali) {
         runCatching {
             RendererSettings.renderer.save(MobileGluesRenderer.getUniqueIdentifier())
@@ -78,11 +78,11 @@ fun loadAllSettings(context: Context, reloadAll: Boolean = false) {
  * @param context Context needed to get the total memory of the device.
  * @return The best default value found.
  */
-fun findBestRAMAllocation(context: Context): Int {
+fun findBestRAMAllocation(context: Context, gpuInfo: com.movtery.zalithlauncher.utils.device.GpuInfo? = null): Int {
     if (Architecture.is32BitsDevice) return 696
 
-    val deviceRam = getTotalMemory(context).bytesToMB()
-    return when {
+    val deviceRam = getTotalMemory(context).bytesToMB().toInt()
+    val defaultRam = when {
         deviceRam < 1024 -> 296
         deviceRam < 1536 -> 448
         deviceRam < 2048 -> 656
@@ -91,4 +91,8 @@ fun findBestRAMAllocation(context: Context): Int {
         deviceRam < 6144 -> 1536
         else -> 2048 //Default RAM allocation for 64 bits
     }
+    val maliCap = gpuInfo?.let {
+        MaliRendererAdvisor.recommendedHeapCapMb(it, deviceRam)
+    }
+    return if (maliCap != null) minOf(defaultRam, maliCap) else defaultRam
 }

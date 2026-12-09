@@ -66,7 +66,7 @@ Java_com_movtery_zalithlauncher_utils_device_VulkanChecker_nativeSetLogCallback(
 
 #define LOAD_VK_FUNC(name) PFN_##name p##name = (PFN_##name)dlsym(vulkan_handle, #name)
 
-void *loadTurnipVulkan(const char *driver_path, const char *native_dir, const char *cache_dir);
+void *loadCustomVulkanDriver(const char *driver_path, const char *native_dir, const char *cache_dir);
 
 JNIEXPORT jobject JNICALL
 Java_com_movtery_zalithlauncher_utils_device_VulkanChecker_nativeCheckVulkan(
@@ -86,7 +86,7 @@ Java_com_movtery_zalithlauncher_utils_device_VulkanChecker_nativeCheckVulkan(
     int customDriver = 0;
     if (nativeDir && cacheDir) {
 #ifdef ADRENO_POSSIBLE
-        vulkan_handle = loadTurnipVulkan(driverPath, nativeDir, cacheDir);
+        vulkan_handle = loadCustomVulkanDriver(driverPath, nativeDir, cacheDir);
         customDriver = vulkan_handle != NULL;
 #endif
     }
@@ -103,7 +103,7 @@ Java_com_movtery_zalithlauncher_utils_device_VulkanChecker_nativeCheckVulkan(
         return NULL;
     }
 
-    LOG_I("Vulkan library loaded: %s", customDriver ? "custom driver (Turnip)" : "system loader");
+    LOG_I("Vulkan library loaded: %s", customDriver ? "custom driver" : "system loader");
     if (nativeDir && cacheDir && !customDriver) {
         LOG_W("Custom driver was requested but failed to load; using the system loader instead.");
     }

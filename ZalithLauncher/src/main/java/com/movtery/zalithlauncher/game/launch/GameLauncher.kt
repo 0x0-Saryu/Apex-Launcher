@@ -208,7 +208,11 @@ class GameLauncher(
     override fun initEnv(screenSize: IntSize): MutableMap<String, String> {
         val envMap = super.initEnv(screenSize)
 
-        envMap["DRIVER_PATH"] = DriverPluginManager.getDriver(version.getDriver()).path
+        val selectedDriver = DriverPluginManager.getDriver(version.getDriver())
+        envMap["DRIVER_PATH"] = selectedDriver.effectiveSearchPath(PathManager.DIR_NATIVE_LIB)
+        if (!selectedDriver.isLauncher && selectedDriver.libraryName.isNotBlank()) {
+            envMap["CUSTOM_VULKAN_DRIVER_LIB"] = selectedDriver.libraryName
+        }
         envMap["POJAV_ZINK_PREFER_SYSTEM_DRIVER"] = if (version.isZinkPreferSystemDriverEnabled()) "1" else "0"
 
         checkAndUsedJSPH(envMap, runtime)
@@ -554,13 +558,22 @@ private fun setRendererEnv(
 
     runCatching {
         val gpuInfo = GpuDetector.detectGpu()
-        Logger.info(TAG, "Launch GPU profile: ${gpuInfo.vendor.displayName} (${gpuInfo.rendererRaw}, Mali=${gpuInfo.maliArchitecture})")
+        val selectedDriver = DriverPluginManager.getDriver(version.getDriver())
+        Logger.info(
+            TAG,
+            "Launch GPU profile: ${gpuInfo.vendor.displayName} (${gpuInfo.rendererRaw}, Mali=${gpuInfo.maliGeneration}, PanVK=${selectedDriver.isPanvk})"
+        )
         applyMaliLaunchEnv(
             envMap = envMap,
             needsZinkOverride = renderer.needsZinkDriverOverride,
             gpuInfo = gpuInfo,
             cacheDirPath = PathManager.DIR_CACHE.absolutePath,
             autoOptimize = RendererSettings.maliAutoOptimize.getValue(),
+            preferSystemDriver = version.isZinkPreferSystemDriverEnabled(),
+            hasCustomPanvkDriver = selectedDriver.isPanvk,
+            panvkNoMediump = RendererSettings.panvkDisableMediump.getValue(),
+            panvkForceIdvs = RendererSettings.panvkForceIdvs.getValue(),
+            panvkDisableWsiAfbc = RendererSettings.panvkDisableWsiAfbc.getValue(),
         )
     }
 
@@ -587,10 +600,35 @@ internal fun applyMaliLaunchEnv(
     gpuInfo: GpuInfo,
     cacheDirPath: String,
     autoOptimize: Boolean,
+    preferSystemDriver: Boolean = true,
+    hasCustomPanvkDriver: Boolean = false,
+    panvkNoMediump: Boolean = false,
+    panvkForceIdvs: Boolean = false,
+    panvkDisableWsiAfbc: Boolean = false,
 ) {
     if (!gpuInfo.isMali || !autoOptimize) return
+    val useCustomPanvk = hasCustomPanvkDriver && !preferSystemDriver
     if (needsZinkOverride) {
-        envMap.putAll(MaliRendererAdvisor.zinkEnvForMali(gpuInfo, cacheDirPath))
+        envMap.putAll(
+            MaliRendererAdvisor.zinkEnvForMali(
+                gpuInfo = gpuInfo,
+                cacheDirPath = cacheDirPath,
+                useCustomPanvkDriver = useCustomPanvk,
+                panvkNoMediump = panvkNoMediump,
+                panvkForceIdvs = panvkForceIdvs,
+                panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+            )
+        )
+    } else if (useCustomPanvk) {
+        envMap.putAll(
+            MaliRendererAdvisor.panvkEnvForMali(
+                gpuInfo = gpuInfo,
+                cacheDirPath = cacheDirPath,
+                panvkNoMediump = panvkNoMediump,
+                panvkForceIdvs = panvkForceIdvs,
+                panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+            )
+        )
     }
 }
 

@@ -76,6 +76,50 @@ class MaliGpuTuningTest {
         assertFalse((store.getValue(mgId, "enableExtComputeShader") as ConfigScalar.BooleanValue).value)
     }
 
+    @Test
+    fun lowRamUnifiedMaliCapsHeapAndFlagsPanvkSupport() {
+        val gpu = parseGpuInfo("ARM", "Mali-G57 MC2", hasMaliDeviceNode = true)
+        val preset = MaliRendererAdvisor.buildPreset(
+            gpuInfo = gpu,
+            totalMemoryMb = 3850,
+            androidApiLevel = 34,
+            panvkActive = false,
+        )
+
+        assertEquals(640, preset.recommendedMaxHeapMb)
+        assertTrue(MaliAdvisoryKey.LOW_RAM_MALI_HEAP_CAP in preset.advisoryKeys)
+        assertTrue(MaliAdvisoryKey.PANVK_SUPPORTED in preset.advisoryKeys)
+        assertEquals(560, MaliRendererAdvisor.recommendedHeapCapMb(gpu, 2900))
+        assertEquals(null, MaliRendererAdvisor.recommendedHeapCapMb(gpu, 8192))
+    }
+
+    @Test
+    fun activePanvkWithFullVulkanRecommendsKopperZinkEvenOnBifrost() {
+        val gpu = parseGpuInfo("ARM", "Mali-G76 MC4", hasMaliDeviceNode = true)
+        val caps = VulkanCapabilities(
+            apiVersionMajor = 1,
+            apiVersionMinor = 4,
+            apiVersionPatch = 300,
+            extensions = emptyList(),
+            features = mapOf(
+                "multiDrawIndirect" to true,
+                "fillModeNonSolid" to true,
+            ),
+            deviceName = "PanVK-G76 MC4",
+            vendorId = 0x13B5,
+        )
+        val preset = MaliRendererAdvisor.buildPreset(
+            gpuInfo = gpu,
+            vulkanCaps = caps,
+            panvkActive = true,
+        )
+
+        assertEquals(KopperZinkRenderer.getUniqueIdentifier(), preset.recommendedRendererId)
+        assertEquals("0", preset.zinkEnv["POJAV_ZINK_PREFER_SYSTEM_DRIVER"])
+        assertEquals("1", preset.panvkEnv["PAN_I_WANT_A_BROKEN_VULKAN_DRIVER"])
+        assertTrue(MaliAdvisoryKey.PANVK_ACTIVE in preset.advisoryKeys)
+    }
+
     private class InMemoryConfigStore : RendererConfigStore {
         private val map = mutableMapOf<Pair<String, String>, ConfigScalar>()
         private val enabled = mutableMapOf<Pair<String, String>, Boolean>()

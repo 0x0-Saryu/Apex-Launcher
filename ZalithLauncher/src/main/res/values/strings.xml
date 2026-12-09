@@ -3327,6 +3327,25 @@
     <string name="apex_gpu_note_zink_limited">System Vulkan lacks full Zink extensions; MobileGlues is recommended.</string>
     <string name="apex_gpu_note_dri_available">Kernel /dev/dri render node detected; Panfrost is available.</string>
     <string name="apex_gpu_note_dri_missing">Kernel /dev/dri render node unavailable; Panfrost requires custom kernel or root.</string>
+    <string name="apex_gpu_note_panvk_supported">PanVK (Mesa Vulkan over /dev/mali0 kbase) supported on Android 12+. Import JimVulkan/mali-panvk driver ZIP and disable system driver override to enable.</string>
+    <string name="apex_gpu_note_panvk_active">PanVK (Mesa Vulkan over /dev/mali0) is active with disk shader cache enabled.</string>
+    <string name="apex_gpu_note_low_ram_heap">Device has &lt;=4 GB unified RAM: keep Minecraft Java heap near %1$d MB so Mali GPU memory allocations are not killed during world loading.</string>
+    <string name="apex_gpu_note_panfrost_midgard_v4">Midgard v4 (Mali-T6xx/T720) supports OpenGL 2.1 / GLES 2.0 in Panfrost; disable gl3 if shader errors occur.</string>
+    <string name="apex_gpu_panvk_no_mediump_title">PanVK: Disable 16-bit mediump</string>
+    <string name="apex_gpu_panvk_no_mediump_summary">Compile shader mediump math at 32-bit precision (PANVK_NO_MEDIUMP=1) if lighting or water artifacts appear.</string>
+    <string name="apex_gpu_panvk_force_idvs_title">PanVK: Force IDVS on Bifrost</string>
+    <string name="apex_gpu_panvk_force_idvs_summary">Enable index-driven vertex shading (PANVK_FORCE_IDVS=1) on Bifrost GPUs (experimental).</string>
+    <string name="apex_gpu_panvk_no_wsi_afbc_title">PanVK: Disable WSI AFBC</string>
+    <string name="apex_gpu_panvk_no_wsi_afbc_summary">Disable AFBC compression on swapchain presentation images (PANVK_DEBUG=wsi_no_afbc) to fix display corruption.</string>
+    <string name="apex_gpu_label_kernel">Kernel node</string>
+    <string name="apex_gpu_kernel_kbase">/dev/mali0 (Arm kbase • rootless PanVK)</string>
+    <string name="apex_gpu_kernel_dri">/dev/dri (Mainline DRM • Panfrost)</string>
+    <string name="apex_gpu_kernel_unknown">Unavailable / sandboxed</string>
+    <string name="apex_driver_import_zip">Import PanVK / Turnip ZIP</string>
+    <string name="apex_driver_import_success">Imported driver: %1$s</string>
+    <string name="apex_driver_import_failed">Failed to import driver ZIP: %1$s</string>
+    <string name="apex_driver_min_api_warning">Requires Android API %1$d+</string>
+    <string name="apex_driver_delete_imported">Delete imported driver</string>
     <string name="apex_guide_step_download_title">Install &amp; launch Minecraft</string>
     <string name="apex_guide_step_download_body">Tap here to download your first Minecraft version or launch the active profile.</string>
     <string name="apex_guide_step_account_title">Accounts &amp; Google Drive</string>

@@ -24,7 +24,19 @@ import com.movtery.zalithlauncher.game.renderer.renderers.KopperZinkRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
 import com.movtery.zalithlauncher.utils.device.GpuInfo
 import com.movtery.zalithlauncher.utils.device.MaliArchitecture
+import com.movtery.zalithlauncher.utils.device.MaliGeneration
 import com.movtery.zalithlauncher.utils.device.VulkanCapabilities
+
+private const val CACHE_SIZE_MIDGARD_MB = 48
+private const val CACHE_SIZE_BIFROST_MB = 64
+private const val CACHE_SIZE_VALHALL_MB = 96
+private const val CACHE_SIZE_FIFTH_GEN_MB = 128
+private const val CACHE_SIZE_DEFAULT_MB = 64
+private const val LOW_RAM_3GB_THRESHOLD_MB = 3200
+private const val LOW_RAM_4GB_THRESHOLD_MB = 4300
+private const val LOW_RAM_3GB_MALI_HEAP_MB = 560
+private const val LOW_RAM_4GB_MALI_HEAP_MB = 640
+private const val MALI_PANVK_MIN_API = 31
 
 enum class MaliAdvisoryKey {
     MIDGARD_PROFILE,
@@ -36,7 +48,11 @@ enum class MaliAdvisoryKey {
     ZINK_CAPABLE,
     ZINK_LIMITED,
     DRI_AVAILABLE,
-    DRI_MISSING
+    DRI_MISSING,
+    PANVK_SUPPORTED,
+    PANVK_ACTIVE,
+    LOW_RAM_MALI_HEAP_CAP,
+    PANFROST_MIDGARD_V4_GLES2
 }
 
 data class MaliTuningPreset(
@@ -46,6 +62,8 @@ data class MaliTuningPreset(
     val zinkEnv: Map<String, String>,
     val notes: List<String>,
     val advisoryKeys: List<MaliAdvisoryKey> = emptyList(),
+    val panvkEnv: Map<String, String> = emptyMap(),
+    val recommendedMaxHeapMb: Int? = null,
 )
 
 object MaliRendererAdvisor {
@@ -53,13 +71,34 @@ object MaliRendererAdvisor {
         gpuInfo: GpuInfo,
         vulkanCaps: VulkanCapabilities? = null,
         cacheDirPath: String = "",
+        totalMemoryMb: Int = 0,
+        androidApiLevel: Int = MALI_PANVK_MIN_API,
+        panvkActive: Boolean = false,
+        panvkNoMediump: Boolean = false,
+        panvkForceIdvs: Boolean = false,
+        panvkDisableWsiAfbc: Boolean = false,
     ): MaliTuningPreset {
         val hasFullZinkVulkan = vulkanCaps != null &&
             vulkanCaps.isVersionSupported &&
             vulkanCaps.features["multiDrawIndirect"] == true &&
             vulkanCaps.features["fillModeNonSolid"] == true
 
-        val zinkEnv = zinkEnvForMali(gpuInfo, cacheDirPath)
+        val zinkEnv = zinkEnvForMali(
+            gpuInfo = gpuInfo,
+            cacheDirPath = cacheDirPath,
+            useCustomPanvkDriver = panvkActive,
+            panvkNoMediump = panvkNoMediump,
+            panvkForceIdvs = panvkForceIdvs,
+            panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+        )
+        val panvkEnv = panvkEnvForMali(
+            gpuInfo = gpuInfo,
+            cacheDirPath = cacheDirPath,
+            panvkNoMediump = panvkNoMediump,
+            panvkForceIdvs = panvkForceIdvs,
+            panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+        )
+        val heapCapMb = recommendedHeapCapMb(gpuInfo, totalMemoryMb)
 
         if (!gpuInfo.isMali) {
             return MaliTuningPreset(
@@ -68,7 +107,9 @@ object MaliRendererAdvisor {
                 mobileGluesOverrides = emptyMap(),
                 zinkEnv = emptyMap(),
                 notes = listOf("Non-Mali GPU detected (${gpuInfo.vendor.displayName}); using default launcher profile."),
-                advisoryKeys = listOf(MaliAdvisoryKey.NON_MALI_PROFILE)
+                advisoryKeys = listOf(MaliAdvisoryKey.NON_MALI_PROFILE),
+                panvkEnv = emptyMap(),
+                recommendedMaxHeapMb = null,
             )
         }
 
@@ -82,19 +123,22 @@ object MaliRendererAdvisor {
                 mgOverrides["angleDepthClearFixMode"] = ConfigScalar.BooleanValue(true)
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(false)
                 mgOverrides["enableExtTimerQuery"] = ConfigScalar.BooleanValue(false)
-                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(48)
+                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(CACHE_SIZE_MIDGARD_MB)
                 mgOverrides["multidrawOrder"] = ConfigScalar.StringValue(
                     "multiarrays,unroll,multiindirect,multibasevertex,indirect,basevertex,native,compute"
                 )
                 notes += "Midgard profile: disabled ANGLE & compute multidraw to prevent legacy Mali-Txxx shader stalls."
                 advisoryKeys += MaliAdvisoryKey.MIDGARD_PROFILE
+                if (gpuInfo.maliGeneration == MaliGeneration.MIDGARD_V4) {
+                    advisoryKeys += MaliAdvisoryKey.PANFROST_MIDGARD_V4_GLES2
+                }
             }
             MaliArchitecture.BIFROST -> {
                 mgOverrides["enableANGLE"] = ConfigScalar.IntValue(1)
                 mgOverrides["angleDepthClearFixMode"] = ConfigScalar.BooleanValue(true)
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(false)
                 mgOverrides["enableExtTimerQuery"] = ConfigScalar.BooleanValue(false)
-                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(64)
+                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(CACHE_SIZE_BIFROST_MB)
                 mgOverrides["multidrawOrder"] = ConfigScalar.StringValue(
                     "multiindirect,multiarrays,unroll,multibasevertex,indirect,basevertex,native,compute"
                 )
@@ -106,7 +150,7 @@ object MaliRendererAdvisor {
                 mgOverrides["angleDepthClearFixMode"] = ConfigScalar.BooleanValue(true)
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(false)
                 mgOverrides["enableExtTimerQuery"] = ConfigScalar.BooleanValue(true)
-                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(96)
+                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(CACHE_SIZE_VALHALL_MB)
                 mgOverrides["multidrawOrder"] = ConfigScalar.StringValue(
                     "multiindirect,multibasevertex,multiarrays,indirect,basevertex,unroll,native,compute"
                 )
@@ -118,7 +162,7 @@ object MaliRendererAdvisor {
                 mgOverrides["angleDepthClearFixMode"] = ConfigScalar.BooleanValue(false)
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(true)
                 mgOverrides["enableExtTimerQuery"] = ConfigScalar.BooleanValue(true)
-                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(128)
+                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(CACHE_SIZE_FIFTH_GEN_MB)
                 mgOverrides["multidrawOrder"] = ConfigScalar.StringValue(
                     "native,multiindirect,multibasevertex,multiarrays,indirect,basevertex,unroll,compute"
                 )
@@ -129,28 +173,43 @@ object MaliRendererAdvisor {
                 mgOverrides["enableANGLE"] = ConfigScalar.IntValue(1)
                 mgOverrides["angleDepthClearFixMode"] = ConfigScalar.BooleanValue(true)
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(false)
-                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(64)
+                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(CACHE_SIZE_DEFAULT_MB)
                 notes += "Safe generic Mali profile applied."
                 advisoryKeys += MaliAdvisoryKey.UNKNOWN_MALI_PROFILE
             }
         }
 
         if (hasFullZinkVulkan) {
-            notes += "System Vulkan supports Zink (Kopper Zink available for shaders/desktop GL)."
+            notes += "Vulkan supports Zink (Kopper Zink available for shaders/desktop GL)."
             advisoryKeys += MaliAdvisoryKey.ZINK_CAPABLE
         } else if (vulkanCaps != null) {
-            notes += "System Vulkan lacks full Zink extensions (e.g. multiDrawIndirect/fillModeNonSolid); MobileGlues is recommended."
+            notes += "Vulkan lacks full Zink extensions (e.g. multiDrawIndirect/fillModeNonSolid); MobileGlues is recommended."
             advisoryKeys += MaliAdvisoryKey.ZINK_LIMITED
         }
-        if (!gpuInfo.hasDriRenderNode) {
-            notes += "Kernel /dev/dri render node unavailable; Panfrost requires custom kernel/root."
+        if (panvkActive) {
+            notes += "PanVK (Mesa Vulkan over /dev/mali0 kbase) active."
+            advisoryKeys += MaliAdvisoryKey.PANVK_ACTIVE
+        } else if (gpuInfo.supportsPanvk && gpuInfo.hasMaliDeviceNode && androidApiLevel >= MALI_PANVK_MIN_API) {
+            notes += "Device supports stock-kernel PanVK (/dev/mali0 kbase, Android 12+)."
+            advisoryKeys += MaliAdvisoryKey.PANVK_SUPPORTED
+        }
+        if (heapCapMb != null) {
+            notes += "Unified Mali GPU memory on <=4 GB RAM: cap Minecraft heap around ${heapCapMb} MB to avoid OOM kills."
+            advisoryKeys += MaliAdvisoryKey.LOW_RAM_MALI_HEAP_CAP
+        }
+        if (gpuInfo.hasDriRenderNode) {
+            notes += "Kernel /dev/dri render node detected; Panfrost DRM is available."
+            advisoryKeys += MaliAdvisoryKey.DRI_AVAILABLE
+        } else {
+            notes += "Kernel /dev/dri render node unavailable; Panfrost DRM requires custom kernel/root."
             advisoryKeys += MaliAdvisoryKey.DRI_MISSING
         }
 
-        val recommended = if (gpuInfo.maliArchitecture == MaliArchitecture.FIFTH_GEN && hasFullZinkVulkan) {
-            KopperZinkRenderer.getUniqueIdentifier()
-        } else {
-            MobileGluesRenderer.getUniqueIdentifier()
+        val recommended = when {
+            panvkActive && hasFullZinkVulkan -> KopperZinkRenderer.getUniqueIdentifier()
+            gpuInfo.maliArchitecture == MaliArchitecture.FIFTH_GEN && hasFullZinkVulkan ->
+                KopperZinkRenderer.getUniqueIdentifier()
+            else -> MobileGluesRenderer.getUniqueIdentifier()
         }
 
         return MaliTuningPreset(
@@ -160,18 +219,86 @@ object MaliRendererAdvisor {
             zinkEnv = zinkEnv,
             notes = notes,
             advisoryKeys = advisoryKeys,
+            panvkEnv = panvkEnv,
+            recommendedMaxHeapMb = heapCapMb,
         )
     }
 
-    fun zinkEnvForMali(gpuInfo: GpuInfo, cacheDirPath: String): Map<String, String> {
+    /**
+     * Unified memory protection per `JimVulkan/mali-panvk`: on <= 4 GB phones GPU allocations share
+     * system RAM with the JVM heap, so keeping heap around ~560-640 MB prevents world-load LMK kills.
+     */
+    fun recommendedHeapCapMb(gpuInfo: GpuInfo, totalMemoryMb: Int): Int? {
+        if (!gpuInfo.isMali || totalMemoryMb <= 0) return null
+        return when {
+            totalMemoryMb <= LOW_RAM_3GB_THRESHOLD_MB -> LOW_RAM_3GB_MALI_HEAP_MB
+            totalMemoryMb <= LOW_RAM_4GB_THRESHOLD_MB -> LOW_RAM_4GB_MALI_HEAP_MB
+            else -> null
+        }
+    }
+
+    fun panvkEnvForMali(
+        gpuInfo: GpuInfo,
+        cacheDirPath: String,
+        panvkNoMediump: Boolean = false,
+        panvkForceIdvs: Boolean = false,
+        panvkDisableWsiAfbc: Boolean = false,
+    ): Map<String, String> {
         if (!gpuInfo.isMali) return emptyMap()
         return buildMap {
-            put("POJAV_ZINK_PREFER_SYSTEM_DRIVER", "1")
-            put("ZINK_DESCRIPTORS", "lazy")
+            if (gpuInfo.maliGeneration.requiresExperimentalPanvkFlag) {
+                put("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1")
+            }
+            put("MESA_SHADER_CACHE_DISABLE", "false")
             put("MESA_DISK_CACHE_SINGLE_FILE", "1")
+            put("MESA_SHADER_CACHE_MAX_SIZE", "256M")
             if (cacheDirPath.isNotBlank()) {
                 put("MESA_SHADER_CACHE_DIR", cacheDirPath)
                 put("MESA_GLSL_CACHE_DIR", cacheDirPath)
+            }
+            if (panvkNoMediump) {
+                put("PANVK_NO_MEDIUMP", "1")
+            }
+            if (panvkForceIdvs) {
+                put("PANVK_FORCE_IDVS", "1")
+            }
+            if (panvkDisableWsiAfbc) {
+                put("PANVK_DEBUG", "wsi_no_afbc")
+            }
+        }
+    }
+
+    fun zinkEnvForMali(
+        gpuInfo: GpuInfo,
+        cacheDirPath: String,
+        useCustomPanvkDriver: Boolean = false,
+        panvkNoMediump: Boolean = false,
+        panvkForceIdvs: Boolean = false,
+        panvkDisableWsiAfbc: Boolean = false,
+    ): Map<String, String> {
+        if (!gpuInfo.isMali) return emptyMap()
+        return buildMap {
+            put(
+                "POJAV_ZINK_PREFER_SYSTEM_DRIVER",
+                if (useCustomPanvkDriver) "0" else "1"
+            )
+            put("ZINK_DESCRIPTORS", "lazy")
+            put("MESA_DISK_CACHE_SINGLE_FILE", "1")
+            put("MESA_SHADER_CACHE_MAX_SIZE", "256M")
+            if (cacheDirPath.isNotBlank()) {
+                put("MESA_SHADER_CACHE_DIR", cacheDirPath)
+                put("MESA_GLSL_CACHE_DIR", cacheDirPath)
+            }
+            if (useCustomPanvkDriver) {
+                putAll(
+                    panvkEnvForMali(
+                        gpuInfo = gpuInfo,
+                        cacheDirPath = cacheDirPath,
+                        panvkNoMediump = panvkNoMediump,
+                        panvkForceIdvs = panvkForceIdvs,
+                        panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+                    )
+                )
             }
         }
     }

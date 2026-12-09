@@ -49,6 +49,7 @@ struct PotatoBridge potatoBridge;
 static int lastSwapInterval = -1;
 
 void* loadTurnipVulkan(const char* driver_path, const char* native_dir, const char* cache_dir);
+void* loadCustomVulkanDriver(const char* driver_path, const char* native_dir, const char* cache_dir);
 void calculateFPS();
 
 extern void updateMonitorSize(int width, int height);
@@ -118,11 +119,13 @@ void load_vulkan() {
 #ifdef ADRENO_POSSIBLE
         const char* native_dir = getenv("DRIVER_PATH");
         const char* cache_dir = getenv("TMPDIR");
+        const char* custom_lib = getenv("CUSTOM_VULKAN_DRIVER_LIB");
 
-        void* result = loadTurnipVulkan(NULL, native_dir, cache_dir);
+        void* result = loadCustomVulkanDriver(custom_lib, native_dir, cache_dir);
         if (result != NULL)
         {
-            printf("AdrenoSupp: Loaded Turnip, loader address: %p\n", result);
+            printf("VulkanDriver: Loaded custom Vulkan driver (%s), loader address: %p\n",
+                   custom_lib ? custom_lib : "auto", result);
             set_vulkan_ptr(result);
             return;
         }
@@ -177,6 +180,7 @@ int pojavInitOpenGL() {
     {
         pojav_environ->config_renderer = RENDERER_VK_ZINK;
         setenv("GALLIUM_DRIVER", "panfrost", 1);
+        setenv("MESA_ANDROID_NO_KMS_SWRAST", "1", 1);
         setenv("MESA_DISK_CACHE_SINGLE_FILE", "1", 0);
         set_osm_bridge_tbl();
     }

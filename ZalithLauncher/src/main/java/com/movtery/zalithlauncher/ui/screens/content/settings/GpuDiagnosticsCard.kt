@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,18 +43,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.plugin.driver.DriverPluginManager
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.renderer.mali.MaliAdvisoryKey
 import com.movtery.zalithlauncher.game.renderer.mali.MaliRendererAdvisor
+import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
+import com.movtery.zalithlauncher.setting.unit.BooleanSettingUnit
 import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.device.GpuInfo
+import com.movtery.zalithlauncher.utils.device.MaliArchitecture
 import com.movtery.zalithlauncher.utils.device.VulkanCapabilities
 import com.movtery.zalithlauncher.utils.device.VulkanChecker
+import com.movtery.zalithlauncher.utils.platform.bytesToMB
+import com.movtery.zalithlauncher.utils.platform.getTotalMemory
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,33 +68,66 @@ import java.io.File
 
 private data class GpuDiagnosticSnapshot(
     val gpuInfo: GpuInfo,
-    val vulkanCaps: VulkanCapabilities?
+    val vulkanCaps: VulkanCapabilities?,
+    val totalMemoryMb: Int,
+    val panvkActive: Boolean,
 )
 
 /**
- * Displays live GPU vendor, ARM Mali generation, Vulkan capability status, and Mali auto-tuning controls.
+ * Displays live GPU vendor, ARM Mali sub-architecture, Vulkan capabilities, PanVK status, and Mali auto-tuning controls.
  */
 @Composable
 fun GpuDiagnosticsCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val snapshot by produceState<GpuDiagnosticSnapshot?>(initialValue = null, context) {
+    val selectedDriverId = RendererSettings.vulkanDriver.state
+    val preferSystemDriver = RendererSettings.zinkPreferSystemDriver.state
+
+    val snapshot by produceState<GpuDiagnosticSnapshot?>(
+        initialValue = null,
+        context,
+        selectedDriverId,
+        preferSystemDriver
+    ) {
         value = withContext(Dispatchers.IO) {
             val gpu = GpuDetector.detectGpu()
+            val driver = DriverPluginManager.getDriver(selectedDriverId)
+            val useCustomDriver = !driver.isLauncher && !preferSystemDriver
+            val panvkActive = useCustomDriver && driver.isPanvk && gpu.isMali
             val vulkan = runCatching {
                 val probeCacheDir = File(context.cacheDir, "vulkan_probe").apply { mkdirs() }
-                VulkanChecker.checkCapabilities(
-                    driverPath = null,
-                    nativeDir = context.applicationInfo.nativeLibraryDir,
-                    cacheDir = probeCacheDir.absolutePath
-                )
+                if (useCustomDriver) {
+                    val searchPath = driver.effectiveSearchPath(PathManager.DIR_NATIVE_LIB)
+                    val libName = driver.libraryName.takeIf { it.isNotBlank() }
+                    VulkanChecker.checkCapabilities(
+                        driverPath = libName,
+                        nativeDir = searchPath,
+                        cacheDir = probeCacheDir.absolutePath
+                    )
+                } else {
+                    VulkanChecker.checkCapabilities(
+                        driverPath = null,
+                        nativeDir = null,
+                        cacheDir = null
+                    )
+                }
             }.getOrNull()
-            GpuDiagnosticSnapshot(gpuInfo = gpu, vulkanCaps = vulkan)
+            val totalMemMb = runCatching { getTotalMemory(context).bytesToMB().toInt() }.getOrDefault(0)
+            GpuDiagnosticSnapshot(
+                gpuInfo = gpu,
+                vulkanCaps = vulkan,
+                totalMemoryMb = totalMemMb,
+                panvkActive = panvkActive
+            )
         }
     }
 
     val autoOptimize = RendererSettings.maliAutoOptimize.state
+    val panvkNoMediump = RendererSettings.panvkDisableMediump.state
+    val panvkForceIdvs = RendererSettings.panvkForceIdvs.state
+    val panvkDisableWsiAfbc = RendererSettings.panvkDisableWsiAfbc.state
+
     val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
     val cardContainerColor = influencedByBackgroundColor(
         color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -162,7 +202,16 @@ fun GpuDiagnosticsCard(
                 )
             } else {
                 val gpu = current.gpuInfo
-                val preset = MaliRendererAdvisor.buildPreset(gpu, current.vulkanCaps)
+                val preset = MaliRendererAdvisor.buildPreset(
+                    gpuInfo = gpu,
+                    vulkanCaps = current.vulkanCaps,
+                    totalMemoryMb = current.totalMemoryMb,
+                    androidApiLevel = Build.VERSION.SDK_INT,
+                    panvkActive = current.panvkActive,
+                    panvkNoMediump = panvkNoMediump,
+                    panvkForceIdvs = panvkForceIdvs,
+                    panvkDisableWsiAfbc = panvkDisableWsiAfbc,
+                )
                 val recommendedName = Renderers.getRenderers()
                     .find { it.getUniqueIdentifier() == preset.recommendedRendererId }
                     ?.getRendererName()
@@ -175,11 +224,24 @@ fun GpuDiagnosticsCard(
                 DiagnosticRow(
                     label = stringResource(R.string.apex_gpu_label_vendor),
                     value = if (gpu.isMali) {
-                        "${gpu.vendor.displayName} • ${gpu.maliArchitecture.displayName}"
+                        "${gpu.vendor.displayName} • ${gpu.maliGeneration.displayName}"
                     } else {
                         gpu.vendor.displayName
                     }
                 )
+                if (gpu.isMali) {
+                    val kernelText = when {
+                        gpu.hasMaliDeviceNode && gpu.hasDriRenderNode ->
+                            "${stringResource(R.string.apex_gpu_kernel_kbase)} + /dev/dri"
+                        gpu.hasMaliDeviceNode -> stringResource(R.string.apex_gpu_kernel_kbase)
+                        gpu.hasDriRenderNode -> stringResource(R.string.apex_gpu_kernel_dri)
+                        else -> stringResource(R.string.apex_gpu_kernel_unknown)
+                    }
+                    DiagnosticRow(
+                        label = stringResource(R.string.apex_gpu_label_kernel),
+                        value = kernelText
+                    )
+                }
                 DiagnosticRow(
                     label = stringResource(R.string.apex_gpu_label_vulkan),
                     value = current.vulkanCaps?.let { caps ->
@@ -188,7 +250,8 @@ fun GpuDiagnosticsCard(
                         } else {
                             stringResource(R.string.apex_gpu_zink_limited)
                         }
-                        "v${caps.versionString} • $zinkStatus"
+                        val vkDeviceSuffix = if (caps.deviceName.isNotBlank()) " (${caps.deviceName})" else ""
+                        "v${caps.versionString}$vkDeviceSuffix • $zinkStatus"
                     } ?: stringResource(R.string.apex_gpu_vulkan_unavailable)
                 )
                 DiagnosticRow(
@@ -209,18 +272,11 @@ fun GpuDiagnosticsCard(
                         ) {
                             if (preset.advisoryKeys.isNotEmpty()) {
                                 preset.advisoryKeys.forEach { key ->
-                                    val localizedNote = when (key) {
-                                        MaliAdvisoryKey.MIDGARD_PROFILE -> stringResource(R.string.apex_gpu_note_midgard)
-                                        MaliAdvisoryKey.BIFROST_PROFILE -> stringResource(R.string.apex_gpu_note_bifrost)
-                                        MaliAdvisoryKey.VALHALL_PROFILE -> stringResource(R.string.apex_gpu_note_valhall)
-                                        MaliAdvisoryKey.FIFTH_GEN_PROFILE -> stringResource(R.string.apex_gpu_note_fifth_gen)
-                                        MaliAdvisoryKey.UNKNOWN_MALI_PROFILE -> stringResource(R.string.apex_gpu_note_unknown_mali)
-                                        MaliAdvisoryKey.NON_MALI_PROFILE -> stringResource(R.string.apex_gpu_note_non_mali, gpu.vendor.displayName)
-                                        MaliAdvisoryKey.ZINK_CAPABLE -> stringResource(R.string.apex_gpu_note_zink_capable)
-                                        MaliAdvisoryKey.ZINK_LIMITED -> stringResource(R.string.apex_gpu_note_zink_limited)
-                                        MaliAdvisoryKey.DRI_AVAILABLE -> stringResource(R.string.apex_gpu_note_dri_available)
-                                        MaliAdvisoryKey.DRI_MISSING -> stringResource(R.string.apex_gpu_note_dri_missing)
-                                    }
+                                    val localizedNote = resolveAdvisoryText(
+                                        key = key,
+                                        gpu = gpu,
+                                        heapCapMb = preset.recommendedMaxHeapMb
+                                    )
                                     Text(
                                         text = "• $localizedNote",
                                         style = MaterialTheme.typography.bodySmall,
@@ -243,29 +299,91 @@ fun GpuDiagnosticsCard(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.apex_gpu_auto_optimize_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.apex_gpu_auto_optimize_summary),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+            DiagnosticSwitchRow(
+                title = stringResource(R.string.apex_gpu_auto_optimize_title),
+                summary = stringResource(R.string.apex_gpu_auto_optimize_summary),
+                unit = RendererSettings.maliAutoOptimize,
+                checked = autoOptimize
+            )
+
+            val detectedGpu = current?.gpuInfo
+            if (detectedGpu != null && detectedGpu.isMali && detectedGpu.supportsPanvk && autoOptimize) {
+                DiagnosticSwitchRow(
+                    title = stringResource(R.string.apex_gpu_panvk_no_mediump_title),
+                    summary = stringResource(R.string.apex_gpu_panvk_no_mediump_summary),
+                    unit = RendererSettings.panvkDisableMediump,
+                    checked = panvkNoMediump
+                )
+                DiagnosticSwitchRow(
+                    title = stringResource(R.string.apex_gpu_panvk_no_wsi_afbc_title),
+                    summary = stringResource(R.string.apex_gpu_panvk_no_wsi_afbc_summary),
+                    unit = RendererSettings.panvkDisableWsiAfbc,
+                    checked = panvkDisableWsiAfbc
+                )
+                if (detectedGpu.maliArchitecture == MaliArchitecture.BIFROST) {
+                    DiagnosticSwitchRow(
+                        title = stringResource(R.string.apex_gpu_panvk_force_idvs_title),
+                        summary = stringResource(R.string.apex_gpu_panvk_force_idvs_summary),
+                        unit = RendererSettings.panvkForceIdvs,
+                        checked = panvkForceIdvs
                     )
                 }
-                Switch(
-                    checked = autoOptimize,
-                    onCheckedChange = { RendererSettings.maliAutoOptimize.save(it) }
-                )
             }
         }
+    }
+}
+
+@Composable
+private fun resolveAdvisoryText(
+    key: MaliAdvisoryKey,
+    gpu: GpuInfo,
+    heapCapMb: Int?
+): String = when (key) {
+    MaliAdvisoryKey.MIDGARD_PROFILE -> stringResource(R.string.apex_gpu_note_midgard)
+    MaliAdvisoryKey.BIFROST_PROFILE -> stringResource(R.string.apex_gpu_note_bifrost)
+    MaliAdvisoryKey.VALHALL_PROFILE -> stringResource(R.string.apex_gpu_note_valhall)
+    MaliAdvisoryKey.FIFTH_GEN_PROFILE -> stringResource(R.string.apex_gpu_note_fifth_gen)
+    MaliAdvisoryKey.UNKNOWN_MALI_PROFILE -> stringResource(R.string.apex_gpu_note_unknown_mali)
+    MaliAdvisoryKey.NON_MALI_PROFILE -> stringResource(R.string.apex_gpu_note_non_mali, gpu.vendor.displayName)
+    MaliAdvisoryKey.ZINK_CAPABLE -> stringResource(R.string.apex_gpu_note_zink_capable)
+    MaliAdvisoryKey.ZINK_LIMITED -> stringResource(R.string.apex_gpu_note_zink_limited)
+    MaliAdvisoryKey.DRI_AVAILABLE -> stringResource(R.string.apex_gpu_note_dri_available)
+    MaliAdvisoryKey.DRI_MISSING -> stringResource(R.string.apex_gpu_note_dri_missing)
+    MaliAdvisoryKey.PANVK_SUPPORTED -> stringResource(R.string.apex_gpu_note_panvk_supported)
+    MaliAdvisoryKey.PANVK_ACTIVE -> stringResource(R.string.apex_gpu_note_panvk_active)
+    MaliAdvisoryKey.LOW_RAM_MALI_HEAP_CAP ->
+        stringResource(R.string.apex_gpu_note_low_ram_heap, heapCapMb ?: DEFAULT_LOW_RAM_HINT_MB)
+    MaliAdvisoryKey.PANFROST_MIDGARD_V4_GLES2 -> stringResource(R.string.apex_gpu_note_panfrost_midgard_v4)
+}
+
+@Composable
+private fun DiagnosticSwitchRow(
+    title: String,
+    summary: String,
+    unit: BooleanSettingUnit,
+    checked: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = { unit.save(it) }
+        )
     }
 }
 
@@ -294,3 +412,4 @@ private fun DiagnosticRow(
 }
 
 private const val GPU_CARD_BORDER_ALPHA = 0.28f
+private const val DEFAULT_LOW_RAM_HINT_MB = 640

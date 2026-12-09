@@ -29,11 +29,22 @@ class Driver(
     val summary: String? = null,
     val path: String,
     val isLauncher: Boolean,
+    val libraryName: String = "",
+    val isImportedZip: Boolean = false,
 ): ApkPlugin(
     packageName = id,
     appName = appName,
     appVersion = appVersion
 ), Plugin {
+    val isPanvk: Boolean
+        get() = libraryName.contains("panfrost", ignoreCase = true) ||
+            name.contains("PanVK", ignoreCase = true)
+
+    fun effectiveSearchPath(appNativeLibDir: String): String {
+        if (path.isBlank() || path == appNativeLibDir || appNativeLibDir.isBlank()) return path
+        return "$path:$appNativeLibDir"
+    }
+
     override fun getIdentifier(): String = id
     override fun getNativeLibPath(): String = path
 }

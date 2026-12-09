@@ -44,6 +44,35 @@ class GpuDetectorTest {
     }
 
     @Test
+    fun detectsPanvkAndFifthGenG1VariantsAndGenerations() {
+        val g1Ultra = parseGpuInfo("ARM", "Mali-G1-Ultra", hasMaliDeviceNode = true)
+        assertEquals(GpuVendor.MALI, g1Ultra.vendor)
+        assertEquals(1, g1Ultra.maliModelNumber)
+        assertEquals(MaliArchitecture.FIFTH_GEN, g1Ultra.maliArchitecture)
+        assertEquals(MaliGeneration.FIFTH_GEN, g1Ultra.maliGeneration)
+        assertTrue(g1Ultra.supportsPanvk)
+
+        val panvkBifrost = parseGpuInfo("Mesa", "PanVK-G76 MC4", hasMaliDeviceNode = true)
+        assertEquals(GpuVendor.MALI, panvkBifrost.vendor)
+        assertEquals(MaliArchitecture.BIFROST, panvkBifrost.maliArchitecture)
+        assertEquals(MaliGeneration.BIFROST, panvkBifrost.maliGeneration)
+        assertTrue(panvkBifrost.maliGeneration.requiresExperimentalPanvkFlag)
+
+        val valhallJm = parseGpuInfo("ARM", "Mali-G57 MC2")
+        assertEquals(MaliGeneration.VALHALL_JM, valhallJm.maliGeneration)
+        assertTrue(valhallJm.supportsPanvk)
+
+        val valhallCsf = parseGpuInfo("ARM", "Mali-G610 MC6")
+        assertEquals(MaliGeneration.VALHALL_CSF, valhallCsf.maliGeneration)
+        assertFalse(valhallCsf.maliGeneration.requiresExperimentalPanvkFlag)
+
+        val midgardV4 = parseGpuInfo("ARM", "Mali-T720")
+        assertEquals(MaliGeneration.MIDGARD_V4, midgardV4.maliGeneration)
+        assertFalse(midgardV4.supportsPanvk)
+        assertFalse(midgardV4.maliGeneration.supportsPanfrostGl3)
+    }
+
+    @Test
     fun detectsAdrenoAndOtherVendors() {
         val adreno = parseGpuInfo("Qualcomm", "Adreno (TM) 740")
         val xclipse = parseGpuInfo("Samsung", "Samsung Xclipse 940")

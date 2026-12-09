@@ -101,4 +101,19 @@ object RendererSettings : SettingsRegistry() {
      * 自动为 ARM Mali GPU 应用优化环境变量与推荐渲染器
      */
     val maliAutoOptimize = boolSetting("maliAutoOptimize", true)
+
+    /**
+     * PanVK: force 32-bit shader precision instead of 16-bit mediump (fixes shader glitches on some Mali GPUs)
+     */
+    val panvkDisableMediump = boolSetting("panvkDisableMediump", false)
+
+    /**
+     * PanVK: force index-driven vertex shading (IDVS) on Bifrost GPUs
+     */
+    val panvkForceIdvs = boolSetting("panvkForceIdvs", false)
+
+    /**
+     * PanVK: disable AFBC on presentation swapchain images (fixes display corruption on some MediaTek/Exynos devices)
+     */
+    val panvkDisableWsiAfbc = boolSetting("panvkDisableWsiAfbc", false)
 }

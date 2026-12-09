@@ -58,6 +58,7 @@ class PathManager {
         lateinit var DIR_TERRACOTTA: File
         lateinit var DIR_STYLES: File
         lateinit var DIR_FFMPEG_BIN: File
+        lateinit var DIR_VULKAN_DRIVERS: File
 
         lateinit var FILE_SETTINGS: File
         lateinit var FILE_MINECRAFT_VERSIONS: File
@@ -96,6 +97,7 @@ class PathManager {
             DIR_TERRACOTTA = File(DIR_FILES_PRIVATE, "net.burningtnt.terracotta")
             DIR_STYLES = File(DIR_FILES_PRIVATE, "special_styles")
             DIR_FFMPEG_BIN = File(DIR_FILES_PRIVATE, "ffmpeg_bin")
+            DIR_VULKAN_DRIVERS = File(DIR_FILES_PRIVATE, "vulkan_drivers")
 
             FILE_SETTINGS = File(DIR_FILES_PRIVATE, "settings.json")
             FILE_MINECRAFT_VERSIONS = File(DIR_GAME, "minecraft_versions.json")
@@ -139,6 +141,7 @@ class PathManager {
                 DIR_NATIVE_LOGS, DIR_IMAGE_CACHE, DIR_CONTROL_LAYOUTS,
                 DIR_TERRACOTTA, DIR_STYLES,
                 DIR_FFMPEG_BIN,
+                DIR_VULKAN_DRIVERS,
             ).forEach(::ensureDirExists)
         }
 

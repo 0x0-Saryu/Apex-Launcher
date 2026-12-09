@@ -31,6 +31,7 @@ object PanfrostRenderer : ConfigurableRenderer {
     override val configSpec = rendererConfigSpec {
         fixedEnv(
             "GALLIUM_DRIVER" to "panfrost",
+            "MESA_ANDROID_NO_KMS_SWRAST" to "1",
         )
         switch(
             id = "sfpewLayer",
@@ -55,6 +56,7 @@ object PanfrostRenderer : ConfigurableRenderer {
                     ChoiceOption(ConfigScalar.StringValue("gl3"), ConfigText.Dynamic("gl3 (OpenGL 3.3+)")),
                     ChoiceOption(ConfigScalar.StringValue("gl3,noafbc"), ConfigText.Dynamic("gl3,noafbc (Mali artifact fix)")),
                     ChoiceOption(ConfigScalar.StringValue("noafbc"), ConfigText.Dynamic("noafbc")),
+                    ChoiceOption(ConfigScalar.StringValue("gl3,sync"), ConfigText.Dynamic("gl3,sync (diagnostic)")),
                     ChoiceOption(ConfigScalar.StringValue(""), ConfigText.Dynamic("Default (none)")),
                 ),
                 defaultValue = ConfigScalar.StringValue("gl3"),

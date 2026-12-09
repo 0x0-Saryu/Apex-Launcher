@@ -155,8 +155,10 @@ class VulkanCheckerViewModel: ViewModel() {
     private suspend fun doCheck(useTurnip: Boolean, driver: Driver): VulkanCapabilities? {
         return withContext(Dispatchers.IO) {
             if (useTurnip) {
-                val tempDir = File(PathManager.DIR_CACHE, "vulkan_temp")
-                VulkanChecker.checkCapabilities(null, driver.path, tempDir.absolutePath)
+                val tempDir = File(PathManager.DIR_CACHE, "vulkan_temp").apply { mkdirs() }
+                val searchPath = driver.effectiveSearchPath(PathManager.DIR_NATIVE_LIB)
+                val libName = driver.libraryName.takeIf { it.isNotBlank() }
+                VulkanChecker.checkCapabilities(libName, searchPath, tempDir.absolutePath)
             } else {
                 VulkanChecker.checkCapabilities(null, null, null)
             }

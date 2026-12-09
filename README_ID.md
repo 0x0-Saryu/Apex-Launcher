@@ -4,10 +4,11 @@
 
 # Apex Launcher
 
-[![CI](https://github.com/kaito65452/Apex-Launcher/actions/workflows/apex-ci-layered.yml/badge.svg)](https://github.com/kaito65452/Apex-Launcher/actions/workflows/apex-ci-layered.yml)
-[![Release](https://img.shields.io/github/v/release/kaito65452/Apex-Launcher)](https://github.com/kaito65452/Apex-Launcher/releases)
-[![Downloads](https://img.shields.io/github/downloads/kaito65452/Apex-Launcher/total)](https://github.com/kaito65452/Apex-Launcher/releases)
+[![CI](https://github.com/apex-launcher-dev/Apex-Launcher/actions/workflows/apex-ci-layered.yml/badge.svg)](https://github.com/apex-launcher-dev/Apex-Launcher/actions/workflows/apex-ci-layered.yml)
+[![Release](https://img.shields.io/github/v/release/apex-launcher-dev/Apex-Launcher)](https://github.com/apex-launcher-dev/Apex-Launcher/releases)
+[![Downloads](https://img.shields.io/github/downloads/apex-launcher-dev/Apex-Launcher/total)](https://github.com/apex-launcher-dev/Apex-Launcher/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Website](https://img.shields.io/badge/Website-GitHub%20Pages-e03c4d)](https://apex-launcher-dev.github.io/Apex-Launcher/)
 
 [English](README.md) | [English (US)](README_EN_US.md) | [繁體中文](README_ZH_TW.md) | [Bahasa Indonesia](README_ID.md)
 
@@ -29,9 +30,10 @@ Membuat *Minecraft: Java Edition* di Android berjalan cepat, stabil, dan tampil 
 
 ### Pilar Utama
 
-1. **Dukungan Hardware Mali Terlebih Dahulu**
-   - Mendeteksi vendor GPU, generasi ARM Mali (`Midgard`, `Bifrost`, `Valhall`, `5th Gen` Immortalis/Mali), dan kapabilitas Vulkan secara otomatis (`GpuInfo`, `VulkanCapabilities`).
-   - Menerapkan preset **MobileGlues** per generasi secara non-destruktif, override **Kopper / Zink**, dan dukungan **Panfrost** pada perangkat dengan dukungan kernel `/dev/dri`.
+1. **Dukungan Hardware Mali Terlebih Dahulu & Integrasi PanVK**
+   - Mendeteksi vendor GPU, generasi ARM Mali (`Midgard v4/v5`, `Bifrost v6/v7`, `Valhall JM v9 / CSF v10–v11`, `5th Gen v12–v14`), node `/dev/mali0` kbase, dan kapabilitas Vulkan secara otomatis (`GpuInfo`, `VulkanCapabilities`).
+   - Mendukung driver Vulkan custom rootless **PanVK** ([`JimVulkan/mali-panvk`](https://github.com/JimVulkan/mali-panvk)) di atas `/dev/mali0` pada Android 12+ (`Bifrost` / `Valhall` / `5th Gen`) via `liblinkerhook`, membuka dukungan Vulkan `1.3–1.4` & **Kopper / Zink** bersama Mesa Disk Cache Database (`MESA_DISK_CACHE_DATABASE=1`, `MESA_SHADER_CACHE_MAX_SIZE=256M`) serta impor driver `.zip` aman (cek zip-slip & SHA-256). *(PanVK di kbase masih bersifat **eksperimental**; **MobileGlues** tetap menjadi default stabil harian.)*
+   - Menerapkan preset **MobileGlues** per generasi secara non-destruktif serta mendukung **Panfrost** pada perangkat dengan dukungan kernel `/dev/dri`.
    - Menyertakan perbaikan native C/JNI untuk SoC mobile: afinitas CPU multi-core big.LITTLE (`bigcoreaffinity.c`), fallback depth EGL 24-bit → 16-bit (`gl_bridge.c`), serta polling surface berbatas.
 
 2. **APK Ramping, Java On-Demand**
@@ -48,9 +50,9 @@ Membuat *Minecraft: Java Edition* di Android berjalan cepat, stabil, dan tampil 
 
 ---
 
-## Unduhan
+## Unduhan & Website Resmi
 
-APK siap pakai dan paket runtime Java tersedia di halaman [**Releases**](https://github.com/kaito65452/Apex-Launcher/releases).
+APK siap pakai dan paket runtime Java tersedia di halaman [**Releases**](https://github.com/apex-launcher-dev/Apex-Launcher/releases), serta dokumentasi lengkap & galeri screenshot tersedia di [**Website Resmi**](https://apex-launcher-dev.github.io/Apex-Launcher/).
 
 ---
 
@@ -59,7 +61,7 @@ APK siap pakai dan paket runtime Java tersedia di halaman [**Releases**](https:/
 - **Persyaratan:** JDK 21, Android SDK (`minSdk 26`, `targetSdk 34`, `compileSdk 37`), Android NDK (`25.2.9519653`), dan Rust (`stable` + `cargo-ndk` untuk `PetLib/rust`).
 
 ```bash
-git clone --recursive https://github.com/kaito65452/Apex-Launcher.git
+git clone --recursive https://github.com/apex-launcher-dev/Apex-Launcher.git
 cd Apex-Launcher
 ./gradlew :ZalithLauncher:assembleDebug
 ```
@@ -73,11 +75,11 @@ Lihat [`.env.example`](.env.example) bila ingin menyediakan client ID OAuth atau
 Dilisensikan di bawah **[GPL-3.0](LICENSE)**.
 
 Sesuai ketentuan **GPL-3.0** dan Zalith Launcher 2 Bagian 7:
-- **Identitas Terpisah:** Dikonfigurasi sebagai `Apex Launcher` (akhiran ID aplikasi `.apex`) untuk membedakannya secara jelas dari Zalith Launcher 2 upstream.
+- **Identitas Terpisah:** Dikonfigurasi sebagai `Apex Launcher` (`com.apexlauncher.dev`) untuk membedakannya secara jelas dari Zalith Launcher 2 upstream.
 - **Pelestarian Hak Cipta:** Seluruh pemberitahuan hak cipta upstream tetap dipertahankan.
 - **Pengecualian Dokumen Legal:** Berkas proprietary `legal-docs` upstream tidak disertakan pada build fork tanpa `LEGAL_DOCS_TOKEN`.
 
 ### Kredit Open-Source
 - Upstream: [**ZalithLauncher/ZalithLauncher2**](https://github.com/ZalithLauncher/ZalithLauncher2), [**PojavLauncher**](https://github.com/PojavLauncherTeam/PojavLauncher)
-- Renderer & Bridge Native: [**MobileGlues**](https://github.com/MobileGL-Dev/MobileGlues), [**NG-GL4ES**](https://github.com/BZLZHH/NG-GL4ES), [**SimpleFPEWrapper**](https://github.com/MobileGL-Dev/SimpleFPEWrapper), [**Mesa**](https://mesa3d.org/), [**ANGLE**](http://angleproject.org/), [**SDL3**](https://github.com/libsdl-org/SDL), [**ByteHook**](https://github.com/bytedance/bhook)
+- Renderer & Bridge Native: [**MobileGlues**](https://github.com/MobileGL-Dev/MobileGlues), [**NG-GL4ES**](https://github.com/BZLZHH/NG-GL4ES), [**SimpleFPEWrapper**](https://github.com/MobileGL-Dev/SimpleFPEWrapper), [**Mesa / PanVK**](https://mesa3d.org/), [**JimVulkan/mali-panvk**](https://github.com/JimVulkan/mali-panvk), [**ANGLE**](http://angleproject.org/), [**SDL3**](https://github.com/libsdl-org/SDL), [**ByteHook**](https://github.com/bytedance/bhook)
 - Android & Jaringan: Jetpack Compose, Material 3, Navigation 3, Coil, Ktor, OkHttp, Okio, MMKV, OpenNBT, Sora Editor

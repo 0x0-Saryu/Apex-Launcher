@@ -4,10 +4,11 @@
 
 # Apex Launcher
 
-[![CI](https://github.com/kaito65452/Apex-Launcher/actions/workflows/apex-ci-layered.yml/badge.svg)](https://github.com/kaito65452/Apex-Launcher/actions/workflows/apex-ci-layered.yml)
-[![Release](https://img.shields.io/github/v/release/kaito65452/Apex-Launcher)](https://github.com/kaito65452/Apex-Launcher/releases)
-[![Downloads](https://img.shields.io/github/downloads/kaito65452/Apex-Launcher/total)](https://github.com/kaito65452/Apex-Launcher/releases)
+[![CI](https://github.com/apex-launcher-dev/Apex-Launcher/actions/workflows/apex-ci-layered.yml/badge.svg)](https://github.com/apex-launcher-dev/Apex-Launcher/actions/workflows/apex-ci-layered.yml)
+[![Release](https://img.shields.io/github/v/release/apex-launcher-dev/Apex-Launcher)](https://github.com/apex-launcher-dev/Apex-Launcher/releases)
+[![Downloads](https://img.shields.io/github/downloads/apex-launcher-dev/Apex-Launcher/total)](https://github.com/apex-launcher-dev/Apex-Launcher/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Website](https://img.shields.io/badge/Website-GitHub%20Pages-e03c4d)](https://apex-launcher-dev.github.io/Apex-Launcher/)
 
 [English](README.md) | [English (US)](README_EN_US.md) | [繁體中文](README_ZH_TW.md) | [Bahasa Indonesia](README_ID.md)
 
@@ -29,9 +30,10 @@
 
 ### 核心支柱
 
-1. **Mali 優先的硬體支援**
-   - 自動偵測 GPU 廠商、ARM Mali 架構世代（`Midgard`、`Bifrost`、`Valhall`、`5th Gen` Immortalis/Mali）及 Vulkan 驅動能力（`GpuInfo`、`VulkanCapabilities`）。
-   - 依世代套用非破壞性 **MobileGlues** 調校預設、**Kopper / Zink** Vulkan 覆寫，並在支援 `/dev/dri` 核心裝置上提供 **Panfrost** 支援。
+1. **Mali 優先的硬體支援與 PanVK 整合**
+   - 自動偵測 GPU 廠商、ARM Mali 架構世代（`Midgard v4/v5`、`Bifrost v6/v7`、`Valhall JM v9 / CSF v10–v11`、`5th Gen v12–v14`）、`/dev/mali0` kbase 節點及 Vulkan 驅動能力（`GpuInfo`、`VulkanCapabilities`）。
+   - 支援在 Android 12+（`Bifrost` / `Valhall` / `5th Gen`）透過 `liblinkerhook` 與 `/dev/mali0` 載入免 Root 自訂 **PanVK** Vulkan 驅動（[`JimVulkan/mali-panvk`](https://github.com/JimVulkan/mali-panvk)），開啟 Vulkan `1.3–1.4` 與 **Kopper / Zink** 能力，並搭配 Mesa 磁碟著色器快取（`MESA_DISK_CACHE_DATABASE=1`、`MESA_SHADER_CACHE_MAX_SIZE=256M`）及安全的 `.zip` 驅動匯入（zip-slip 防護與 SHA-256 驗證）。*(PanVK 在手機 kbase 上仍屬**實驗性**；日常穩定遊玩仍建議以 **MobileGlues** 作為預設。)*
+   - 依世代套用非破壞性 **MobileGlues** 調校預設，並在支援 `/dev/dri` 核心裝置上提供 **Panfrost** 支援。
    - 針對行動裝置 SoC 提供原生 C/JNI 修正：big.LITTLE 多效能核心 CPU 親和性（`bigcoreaffinity.c`）、24-bit → 16-bit EGL 深度緩衝回退（`gl_bridge.c`）與有限等待表面輪詢。
 
 2. **精簡 APK、隨選 Java**
@@ -48,9 +50,9 @@
 
 ---
 
-## 下載
+## 下載與官方網站
 
-預建 APK 與隨選 Java 執行期資源發佈於 [**Releases**](https://github.com/kaito65452/Apex-Launcher/releases)。
+預建 APK 與隨選 Java 執行期資源發佈於 [**Releases**](https://github.com/apex-launcher-dev/Apex-Launcher/releases)，完整介紹與螢幕截圖預覽請見 [**官方網站**](https://apex-launcher-dev.github.io/Apex-Launcher/)。
 
 ---
 
@@ -59,7 +61,7 @@
 - **環境要求：** JDK 21、Android SDK（`minSdk 26`、`targetSdk 34`、`compileSdk 37`）、Android NDK（`25.2.9519653`）及 Rust（`stable` + `cargo-ndk`，供 `PetLib/rust` 使用）。
 
 ```bash
-git clone --recursive https://github.com/kaito65452/Apex-Launcher.git
+git clone --recursive https://github.com/apex-launcher-dev/Apex-Launcher.git
 cd Apex-Launcher
 ./gradlew :ZalithLauncher:assembleDebug
 ```
@@ -73,11 +75,11 @@ cd Apex-Launcher
 本專案依 **[GPL-3.0](LICENSE)** 協議授權。
 
 依 **GPL-3.0** 與 Zalith Launcher 2 第七條附加條款：
-- **獨立識別：** 設定為 `Apex Launcher`（`.apex` 套件後綴），明確區分於上游 Zalith Launcher 2。
+- **獨立識別：** 設定為 `Apex Launcher`（`com.apexlauncher.dev`），明確區分於上游 Zalith Launcher 2。
 - **保留版權聲明：** 完整保留所有上游版權與授權標頭。
 - **排除專有法律文件：** 未設定 `LEGAL_DOCS_TOKEN` 的分支建置不包含上游專有 `legal-docs`。
 
 ### 開源致謝
 - 上游專案：[**ZalithLauncher/ZalithLauncher2**](https://github.com/ZalithLauncher/ZalithLauncher2)、[**PojavLauncher**](https://github.com/PojavLauncherTeam/PojavLauncher)
-- 渲染器與原生橋接：[**MobileGlues**](https://github.com/MobileGL-Dev/MobileGlues)、[**NG-GL4ES**](https://github.com/BZLZHH/NG-GL4ES)、[**SimpleFPEWrapper**](https://github.com/MobileGL-Dev/SimpleFPEWrapper)、[**Mesa**](https://mesa3d.org/)、[**ANGLE**](http://angleproject.org/)、[**SDL3**](https://github.com/libsdl-org/SDL)、[**ByteHook**](https://github.com/bytedance/bhook)
+- 渲染器與原生橋接：[**MobileGlues**](https://github.com/MobileGL-Dev/MobileGlues)、[**NG-GL4ES**](https://github.com/BZLZHH/NG-GL4ES)、[**SimpleFPEWrapper**](https://github.com/MobileGL-Dev/SimpleFPEWrapper)、[**Mesa / PanVK**](https://mesa3d.org/)、[**JimVulkan/mali-panvk**](https://github.com/JimVulkan/mali-panvk)、[**ANGLE**](http://angleproject.org/)、[**SDL3**](https://github.com/libsdl-org/SDL)、[**ByteHook**](https://github.com/bytedance/bhook)
 - Android 與網路元件：Jetpack Compose、Material 3、Navigation 3、Coil、Ktor、OkHttp、Okio、MMKV、OpenNBT、Sora Editor

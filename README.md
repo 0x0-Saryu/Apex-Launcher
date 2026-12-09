@@ -11,6 +11,10 @@
 
 [English](README.md) | [English (US)](README_EN_US.md) | [繁體中文](README_ZH_TW.md) | [Bahasa Indonesia](README_ID.md)
 
+> [!WARNING]
+> **Before Reporting a Crash:** If Minecraft exits with **exit code `0`** or a normal Java/mod exit (such as incompatible mods, missing dependencies, duplicate mods, or configuration errors), please inspect your `latest.log` or ask an AI assistant first.
+> Only open a [**GitHub Issue**](https://github.com/apex-launcher-dev/Apex-Launcher/issues) or email **`apexdevlauncher@gmail.com`** when you encounter a sudden native **`SIGSEGV`**, fatal native error, or unrecoverable **fatal crash**. Reports are handled during working hours and may take **1 week up to 1 month** at the latest.
+
 > [!IMPORTANT]
 > **Apex Launcher** is an independent, unofficial derivative fork of [**Zalith Launcher 2**](https://github.com/ZalithLauncher/ZalithLauncher2) (by MovTery and contributors), built on [**PojavLauncher**](https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk/app_pojavlauncher/src/main/jni)'s core under **GPL-3.0**.
 

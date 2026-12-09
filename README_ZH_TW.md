@@ -11,6 +11,10 @@
 
 [English](README.md) | [English (US)](README_EN_US.md) | [繁體中文](README_ZH_TW.md) | [Bahasa Indonesia](README_ID.md)
 
+> [!WARNING]
+> **回報閃退前請先閱讀：** 若遊戲以 **退出碼 `0`** 或常見的 Java／模組正常退出（例如 **模組不相容 (mod incompatible)**、缺少前置模組、設定檔衝突等）結束，請先查看 `latest.log` 或詢問 AI 協助排查。
+> 僅在遇到突發原生 **`SIGSEGV`**、致命錯誤（**fatal error**）或無法恢復的 **致命閃退（fatal crash）** 時，再前往 [**GitHub Issues**](https://github.com/apex-launcher-dev/Apex-Launcher/issues) 開立回報或寄信至 **`apexdevlauncher@gmail.com`**。回報將於工作時間處理，最慢約 **1 週至 1 個月** 內回覆。
+
 > [!IMPORTANT]
 > **Apex Launcher** 是基於 [**Zalith Launcher 2**](https://github.com/ZalithLauncher/ZalithLauncher2)（MovTery 與貢獻者開發）的獨立非官方衍生分支，並建立在 [**PojavLauncher**](https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk/app_pojavlauncher/src/main/jni) 啟動核心之上，採 **GPL-3.0** 開源授權。
 

@@ -11,6 +11,10 @@
 
 [English](README.md) | [English (US)](README_EN_US.md) | [繁體中文](README_ZH_TW.md) | [Bahasa Indonesia](README_ID.md)
 
+> [!WARNING]
+> **Peringatan Sebelum Mengirim Laporan Crash:** Jika Minecraft keluar dengan **kode `0`** atau kode keluar normal lainnya (misalnya **mod incompatible**, dependensi mod kurang, konflik konfigurasi, dsb.), silakan cek `latest.log` atau tanya AI terlebih dahulu.
+> Hanya buka [**GitHub Issue**](https://github.com/apex-launcher-dev/Apex-Launcher/issues) atau hubungi email **`apexdevlauncher@gmail.com`** jika mengalami **`SIGSEGV` tiba-tiba**, **fatal error**, atau **fatal crash**. Laporan diproses pada jam kerja dengan estimasi waktu **1 minggu hingga paling lambat 1 bulan**.
+
 > [!IMPORTANT]
 > **Apex Launcher** adalah fork turunan independen (tidak resmi) dari [**Zalith Launcher 2**](https://github.com/ZalithLauncher/ZalithLauncher2) (karya MovTery dan kontributor), yang dibangun di atas inti [**PojavLauncher**](https://github.com/PojavLauncherTeam/PojavLauncher/tree/v3_openjdk/app_pojavlauncher/src/main/jni) di bawah lisensi **GPL-3.0**.
 

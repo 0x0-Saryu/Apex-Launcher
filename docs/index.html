@@ -19,9 +19,8 @@
         <a href="./" aria-current="page">Home</a>
         <a href="#features">Features</a>
         <a href="#screenshots">Screenshots</a>
-        <a href="#google-oauth">Google Sign-In</a>
-        <a href="privacy-policy.html">Privacy Policy</a>
-        <a href="terms-of-service.html">Terms of Service</a>
+        <a href="privacy-policy.html">Privacy</a>
+        <a href="terms-of-service.html">Terms</a>
         <a href="https://github.com/apex-launcher-dev/Apex-Launcher">GitHub</a>
       </nav>
     </div>
@@ -227,6 +226,43 @@
           </tr>
         </tbody>
       </table>
+    </section>
+
+    <section class="card reveal" id="startup-telemetry">
+      <h2>Measured Startup &amp; Vulkan Telemetry (Mali-G57 MC2)</h2>
+      <p>
+        Real sanitized logs captured on an Android 13 MediaTek Dimensity device (<code>camellian_id M2103K19G</code>, 8x <code>MT6833</code>, <code>Mali-G57 MC2</code>) showing system Vulkan limits, PanVK discovery, and Minecraft startup with MobileGlues:
+      </p>
+      <div class="log-grid">
+        <div class="log-box">
+          <div class="log-title">System Vulkan vs. PanVK Driver Probe</div>
+          <pre><code># System Vulkan (before PanVK)
+Device: Mali-G57 MC2
+  Vulkan Version: 1.1.177
+  Unsupported extension: [VK_KHR_dynamic_rendering]
+
+# Rootless PanVK (/dev/mali0 Arm kbase)
+[VulkanCapabilities] Vulkan library loaded: custom driver
+[VulkanCapabilities] Instance reports Vulkan 1.3.0
+[VulkanCapabilities] Physical device 0 (PanVK-G57 MC2, vendor=0x13b5) reports Vulkan 1.4.363
+[VulkanCapabilities] Enumerated 171 device extensions.
+[VulkanCapabilities] Minecraft 26.2+ Vulkan supported: true</code></pre>
+        </div>
+        <div class="log-box">
+          <div class="log-title">Minecraft 26.2 Startup (MobileGlues 2.0.1)</div>
+          <pre><code>[Render thread/INFO]: Using graphics backend OpenGL,
+  drivers: 4.0.0 MobileGlues 2.0.1·Dev1 (SFPEW 26.11-dev)
+[Render thread/INFO]: Using graphics device:
+  Mali-G57 MC2 | OpenGL ES 3.2 (SFPEW 26.11-dev)
+[Render thread/INFO]: Extensions:
+  GL_ARB_buffer_storage, GL_ARB_vertex_attrib_binding
+[Render thread/INFO]: CPU: 8x MT6833 · OS: Linux (Android-13)
+[Render thread/INFO]: OpenGL Version: 4.0.0 MobileGlues 2.0.1·Dev1</code></pre>
+        </div>
+      </div>
+      <p class="meta-line">
+        Note: While PanVK unlocks Vulkan <code>1.4.363</code> and <code>171</code> device extensions on Mali, Arm kbase PanVK support remains <strong>experimental</strong> in-game; <code>MobileGlues</code> stays the default stability recommendation for daily play.
+      </p>
     </section>
 
     <section class="card reveal" id="google-oauth">

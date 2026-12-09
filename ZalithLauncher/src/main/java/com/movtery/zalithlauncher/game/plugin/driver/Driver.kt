@@ -40,6 +40,9 @@ class Driver(
     val isPanvk: Boolean
         get() = isPanvkDriverDescriptor(libraryName = libraryName, driverName = name)
 
+    val usesCustomDriverLoader: Boolean
+        get() = !isLauncher || isPanvk
+
     fun effectiveSearchPath(appNativeLibDir: String): String {
         if (path.isBlank() || path == appNativeLibDir || appNativeLibDir.isBlank()) return path
         return "$path:$appNativeLibDir"

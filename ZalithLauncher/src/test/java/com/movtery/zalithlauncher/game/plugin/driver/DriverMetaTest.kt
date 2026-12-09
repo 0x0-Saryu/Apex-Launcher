@@ -136,4 +136,30 @@ class DriverMetaTest {
         assertFalse(DriverPluginManager.isCompatibleWithDevice(panvkDriver, gpuInfo = valhall, sdkInt = 30))
         assertTrue(DriverPluginManager.isCompatibleWithDevice(panvkDriver, gpuInfo = valhall, sdkInt = 34))
     }
+
+    @Test
+    fun bundledPanvkUsesCustomDriverLoaderWhileBundledTurnipDoesNot() {
+        val bundledTurnip = Driver(
+            id = "default turnip",
+            appName = "",
+            appVersion = "",
+            name = "Turnip 24.3.4",
+            path = "/native/arm64",
+            isLauncher = true,
+            libraryName = "libvulkan_freedreno.so",
+        )
+        val bundledPanvk = Driver(
+            id = BUILTIN_PANVK_DRIVER_ID,
+            appName = "JimVulkan",
+            appVersion = "Mesa 27.0.0-devel-r10",
+            name = "PanVK Mali Bifrost & Valhall (Bundled)",
+            path = "/native/arm64",
+            isLauncher = true,
+            libraryName = BUILTIN_PANVK_LIBRARY,
+        )
+
+        assertFalse(bundledTurnip.usesCustomDriverLoader)
+        assertTrue(bundledPanvk.isPanvk)
+        assertTrue(bundledPanvk.usesCustomDriverLoader)
+    }
 }

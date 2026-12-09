@@ -19,6 +19,9 @@
 package com.movtery.zalithlauncher.setting
 
 import android.content.Context
+import android.os.Build
+import com.movtery.zalithlauncher.game.plugin.driver.BUILTIN_PANVK_DRIVER_ID
+import com.movtery.zalithlauncher.game.plugin.driver.BUILTIN_PANVK_LIBRARY
 import com.movtery.zalithlauncher.game.renderer.config.GlobalRendererConfigStore
 import com.movtery.zalithlauncher.game.renderer.mali.MaliRendererAdvisor
 import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
@@ -27,8 +30,10 @@ import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.platform.bytesToMB
 import com.movtery.zalithlauncher.utils.platform.getTotalMemory
 import com.movtery.zalithlauncher.utils.string.splitPreservingQuotes
+import java.io.File
 
 private const val LWJGL_LIB_NAME_ARG = "-Dorg.lwjgl.opengl.libname="
+private const val PANVK_MIN_API = 31
 
 /**
  * 初始化处理所有设置项
@@ -55,15 +60,33 @@ fun loadAllSettings(context: Context, reloadAll: Boolean = false) {
         GameSettings.jvmArgs.save(jvmArgs.replace(arg, ""))
     }
 
+    val hasBundledPanvk = Build.VERSION.SDK_INT >= PANVK_MIN_API &&
+        gpuInfo != null &&
+        gpuInfo.supportsPanvk &&
+        gpuInfo.hasMaliDeviceNode &&
+        File(context.applicationInfo.nativeLibraryDir, BUILTIN_PANVK_LIBRARY).isFile
+
     if (RendererSettings.renderer.getValue().isEmpty() && gpuInfo != null && gpuInfo.isMali) {
         runCatching {
             RendererSettings.renderer.save(MobileGluesRenderer.getUniqueIdentifier())
-            RendererSettings.zinkPreferSystemDriver.save(true)
+            RendererSettings.zinkPreferSystemDriver.save(!hasBundledPanvk)
+            if (hasBundledPanvk) {
+                RendererSettings.vulkanDriver.save(BUILTIN_PANVK_DRIVER_ID)
+                RendererSettings.panvkBundleInitialized.save(true)
+            }
             MaliRendererAdvisor.applyMobileGluesPreset(
                 gpuInfo = gpuInfo,
                 vulkanCaps = null,
                 store = GlobalRendererConfigStore
             )
+        }
+    } else if (hasBundledPanvk && !RendererSettings.panvkBundleInitialized.getValue()) {
+        runCatching {
+            if (RendererSettings.vulkanDriver.getValue() == RendererSettings.vulkanDriver.defaultValue) {
+                RendererSettings.vulkanDriver.save(BUILTIN_PANVK_DRIVER_ID)
+                RendererSettings.zinkPreferSystemDriver.save(false)
+            }
+            RendererSettings.panvkBundleInitialized.save(true)
         }
     }
 }

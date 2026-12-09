@@ -186,8 +186,8 @@ class VulkanCheckerViewModel: ViewModel() {
     }
 
     private fun useTurnip(version: Version, driver: Driver): Boolean {
-        // 选择驱动插件且未要求使用系统驱动时，才按 Turnip 环境检测
-        return !driver.isLauncher && !version.isZinkPreferSystemDriverEnabled()
+        // 选择非内置驱动或内置 PanVK 且未要求使用系统驱动时，走自定义 Vulkan 驱动检测
+        return driver.usesCustomDriverLoader && !version.isZinkPreferSystemDriverEnabled()
     }
 
     private suspend fun doCheck(useTurnip: Boolean, driver: Driver): VulkanCapabilities? {

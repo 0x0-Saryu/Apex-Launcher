@@ -121,4 +121,9 @@ object RendererSettings : SettingsRegistry() {
      * Zink: optional ZINK_DESCRIPTORS=lazy override for Mali CPU/descriptor benchmarking vs Mesa default "auto"
      */
     val zinkLazyDescriptors = boolSetting("zinkLazyDescriptors", false)
+
+    /**
+     * Tracks one-shot migration from default Turnip to bundled PanVK on compatible Android 12+ Mali devices.
+     */
+    val panvkBundleInitialized = boolSetting("panvkBundleInitialized", false)
 }

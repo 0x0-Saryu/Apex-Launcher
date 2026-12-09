@@ -93,7 +93,7 @@ fun GpuDiagnosticsCard(
         value = withContext(Dispatchers.IO) {
             val gpu = GpuDetector.detectGpu()
             val driver = DriverPluginManager.getDriver(selectedDriverId)
-            val useCustomDriver = !driver.isLauncher && !preferSystemDriver
+            val useCustomDriver = driver.usesCustomDriverLoader && !preferSystemDriver
             val panvkActive = useCustomDriver && driver.isPanvk && gpu.isMali
             val vulkan = runCatching {
                 val probeCacheDir = File(context.cacheDir, "vulkan_probe").apply { mkdirs() }

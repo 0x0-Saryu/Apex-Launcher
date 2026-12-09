@@ -210,7 +210,7 @@ class GameLauncher(
 
         val selectedDriver = DriverPluginManager.getDriver(version.getDriver())
         envMap["DRIVER_PATH"] = selectedDriver.effectiveSearchPath(PathManager.DIR_NATIVE_LIB)
-        if (!selectedDriver.isLauncher && selectedDriver.libraryName.isNotBlank()) {
+        if (selectedDriver.usesCustomDriverLoader && selectedDriver.libraryName.isNotBlank()) {
             envMap["CUSTOM_VULKAN_DRIVER_LIB"] = selectedDriver.libraryName
         }
         envMap["POJAV_ZINK_PREFER_SYSTEM_DRIVER"] = if (version.isZinkPreferSystemDriverEnabled()) "1" else "0"

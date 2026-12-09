@@ -42,6 +42,8 @@ import java.util.zip.ZipInputStream
 
 private const val TAG = "DriverPluginManager"
 private const val IMPORTED_DRIVER_PREFIX = "zip_"
+const val BUILTIN_PANVK_DRIVER_ID = "default panvk"
+const val BUILTIN_PANVK_LIBRARY = "libvulkan_panfrost.so"
 private const val DEFAULT_MIN_DRIVER_API = 28
 private const val PANVK_MIN_API = 31
 private const val BYTES_PER_MIB = 1024L * 1024L
@@ -204,6 +206,24 @@ object DriverPluginManager: ApkPluginManager() {
                 libraryName = "libvulkan_freedreno.so"
             )
         )
+        val bundledPanvk = File(applicationInfo.nativeLibraryDir, BUILTIN_PANVK_LIBRARY)
+        if (bundledPanvk.isFile) {
+            val panvkSha = runCatching { computeFileSha256Hex(bundledPanvk) }.getOrDefault("")
+            driverList.add(
+                Driver(
+                    id = BUILTIN_PANVK_DRIVER_ID,
+                    appName = "JimVulkan",
+                    appVersion = "Mesa 27.0.0-devel-r10",
+                    name = "PanVK Mali Bifrost & Valhall (Bundled)",
+                    summary = "Mesa 27.0.0-devel-r10 (kbase /dev/mali0) • Built-in • API 31+",
+                    path = applicationInfo.nativeLibraryDir,
+                    isLauncher = true,
+                    libraryName = BUILTIN_PANVK_LIBRARY,
+                    isImportedZip = false,
+                    sha256 = panvkSha,
+                )
+            )
+        }
         loadImportedDrivers(context)
     }
 

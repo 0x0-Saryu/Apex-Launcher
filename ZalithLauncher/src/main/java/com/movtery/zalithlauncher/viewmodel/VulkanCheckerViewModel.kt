@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.viewmodel
 
+import android.os.Build
 import androidx.annotation.Keep
 import androidx.lifecycle.ViewModel
 import com.movtery.zalithlauncher.game.plugin.driver.Driver
@@ -27,7 +28,9 @@ import com.movtery.zalithlauncher.game.version.installed.utils.isLowerVer
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.launcherMMKV
 import com.movtery.zalithlauncher.ui.vulkan_checker.VCOperation
+import com.movtery.zalithlauncher.ui.vulkan_checker.VulkanUnsupportedReason
 import com.movtery.zalithlauncher.utils.GSON
+import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.device.VulkanCapabilities
 import com.movtery.zalithlauncher.utils.device.VulkanChecker
 import com.movtery.zalithlauncher.utils.device.VulkanRequirements
@@ -48,6 +51,14 @@ import kotlin.coroutines.resume
 
 private const val TAG = "VulkanCheckerViewModel"
 private const val KEY_VULKAN_CHECK_RECORD = "vulkanCheckRecord"
+private const val PANVK_MIN_API = 31
+
+data class VulkanCheckOutcome(
+    val capabilities: VulkanCapabilities?,
+    val useTurnip: Boolean,
+    val unsupportedReason: VulkanUnsupportedReason? = null,
+    val gpuGenerationName: String? = null,
+)
 
 @Keep
 data class VulkanCheckRecord(
@@ -102,10 +113,32 @@ class VulkanCheckerViewModel: ViewModel() {
     }
 
     suspend fun check(version: Version): Pair<VulkanCapabilities?, Boolean> {
+        val outcome = checkWithOutcome(version)
+        return outcome.capabilities to outcome.useTurnip
+    }
+
+    suspend fun checkWithOutcome(version: Version): VulkanCheckOutcome {
         return mutex.withLock {
             val driver = DriverPluginManager.getDriver(version.getDriver())
             val useTurnip = useTurnip(version, driver)
-            val capabilities = doCheck(useTurnip, driver)
+            val gpu = GpuDetector.detectGpu()
+            val earlyUnsupported = when {
+                useTurnip && driver.isPanvk && Build.VERSION.SDK_INT < PANVK_MIN_API ->
+                    VulkanUnsupportedReason.PANVK_MIN_API_31
+                useTurnip && driver.isPanvk && gpu.isMali && !gpu.supportsPanvk ->
+                    VulkanUnsupportedReason.MIDGARD_NO_PANVK
+                else -> null
+            }
+            val capabilities = if (earlyUnsupported == null) {
+                doCheck(useTurnip, driver)
+            } else {
+                null
+            }
+            val finalReason = earlyUnsupported ?: if (capabilities == null && gpu.isMali && !gpu.supportsPanvk) {
+                VulkanUnsupportedReason.MALI_GENERATION_UNSUPPORTED
+            } else {
+                null
+            }
             saveRecord(
                 VulkanCheckRecord(
                     useTurnip = useTurnip,
@@ -117,7 +150,12 @@ class VulkanCheckerViewModel: ViewModel() {
                     version = VulkanRequirements.VULKAN_REQUIREMENTS_VERSION
                 )
             )
-            capabilities to useTurnip
+            VulkanCheckOutcome(
+                capabilities = capabilities,
+                useTurnip = useTurnip,
+                unsupportedReason = finalReason,
+                gpuGenerationName = if (gpu.isMali) gpu.maliGeneration.displayName else null,
+            )
         }
     }
 

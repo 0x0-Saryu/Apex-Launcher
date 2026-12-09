@@ -45,7 +45,7 @@ object PanfrostRenderer : ConfigurableRenderer {
             title = R.string.renderer_config_panfrost_single_cache_title,
             description = R.string.renderer_config_panfrost_single_cache_desc,
             default = true,
-            target = ConfigTarget.Environment("MESA_DISK_CACHE_SINGLE_FILE"),
+            target = ConfigTarget.Environment("MESA_DISK_CACHE_DATABASE"),
         )
         entry(
             SingleChoiceEntry(

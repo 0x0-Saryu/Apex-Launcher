@@ -22,6 +22,7 @@ class MaliGpuTuningTest {
         assertEquals(ConfigScalar.IntValue(2), preset.mobileGluesOverrides["enableANGLE"])
         assertEquals(ConfigScalar.BooleanValue(false), preset.mobileGluesOverrides["enableExtComputeShader"])
         assertEquals(ConfigScalar.BooleanValue(true), preset.mobileGluesOverrides["angleDepthClearFixMode"])
+        assertTrue(MaliAdvisoryKey.PANVK_UNSUPPORTED_MIDGARD in preset.advisoryKeys)
     }
 
     @Test
@@ -86,10 +87,10 @@ class MaliGpuTuningTest {
             panvkActive = false,
         )
 
-        assertEquals(640, preset.recommendedMaxHeapMb)
+        assertEquals(768, preset.recommendedMaxHeapMb)
         assertTrue(MaliAdvisoryKey.LOW_RAM_MALI_HEAP_CAP in preset.advisoryKeys)
         assertTrue(MaliAdvisoryKey.PANVK_SUPPORTED in preset.advisoryKeys)
-        assertEquals(560, MaliRendererAdvisor.recommendedHeapCapMb(gpu, 2900))
+        assertEquals(640, MaliRendererAdvisor.recommendedHeapCapMb(gpu, 2900))
         assertEquals(null, MaliRendererAdvisor.recommendedHeapCapMb(gpu, 8192))
     }
 

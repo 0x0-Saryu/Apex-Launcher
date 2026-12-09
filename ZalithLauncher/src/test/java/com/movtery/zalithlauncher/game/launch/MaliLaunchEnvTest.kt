@@ -21,7 +21,7 @@ class MaliLaunchEnvTest {
 
         assertEquals("1", env["POJAV_ZINK_PREFER_SYSTEM_DRIVER"])
         assertEquals("lazy", env["ZINK_DESCRIPTORS"])
-        assertEquals("1", env["MESA_DISK_CACHE_SINGLE_FILE"])
+        assertEquals("1", env["MESA_DISK_CACHE_DATABASE"])
         assertEquals("/tmp/cache", env["MESA_SHADER_CACHE_DIR"])
     }
 

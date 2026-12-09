@@ -127,7 +127,21 @@ fun VulkanChecker(
                                 ) {
                                     val data = operation.data
                                     if (data == null) {
-                                        Text(text = stringResource(R.string.game_vulkan_check_failed))
+                                        val failureText = when (operation.unsupportedReason) {
+                                            VulkanUnsupportedReason.MIDGARD_NO_PANVK -> stringResource(
+                                                R.string.game_vulkan_check_unsupported_panvk_midgard,
+                                                operation.gpuGenerationName ?: "Mali Midgard"
+                                            )
+                                            VulkanUnsupportedReason.PANVK_MIN_API_31 -> stringResource(
+                                                R.string.game_vulkan_check_unsupported_panvk_api
+                                            )
+                                            VulkanUnsupportedReason.MALI_GENERATION_UNSUPPORTED -> stringResource(
+                                                R.string.game_vulkan_check_unsupported_mali_gen,
+                                                operation.gpuGenerationName ?: "ARM Mali"
+                                            )
+                                            null -> stringResource(R.string.game_vulkan_check_failed)
+                                        }
+                                        Text(text = failureText)
                                     } else {
                                         val profiles = data.profileSupport()
 

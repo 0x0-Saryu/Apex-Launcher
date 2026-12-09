@@ -1719,7 +1719,8 @@
     <string name="apex_gpu_note_dri_missing">Node kernel /dev/dri tidak tersedia; Panfrost memerlukan kernel kustom atau akses root.</string>
     <string name="apex_gpu_note_panvk_supported">PanVK (Mesa Vulkan lewat /dev/mali0 kbase) didukung di Android 12+. Impor ZIP driver JimVulkan/mali-panvk dan matikan override driver sistem untuk memakai Zink/Vulkan penuh.</string>
     <string name="apex_gpu_note_panvk_active">PanVK (Mesa Vulkan lewat /dev/mali0) aktif dengan cache shader disk.</string>
-    <string name="apex_gpu_note_low_ram_heap">Perangkat memiliki RAM terpadu &lt;=4 GB: jaga heap Java Minecraft di kisaran %1$d MB agar memori GPU Mali tidak terkena OOM saat memuat world.</string>
+    <string name="apex_gpu_note_panvk_unsupported_midgard">PanVK tidak didukung di %1$s; gunakan MobileGlues atau Panfrost DRM.</string>
+    <string name="apex_gpu_note_low_ram_heap">Perangkat memiliki RAM terpadu &lt;=4 GB: baseline awal heap Java disarankan %1$d MB agar memori GPU Mali tidak mudah terkena OOM (tetap bisa dinaikkan di pengaturan RAM untuk mod berat).</string>
     <string name="apex_gpu_note_panfrost_midgard_v4">Midgard v4 (Mali-T6xx/T720) mendukung OpenGL 2.1 / GLES 2.0 di Panfrost; matikan gl3 jika muncul error shader.</string>
     <string name="apex_gpu_panvk_no_mediump_title">PanVK: Matikan mediump 16-bit</string>
     <string name="apex_gpu_panvk_no_mediump_summary">Kompilasi shader mediump di presisi 32-bit (PANVK_NO_MEDIUMP=1) bila muncul artefak cahaya atau air.</string>
@@ -1735,7 +1736,11 @@
     <string name="apex_driver_import_success">Driver berhasil diimpor: %1$s</string>
     <string name="apex_driver_import_failed">Gagal mengimpor ZIP driver: %1$s</string>
     <string name="apex_driver_min_api_warning">Perlu Android API %1$d+</string>
+    <string name="apex_driver_sha256">SHA-256: %1$s</string>
     <string name="apex_driver_delete_imported">Hapus driver impor</string>
+    <string name="game_vulkan_check_unsupported_panvk_midgard">PanVK tidak didukung di %1$s (GPU Midgard tidak memiliki driver PanVK). Gunakan MobileGlues atau Panfrost DRM.</string>
+    <string name="game_vulkan_check_unsupported_panvk_api">PanVK membutuhkan Android 12 (API 31) atau lebih baru.</string>
+    <string name="game_vulkan_check_unsupported_mali_gen">Vulkan tidak didukung pada generasi GPU ini (%1$s).</string>
     <string name="apex_guide_step_download_title">Pasang &amp; mainkan Minecraft</string>
     <string name="apex_guide_step_download_body">Ketuk di sini untuk mengunduh versi Minecraft pertama atau meluncurkan profil yang aktif.</string>
     <string name="apex_guide_step_account_title">Akun &amp; Google Drive</string>

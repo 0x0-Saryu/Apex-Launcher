@@ -31,14 +31,14 @@ class Driver(
     val isLauncher: Boolean,
     val libraryName: String = "",
     val isImportedZip: Boolean = false,
+    val sha256: String = "",
 ): ApkPlugin(
     packageName = id,
     appName = appName,
     appVersion = appVersion
 ), Plugin {
     val isPanvk: Boolean
-        get() = libraryName.contains("panfrost", ignoreCase = true) ||
-            name.contains("PanVK", ignoreCase = true)
+        get() = isPanvkDriverDescriptor(libraryName = libraryName, driverName = name)
 
     fun effectiveSearchPath(appNativeLibDir: String): String {
         if (path.isBlank() || path == appNativeLibDir || appNativeLibDir.isBlank()) return path
@@ -48,3 +48,10 @@ class Driver(
     override fun getIdentifier(): String = id
     override fun getNativeLibPath(): String = path
 }
+
+/**
+ * Identifies whether a Vulkan driver metadata descriptor targets PanVK / Panfrost.
+ */
+fun isPanvkDriverDescriptor(libraryName: String, driverName: String): Boolean =
+    libraryName.contains("panfrost", ignoreCase = true) ||
+        driverName.contains("PanVK", ignoreCase = true)

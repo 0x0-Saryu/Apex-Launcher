@@ -882,6 +882,12 @@
     <string name="game_vulkan_check_item_missing">" (missing)"</string>
     <!-- Message in the Vulkan check dialog when the device capabilities cannot be read -->
     <string name="game_vulkan_check_failed">Unable to retrieve the Vulkan capabilities of this device</string>
+    <!-- Message shown when PanVK is selected on a Midgard Mali GPU that lacks PanVK support -->
+    <string name="game_vulkan_check_unsupported_panvk_midgard">PanVK is not supported on %1$s (Midgard GPUs have no PanVK driver). Use MobileGlues or Panfrost DRM instead.</string>
+    <!-- Message shown when PanVK is checked on Android versions below API 31 -->
+    <string name="game_vulkan_check_unsupported_panvk_api">PanVK requires Android 12 (API 31) or newer.</string>
+    <!-- Message shown when Vulkan probing fails on a Mali generation without hardware Vulkan driver support -->
+    <string name="game_vulkan_check_unsupported_mali_gen">Vulkan is not supported on this GPU generation (%1$s).</string>
     <!-- Summary in the Vulkan check dialog when only some Minecraft versions are supported -->
     <string name="game_vulkan_check_partial">Your device can only run some Minecraft versions with Vulkan:</string>
     <!-- Section header in the Vulkan check dialog, above the Vulkan extensions list -->
@@ -3329,7 +3335,8 @@
     <string name="apex_gpu_note_dri_missing">Kernel /dev/dri render node unavailable; Panfrost requires custom kernel or root.</string>
     <string name="apex_gpu_note_panvk_supported">PanVK (Mesa Vulkan over /dev/mali0 kbase) supported on Android 12+. Import JimVulkan/mali-panvk driver ZIP and disable system driver override to enable.</string>
     <string name="apex_gpu_note_panvk_active">PanVK (Mesa Vulkan over /dev/mali0) is active with disk shader cache enabled.</string>
-    <string name="apex_gpu_note_low_ram_heap">Device has &lt;=4 GB unified RAM: keep Minecraft Java heap near %1$d MB so Mali GPU memory allocations are not killed during world loading.</string>
+    <string name="apex_gpu_note_panvk_unsupported_midgard">PanVK is not supported on %1$s; use MobileGlues or Panfrost DRM instead.</string>
+    <string name="apex_gpu_note_low_ram_heap">Device has &lt;=4 GB unified RAM: starting Java heap baseline is %1$d MB so Mali GPU memory is less likely to trigger OOM (you can raise it in RAM settings for heavy mods).</string>
     <string name="apex_gpu_note_panfrost_midgard_v4">Midgard v4 (Mali-T6xx/T720) supports OpenGL 2.1 / GLES 2.0 in Panfrost; disable gl3 if shader errors occur.</string>
     <string name="apex_gpu_panvk_no_mediump_title">PanVK: Disable 16-bit mediump</string>
     <string name="apex_gpu_panvk_no_mediump_summary">Compile shader mediump math at 32-bit precision (PANVK_NO_MEDIUMP=1) if lighting or water artifacts appear.</string>
@@ -3345,6 +3352,7 @@
     <string name="apex_driver_import_success">Imported driver: %1$s</string>
     <string name="apex_driver_import_failed">Failed to import driver ZIP: %1$s</string>
     <string name="apex_driver_min_api_warning">Requires Android API %1$d+</string>
+    <string name="apex_driver_sha256">SHA-256: %1$s</string>
     <string name="apex_driver_delete_imported">Delete imported driver</string>
     <string name="apex_guide_step_download_title">Install &amp; launch Minecraft</string>
     <string name="apex_guide_step_download_body">Tap here to download your first Minecraft version or launch the active profile.</string>

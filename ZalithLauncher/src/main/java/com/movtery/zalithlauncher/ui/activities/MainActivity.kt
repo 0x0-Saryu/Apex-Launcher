@@ -591,8 +591,15 @@ class MainActivity : BaseAppCompatActivity() {
      */
     private suspend fun checkVulkan(version: Version) {
         withContext(Dispatchers.Main) {
-            val (result, useTurnip) = vulkanCheckerViewModel.check(version)
-            vulkanCheckerViewModel.changeOperation(VCOperation.Result(result, useTurnip))
+            val outcome = vulkanCheckerViewModel.checkWithOutcome(version)
+            vulkanCheckerViewModel.changeOperation(
+                VCOperation.Result(
+                    data = outcome.capabilities,
+                    useTurnip = outcome.useTurnip,
+                    unsupportedReason = outcome.unsupportedReason,
+                    gpuGenerationName = outcome.gpuGenerationName,
+                )
+            )
         }
     }
 

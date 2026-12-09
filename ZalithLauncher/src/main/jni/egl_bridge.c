@@ -181,7 +181,7 @@ int pojavInitOpenGL() {
         pojav_environ->config_renderer = RENDERER_VK_ZINK;
         setenv("GALLIUM_DRIVER", "panfrost", 1);
         setenv("MESA_ANDROID_NO_KMS_SWRAST", "1", 1);
-        setenv("MESA_DISK_CACHE_SINGLE_FILE", "1", 0);
+        setenv("MESA_DISK_CACHE_DATABASE", "1", 0);
         set_osm_bridge_tbl();
     }
 

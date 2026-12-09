@@ -351,6 +351,8 @@ private fun resolveAdvisoryText(
     MaliAdvisoryKey.DRI_MISSING -> stringResource(R.string.apex_gpu_note_dri_missing)
     MaliAdvisoryKey.PANVK_SUPPORTED -> stringResource(R.string.apex_gpu_note_panvk_supported)
     MaliAdvisoryKey.PANVK_ACTIVE -> stringResource(R.string.apex_gpu_note_panvk_active)
+    MaliAdvisoryKey.PANVK_UNSUPPORTED_MIDGARD ->
+        stringResource(R.string.apex_gpu_note_panvk_unsupported_midgard, gpu.maliGeneration.displayName)
     MaliAdvisoryKey.LOW_RAM_MALI_HEAP_CAP ->
         stringResource(R.string.apex_gpu_note_low_ram_heap, heapCapMb ?: DEFAULT_LOW_RAM_HINT_MB)
     MaliAdvisoryKey.PANFROST_MIDGARD_V4_GLES2 -> stringResource(R.string.apex_gpu_note_panfrost_midgard_v4)
@@ -412,4 +414,4 @@ private fun DiagnosticRow(
 }
 
 private const val GPU_CARD_BORDER_ALPHA = 0.28f
-private const val DEFAULT_LOW_RAM_HINT_MB = 640
+private const val DEFAULT_LOW_RAM_HINT_MB = 768

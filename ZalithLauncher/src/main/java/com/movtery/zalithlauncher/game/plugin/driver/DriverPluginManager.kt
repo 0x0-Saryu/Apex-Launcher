@@ -29,16 +29,25 @@ import com.movtery.zalithlauncher.game.plugin.cacheAppIcon
 import com.movtery.zalithlauncher.path.GLOBAL_JSON
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.RendererSettings
+import com.movtery.zalithlauncher.utils.device.GpuDetector
+import com.movtery.zalithlauncher.utils.device.GpuInfo
 import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.serialization.Serializable
 import org.apache.commons.io.FileUtils
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 private const val TAG = "DriverPluginManager"
 private const val IMPORTED_DRIVER_PREFIX = "zip_"
 private const val DEFAULT_MIN_DRIVER_API = 28
+private const val PANVK_MIN_API = 31
+private const val BYTES_PER_MIB = 1024L * 1024L
+private const val MAX_DRIVER_META_BYTES = BYTES_PER_MIB
+private const val MAX_DRIVER_SO_BYTES = 64L * BYTES_PER_MIB
+private const val COPY_BUFFER_BYTES = 8192
 
 @Serializable
 data class ImportedDriverMeta(
@@ -69,12 +78,109 @@ fun parseImportedDriverMeta(jsonText: String): ImportedDriverMeta {
 }
 
 /**
+ * Safely extracts `meta.json` and `.so` libraries from a driver ZIP while blocking zip-slip paths and oversized payloads.
+ */
+fun extractSafeDriverEntries(
+    zipStream: InputStream,
+    stagingDir: File,
+    maxMetaBytes: Long = MAX_DRIVER_META_BYTES,
+    maxSoBytes: Long = MAX_DRIVER_SO_BYTES,
+): List<File> {
+    val stagingCanonical = stagingDir.canonicalFile
+    val extracted = mutableListOf<File>()
+    ZipInputStream(zipStream.buffered()).use { zip ->
+        while (true) {
+            val entry = zip.nextEntry ?: break
+            val rawName = entry.name
+            require(
+                !rawName.contains("..") &&
+                    !rawName.startsWith("/") &&
+                    !rawName.contains("\\")
+            ) {
+                "Unsafe path in driver archive: $rawName"
+            }
+            if (!entry.isDirectory) {
+                val fileName = File(rawName).name
+                if (fileName.isNotBlank() && (fileName == "meta.json" || fileName.endsWith(".so"))) {
+                    val outFile = File(stagingDir, fileName)
+                    val outCanonical = outFile.canonicalFile
+                    require(outCanonical.parentFile == stagingCanonical) {
+                        "Resolved driver entry escapes staging directory: $rawName"
+                    }
+                    val limit = if (fileName == "meta.json") maxMetaBytes else maxSoBytes
+                    FileOutputStream(outFile).use { out ->
+                        copyBounded(zip, out, limit, fileName)
+                    }
+                    extracted += outFile
+                }
+            }
+            zip.closeEntry()
+        }
+    }
+    return extracted
+}
+
+private fun copyBounded(
+    input: InputStream,
+    output: FileOutputStream,
+    maxBytes: Long,
+    entryLabel: String,
+) {
+    val buffer = ByteArray(COPY_BUFFER_BYTES)
+    var total = 0L
+    while (true) {
+        val read = input.read(buffer)
+        if (read < 0) break
+        total += read
+        require(total <= maxBytes) {
+            "Driver archive entry '$entryLabel' exceeds ${maxBytes / BYTES_PER_MIB} MB safety limit."
+        }
+        output.write(buffer, 0, read)
+    }
+}
+
+/**
+ * Computes lowercase SHA-256 hex digest of a binary file for display and verification.
+ */
+fun computeFileSha256Hex(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(COPY_BUFFER_BYTES)
+    file.inputStream().buffered().use { input ->
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            digest.update(buffer, 0, read)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+/**
  * FCL & custom AdrenoTools/PanVK Vulkan driver manager.
  */
 object DriverPluginManager: ApkPluginManager() {
     private val driverList: MutableList<Driver> = mutableListOf()
 
     fun getDriverList(): List<Driver> = driverList.toList()
+
+    /**
+     * Returns drivers compatible with the detected GPU generation and Android API level.
+     */
+    fun getCompatibleDriverList(
+        gpuInfo: GpuInfo = GpuDetector.detectGpu(),
+        sdkInt: Int = Build.VERSION.SDK_INT,
+    ): List<Driver> = driverList.filter { isCompatibleWithDevice(it, gpuInfo, sdkInt) }
+
+    fun isCompatibleWithDevice(
+        driver: Driver,
+        gpuInfo: GpuInfo = GpuDetector.detectGpu(),
+        sdkInt: Int = Build.VERSION.SDK_INT,
+    ): Boolean {
+        if (!driver.isPanvk) return true
+        if (sdkInt < PANVK_MIN_API) return false
+        if (gpuInfo.isMali && !gpuInfo.supportsPanvk) return false
+        return true
+    }
 
     fun getDriver(driverId: String): Driver =
         driverList.find { it.id == driverId } ?: driverList[0]
@@ -114,6 +220,7 @@ object DriverPluginManager: ApkPluginManager() {
             val id = "$IMPORTED_DRIVER_PREFIX${dir.name}"
             if (driverList.any { it.id == id }) continue
 
+            val sha256 = runCatching { computeFileSha256Hex(libFile) }.getOrDefault("")
             val versionText = meta.driverVersion.ifBlank { meta.packageVersion }
             val summaryText = listOfNotNull(
                 meta.vendor.takeIf { it.isNotBlank() },
@@ -134,7 +241,8 @@ object DriverPluginManager: ApkPluginManager() {
                     path = dir.absolutePath,
                     isLauncher = false,
                     libraryName = meta.libraryName,
-                    isImportedZip = true
+                    isImportedZip = true,
+                    sha256 = sha256,
                 )
             )
         }
@@ -152,24 +260,7 @@ object DriverPluginManager: ApkPluginManager() {
             val stream = context.contentResolver.openInputStream(uri)
                 ?: error("Unable to open selected driver archive.")
             stream.use { input ->
-                ZipInputStream(input.buffered()).use { zip ->
-                    while (true) {
-                        val entry = zip.nextEntry ?: break
-                        if (!entry.isDirectory) {
-                            val fileName = File(entry.name).name
-                            if (fileName.isNotBlank() &&
-                                !entry.name.contains("..") &&
-                                (fileName == "meta.json" || fileName.endsWith(".so"))
-                            ) {
-                                val outFile = File(stagingDir, fileName)
-                                FileOutputStream(outFile).use { out ->
-                                    zip.copyTo(out)
-                                }
-                            }
-                        }
-                        zip.closeEntry()
-                    }
-                }
+                extractSafeDriverEntries(input, stagingDir)
             }
 
             val metaFile = File(stagingDir, "meta.json")
@@ -178,10 +269,17 @@ object DriverPluginManager: ApkPluginManager() {
             require(Build.VERSION.SDK_INT >= meta.minApi) {
                 "Driver requires Android API ${meta.minApi}+ (device is API ${Build.VERSION.SDK_INT})."
             }
+            val gpuInfo = GpuDetector.detectGpu()
+            if (isPanvkDriverDescriptor(meta.libraryName, meta.name) && gpuInfo.isMali && !gpuInfo.supportsPanvk) {
+                throw IllegalArgumentException(
+                    "PanVK is not supported on ${gpuInfo.maliGeneration.displayName}; Bifrost/Valhall/5th-Gen Mali is required."
+                )
+            }
             val libFile = File(stagingDir, meta.libraryName)
             require(libFile.isFile && libFile.length() > 0L) {
                 "Missing ${meta.libraryName} inside driver archive."
             }
+            val sha256 = computeFileSha256Hex(libFile)
 
             val safeSlug = meta.name
                 .replace(Regex("""[^A-Za-z0-9._-]+"""), "_")
@@ -200,7 +298,7 @@ object DriverPluginManager: ApkPluginManager() {
 
             initDriver(context)
             return getDriver("$IMPORTED_DRIVER_PREFIX$safeSlug").also {
-                Logger.info(TAG, "Imported custom Vulkan driver: ${it.name} (${it.libraryName})")
+                Logger.info(TAG, "Imported custom Vulkan driver: ${it.name} (${it.libraryName}, sha256=$sha256)")
             }
         } finally {
             FileUtils.deleteQuietly(stagingDir)

@@ -34,8 +34,8 @@ private const val CACHE_SIZE_FIFTH_GEN_MB = 128
 private const val CACHE_SIZE_DEFAULT_MB = 64
 private const val LOW_RAM_3GB_THRESHOLD_MB = 3200
 private const val LOW_RAM_4GB_THRESHOLD_MB = 4300
-private const val LOW_RAM_3GB_MALI_HEAP_MB = 560
-private const val LOW_RAM_4GB_MALI_HEAP_MB = 640
+private const val LOW_RAM_3GB_MALI_HEAP_MB = 640
+private const val LOW_RAM_4GB_MALI_HEAP_MB = 768
 private const val MALI_PANVK_MIN_API = 31
 
 enum class MaliAdvisoryKey {
@@ -51,6 +51,7 @@ enum class MaliAdvisoryKey {
     DRI_MISSING,
     PANVK_SUPPORTED,
     PANVK_ACTIVE,
+    PANVK_UNSUPPORTED_MIDGARD,
     LOW_RAM_MALI_HEAP_CAP,
     PANFROST_MIDGARD_V4_GLES2
 }
@@ -192,9 +193,12 @@ object MaliRendererAdvisor {
         } else if (gpuInfo.supportsPanvk && gpuInfo.hasMaliDeviceNode && androidApiLevel >= MALI_PANVK_MIN_API) {
             notes += "Device supports stock-kernel PanVK (/dev/mali0 kbase, Android 12+)."
             advisoryKeys += MaliAdvisoryKey.PANVK_SUPPORTED
+        } else if (!gpuInfo.supportsPanvk && gpuInfo.maliArchitecture == MaliArchitecture.MIDGARD) {
+            notes += "PanVK is not supported on ${gpuInfo.maliGeneration.displayName}; use MobileGlues or Panfrost DRM."
+            advisoryKeys += MaliAdvisoryKey.PANVK_UNSUPPORTED_MIDGARD
         }
         if (heapCapMb != null) {
-            notes += "Unified Mali GPU memory on <=4 GB RAM: cap Minecraft heap around ${heapCapMb} MB to avoid OOM kills."
+            notes += "Unified Mali memory on <=4 GB RAM: starting heap baseline ${heapCapMb} MB (editable in RAM settings)."
             advisoryKeys += MaliAdvisoryKey.LOW_RAM_MALI_HEAP_CAP
         }
         if (gpuInfo.hasDriRenderNode) {
@@ -225,8 +229,8 @@ object MaliRendererAdvisor {
     }
 
     /**
-     * Unified memory protection per `JimVulkan/mali-panvk`: on <= 4 GB phones GPU allocations share
-     * system RAM with the JVM heap, so keeping heap around ~560-640 MB prevents world-load LMK kills.
+     * Unified memory starting baseline on <= 4 GB phones where Mali GPU allocations share system RAM
+     * with the JVM heap. Kept editable in game settings so heavy modpacks can raise it if needed.
      */
     fun recommendedHeapCapMb(gpuInfo: GpuInfo, totalMemoryMb: Int): Int? {
         if (!gpuInfo.isMali || totalMemoryMb <= 0) return null
@@ -250,7 +254,7 @@ object MaliRendererAdvisor {
                 put("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1")
             }
             put("MESA_SHADER_CACHE_DISABLE", "false")
-            put("MESA_DISK_CACHE_SINGLE_FILE", "1")
+            put("MESA_DISK_CACHE_DATABASE", "1")
             put("MESA_SHADER_CACHE_MAX_SIZE", "256M")
             if (cacheDirPath.isNotBlank()) {
                 put("MESA_SHADER_CACHE_DIR", cacheDirPath)
@@ -283,7 +287,7 @@ object MaliRendererAdvisor {
                 if (useCustomPanvkDriver) "0" else "1"
             )
             put("ZINK_DESCRIPTORS", "lazy")
-            put("MESA_DISK_CACHE_SINGLE_FILE", "1")
+            put("MESA_DISK_CACHE_DATABASE", "1")
             put("MESA_SHADER_CACHE_MAX_SIZE", "256M")
             if (cacheDirPath.isNotBlank()) {
                 put("MESA_SHADER_CACHE_DIR", cacheDirPath)

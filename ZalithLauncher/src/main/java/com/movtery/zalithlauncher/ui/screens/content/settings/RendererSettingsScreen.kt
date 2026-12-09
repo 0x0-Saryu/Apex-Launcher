@@ -284,10 +284,10 @@ fun RendererSettingsScreen(
                     val driverContext = LocalContext.current
                     val driverScope = rememberCoroutineScope()
                     var driverRevision by remember { mutableIntStateOf(0) }
-                    val driverList = remember(driverRevision) { DriverPluginManager.getDriverList() }
+                    val driverList = remember(driverRevision) { DriverPluginManager.getCompatibleDriverList() }
                     val selectedDriverId = RendererSettings.vulkanDriver.state
                     val selectedDriver = remember(driverList, selectedDriverId) {
-                        driverList.find { it.id == selectedDriverId }
+                        DriverPluginManager.getDriverList().find { it.id == selectedDriverId }
                     }
                     val importDriverLauncher = rememberLauncherForActivityResult(
                         contract = ActivityResultContracts.OpenDocument()
@@ -562,14 +562,27 @@ fun RendererSummaryLayout(renderer: LoadedRenderer) {
 @Composable
 fun DriverSummaryLayout(driver: Driver) {
     with(driver) {
-        summary?.let { text ->
-            Text(
-                modifier = Modifier.alpha(0.7f),
-                text = text, style = MaterialTheme.typography.labelSmall
-            )
+        Column {
+            summary?.let { text ->
+                Text(
+                    modifier = Modifier.alpha(DRIVER_SUMMARY_ALPHA),
+                    text = text,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+            if (sha256.isNotBlank()) {
+                Text(
+                    modifier = Modifier.alpha(DRIVER_SUMMARY_ALPHA),
+                    text = stringResource(R.string.apex_driver_sha256, sha256.take(DRIVER_SHA_PREVIEW_LENGTH)),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
         }
     }
 }
+
+private const val DRIVER_SUMMARY_ALPHA = 0.7f
+private const val DRIVER_SHA_PREVIEW_LENGTH = 16
 
 @Composable
 private fun CustomResolutionSettingsCard(

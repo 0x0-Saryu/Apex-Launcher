@@ -152,7 +152,7 @@ class MaliOfficialVariantsAndRendererMatrixTest {
             // 4) Zink env vars are populated for Mesa/Zink shader cache
             assertEquals("1", fullPreset.zinkEnv["POJAV_ZINK_PREFER_SYSTEM_DRIVER"])
             assertEquals("lazy", fullPreset.zinkEnv["ZINK_DESCRIPTORS"])
-            assertEquals("1", fullPreset.zinkEnv["MESA_DISK_CACHE_SINGLE_FILE"])
+            assertEquals("1", fullPreset.zinkEnv["MESA_DISK_CACHE_DATABASE"])
             assertEquals("/tmp/mali_cache", fullPreset.zinkEnv["MESA_SHADER_CACHE_DIR"])
 
             val launchEnv = linkedMapOf<String, String>()

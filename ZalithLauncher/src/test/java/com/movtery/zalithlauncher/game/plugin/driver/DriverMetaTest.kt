@@ -1,7 +1,17 @@
 package com.movtery.zalithlauncher.game.plugin.driver
 
+import com.movtery.zalithlauncher.utils.device.parseGpuInfo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.io.path.createTempDirectory
 
 class DriverMetaTest {
     @Test
@@ -37,5 +47,93 @@ class DriverMetaTest {
         """.trimIndent()
 
         parseImportedDriverMeta(badJson)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsZipSlipArchiveEntry() {
+        val zipBytes = ByteArrayOutputStream().use { baos ->
+            ZipOutputStream(baos).use { zip ->
+                zip.putNextEntry(ZipEntry("../../libvulkan_panfrost.so"))
+                zip.write("evil".toByteArray())
+                zip.closeEntry()
+            }
+            baos.toByteArray()
+        }
+        val dir = createTempDirectory("zip_slip_test").toFile()
+        try {
+            extractSafeDriverEntries(ByteArrayInputStream(zipBytes), dir)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOversizedSoArchiveEntry() {
+        val payload = ByteArray(2048) { 0x42 }
+        val zipBytes = ByteArrayOutputStream().use { baos ->
+            ZipOutputStream(baos).use { zip ->
+                zip.putNextEntry(ZipEntry("libvulkan_panfrost.so"))
+                zip.write(payload)
+                zip.closeEntry()
+            }
+            baos.toByteArray()
+        }
+        val dir = createTempDirectory("zip_bomb_test").toFile()
+        try {
+            extractSafeDriverEntries(ByteArrayInputStream(zipBytes), dir, maxSoBytes = 1024L)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun extractsSafeZipAndComputesSha256Digest() {
+        val soPayload = "ELF_PANVK_MOCK_BINARY".toByteArray()
+        val expectedSha = MessageDigest.getInstance("SHA-256")
+            .digest(soPayload)
+            .joinToString("") { "%02x".format(it) }
+
+        val zipBytes = ByteArrayOutputStream().use { baos ->
+            ZipOutputStream(baos).use { zip ->
+                zip.putNextEntry(ZipEntry("meta.json"))
+                zip.write("""{"name":"PanVK Test","libraryName":"libvulkan_panfrost.so","minApi":31}""".toByteArray())
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("arm64-v8a/libvulkan_panfrost.so"))
+                zip.write(soPayload)
+                zip.closeEntry()
+            }
+            baos.toByteArray()
+        }
+
+        val dir = createTempDirectory("zip_ok_test").toFile()
+        try {
+            val extracted = extractSafeDriverEntries(ByteArrayInputStream(zipBytes), dir)
+            assertEquals(2, extracted.size)
+            val soFile = File(dir, "libvulkan_panfrost.so")
+            assertTrue(soFile.isFile)
+            assertEquals(expectedSha, computeFileSha256Hex(soFile))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun panvkDriverBlockedOnMidgardAndPreApi31() {
+        val panvkDriver = Driver(
+            id = "zip_panvk",
+            appName = "JimVulkan",
+            appVersion = "1.4",
+            name = "PanVK Mali",
+            path = "/tmp/panvk",
+            isLauncher = false,
+            libraryName = "libvulkan_panfrost.so",
+            isImportedZip = true,
+        )
+        val midgard = parseGpuInfo("ARM", "Mali-T880", hasMaliDeviceNode = true)
+        val valhall = parseGpuInfo("ARM", "Mali-G78", hasMaliDeviceNode = true)
+
+        assertFalse(DriverPluginManager.isCompatibleWithDevice(panvkDriver, gpuInfo = midgard, sdkInt = 34))
+        assertFalse(DriverPluginManager.isCompatibleWithDevice(panvkDriver, gpuInfo = valhall, sdkInt = 30))
+        assertTrue(DriverPluginManager.isCompatibleWithDevice(panvkDriver, gpuInfo = valhall, sdkInt = 34))
     }
 }

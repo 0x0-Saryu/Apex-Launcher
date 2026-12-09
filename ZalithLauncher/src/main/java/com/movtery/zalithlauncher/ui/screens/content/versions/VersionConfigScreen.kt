@@ -346,7 +346,7 @@ private fun VersionConfigs(
             summary = stringResource(R.string.settings_renderer_vulkan_driver_system_summary)
         )
 
-        val drivers = DriverPluginManager.getDriverList()
+        val drivers = DriverPluginManager.getCompatibleDriverList()
         val driversIdList = getIDList(drivers) { IDItem(it.id, it.name) }
         ListSettingsCard(
             modifier = Modifier.fillMaxWidth(),

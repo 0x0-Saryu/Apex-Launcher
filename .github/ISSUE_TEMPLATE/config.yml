@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Crash Report Policy & Official Site"
+    url: "https://apex-launcher-dev.github.io/Apex-Launcher/"
+    about: "For Exit Code 0 / mod conflicts check logs with AI first; SIGSEGV / fatal errors can also be emailed to apexdevlauncher@gmail.com"
+  - name: "Latest Releases & Downloads"
+    url: "https://github.com/apex-launcher-dev/Apex-Launcher/releases"
+    about: "Download the latest Apex Launcher builds and verify your version before reporting an issue"

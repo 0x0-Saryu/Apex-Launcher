@@ -55,6 +55,7 @@ data class ApexSpacing(
     val miniArtworkSize: Dp = 46.dp,
     val meterTrackHeight: Dp = 6.dp,
     val compactBreakpoint: Dp = 600.dp,
+    val compactHeightBreakpoint: Dp = 520.dp,
 )
 
 val LocalSpacing = staticCompositionLocalOf { ApexSpacing() }

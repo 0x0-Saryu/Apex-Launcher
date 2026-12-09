@@ -19,6 +19,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,7 +78,8 @@ fun DiscordNewsCard(
     onRefresh: () -> Unit,
     onSelectItem: (NewsItem) -> Unit,
     onOpenLink: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compactMode: Boolean = false,
 ) {
     val cardContainerColor = liquidGlassContainerColor(
         baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -87,6 +89,10 @@ fun DiscordNewsCard(
         isSubSurface = true
     )
     val recessedBorder = rememberRecessedGlassBorder()
+    val visibleLimit = if (compactMode) COMPACT_VISIBLE_NEWS_ITEMS else MAX_VISIBLE_NEWS_ITEMS
+    val outerPadding = if (compactMode) MaterialTheme.spacing.md else MaterialTheme.spacing.lg
+    val sectionSpacing = if (compactMode) MaterialTheme.spacing.sm else MaterialTheme.spacing.md
+    val inviteUrl = BuildKeys.DISCORD_INVITE_URL.trim()
 
     Surface(
         modifier = modifier
@@ -105,8 +111,8 @@ fun DiscordNewsCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(MaterialTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                .padding(outerPadding),
+            verticalArrangement = Arrangement.spacedBy(sectionSpacing)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -130,10 +136,32 @@ fun DiscordNewsCard(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        if (!compactMode) {
+                            Text(
+                                text = stringResource(R.string.apex_news_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                if (inviteUrl.isNotEmpty()) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = subSurfaceColor,
+                        border = recessedBorder,
+                        modifier = Modifier.clickable { onOpenLink(inviteUrl) }
+                    ) {
                         Text(
-                            text = stringResource(R.string.apex_news_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = stringResource(R.string.apex_news_join_discord),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            modifier = Modifier.padding(
+                                horizontal = MaterialTheme.spacing.sm,
+                                vertical = MaterialTheme.spacing.xs
+                            )
                         )
                     }
                 }
@@ -197,8 +225,9 @@ fun DiscordNewsCard(
                             )
                         }
                         NewsItemsList(
-                            items = uiState.cachedItems.take(MAX_VISIBLE_NEWS_ITEMS),
+                            items = uiState.cachedItems.take(visibleLimit),
                             itemContainerColor = subSurfaceColor,
+                            compactMode = compactMode,
                             onSelectItem = onSelectItem
                         )
                         TextButton(onClick = onRefresh) {
@@ -223,17 +252,11 @@ fun DiscordNewsCard(
                         )
                     } else {
                         NewsItemsList(
-                            items = uiState.items.take(MAX_VISIBLE_NEWS_ITEMS),
+                            items = uiState.items.take(visibleLimit),
                             itemContainerColor = subSurfaceColor,
+                            compactMode = compactMode,
                             onSelectItem = onSelectItem
                         )
-                    }
-
-                    val inviteUrl = BuildKeys.DISCORD_INVITE_URL.trim()
-                    if (inviteUrl.isNotEmpty()) {
-                        OutlinedButton(onClick = { onOpenLink(inviteUrl) }) {
-                            Text(stringResource(R.string.apex_news_join_discord))
-                        }
                     }
                 }
             }
@@ -245,17 +268,27 @@ fun DiscordNewsCard(
 private fun NewsItemsList(
     items: List<NewsItem>,
     itemContainerColor: Color,
+    compactMode: Boolean,
     onSelectItem: (NewsItem) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(
+            if (compactMode) MaterialTheme.spacing.xs else MaterialTheme.spacing.sm
+        )
+    ) {
         items.forEachIndexed { index, item ->
             NewsRowItem(
                 item = item,
                 containerColor = itemContainerColor,
+                compactMode = compactMode,
                 onClick = { onSelectItem(item) }
             )
             if (index < items.lastIndex) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.primary.copy(
+                        alpha = LiquidGlassTokens.DEFAULT_SUBTLE_DIVIDER_ALPHA
+                    )
+                )
             }
         }
     }
@@ -265,6 +298,7 @@ private fun NewsItemsList(
 private fun NewsRowItem(
     item: NewsItem,
     containerColor: Color,
+    compactMode: Boolean,
     onClick: () -> Unit
 ) {
     val borderStroke = rememberRecessedGlassBorder()
@@ -277,8 +311,8 @@ private fun NewsRowItem(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(MaterialTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
+                .padding(if (compactMode) MaterialTheme.spacing.sm else MaterialTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -295,7 +329,7 @@ private fun NewsRowItem(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    maxLines = if (compactMode) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
@@ -306,17 +340,19 @@ private fun NewsRowItem(
                     text = item.summary,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = if (compactMode) 1 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
-            val publishedDate = item.publishedAtIso.take(DATE_PREFIX_LENGTH)
-            Text(
-                text = if (publishedDate.isNotBlank()) "${item.author} • $publishedDate" else item.author,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
+            if (!compactMode) {
+                val publishedDate = item.publishedAtIso.take(DATE_PREFIX_LENGTH)
+                Text(
+                    text = if (publishedDate.isNotBlank()) "${item.author} • $publishedDate" else item.author,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }
@@ -398,6 +434,7 @@ fun DiscordNewsDetailSheet(
 }
 
 private const val MAX_VISIBLE_NEWS_ITEMS = 4
+private const val COMPACT_VISIBLE_NEWS_ITEMS = 2
 private const val DATE_PREFIX_LENGTH = 10
 
 @Composable

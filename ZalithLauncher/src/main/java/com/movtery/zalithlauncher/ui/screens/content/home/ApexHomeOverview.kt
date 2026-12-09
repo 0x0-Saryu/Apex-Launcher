@@ -44,7 +44,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -136,26 +135,31 @@ fun ApexHomeOverview(
 
     val configuration = LocalConfiguration.current
     val isWide = Dp(configuration.screenWidthDp.toFloat()) >= MaterialTheme.spacing.compactBreakpoint
+    val isCompactHeight = Dp(configuration.screenHeightDp.toFloat()) < MaterialTheme.spacing.compactHeightBreakpoint
+    val outerPadding = if (isCompactHeight) MaterialTheme.spacing.md else MaterialTheme.spacing.lg
+    val sectionGap = if (isCompactHeight) MaterialTheme.spacing.md else MaterialTheme.spacing.lg
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(MaterialTheme.spacing.lg)
+            .padding(outerPadding)
     ) {
         if (isWide) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
+                verticalArrangement = Arrangement.spacedBy(sectionGap)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(sectionGap),
                     verticalAlignment = Alignment.Top
                 ) {
                     Column(
                         modifier = Modifier.weight(LEFT_PANE_WEIGHT),
-                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                        verticalArrangement = Arrangement.spacedBy(
+                            if (isCompactHeight) MaterialTheme.spacing.sm else MaterialTheme.spacing.md
+                        )
                     ) {
                         HeroLaunchCard(
                             account = account,
@@ -163,6 +167,7 @@ fun ApexHomeOverview(
                             version = version,
                             isRefreshingVersion = isRefreshingVersion,
                             gpuInfo = gpuInfo,
+                            compactMode = isCompactHeight,
                             onLaunchGame = onLaunchGame,
                             onSelectVersionClick = onSelectVersionClick,
                             onVersionSettingsClick = onVersionSettingsClick,
@@ -182,19 +187,22 @@ fun ApexHomeOverview(
                         onRefresh = onRefreshNews,
                         onSelectItem = { selectedNewsItem = it },
                         onOpenLink = onOpenLink,
+                        compactMode = isCompactHeight,
                         modifier = Modifier.weight(RIGHT_PANE_WEIGHT)
                     )
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(sectionGap),
                     verticalAlignment = Alignment.Top
                 ) {
                     SystemTelemetryCard(
+                        compactMode = isCompactHeight,
                         modifier = Modifier.weight(HALF_ROW_WEIGHT)
                     )
                     NowPlayingMediaCard(
+                        compactMode = isCompactHeight,
                         modifier = Modifier.weight(HALF_ROW_WEIGHT)
                     )
                 }
@@ -202,7 +210,7 @@ fun ApexHomeOverview(
         } else {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
+                verticalArrangement = Arrangement.spacedBy(sectionGap)
             ) {
                 HeroLaunchCard(
                     account = account,
@@ -210,6 +218,7 @@ fun ApexHomeOverview(
                     version = version,
                     isRefreshingVersion = isRefreshingVersion,
                     gpuInfo = gpuInfo,
+                    compactMode = isCompactHeight,
                     onLaunchGame = onLaunchGame,
                     onSelectVersionClick = onSelectVersionClick,
                     onVersionSettingsClick = onVersionSettingsClick,
@@ -222,13 +231,14 @@ fun ApexHomeOverview(
                     onSelectVersionClick = onSelectVersionClick,
                     onGpuSettingsClick = onGpuSettingsClick
                 )
-                SystemTelemetryCard()
-                NowPlayingMediaCard()
+                SystemTelemetryCard(compactMode = isCompactHeight)
+                NowPlayingMediaCard(compactMode = isCompactHeight)
                 DiscordNewsCard(
                     uiState = newsState,
                     onRefresh = onRefreshNews,
                     onSelectItem = { selectedNewsItem = it },
-                    onOpenLink = onOpenLink
+                    onOpenLink = onOpenLink,
+                    compactMode = isCompactHeight
                 )
             }
         }
@@ -242,6 +252,7 @@ private fun HeroLaunchCard(
     version: Version?,
     isRefreshingVersion: Boolean,
     gpuInfo: GpuInfo?,
+    compactMode: Boolean,
     onLaunchGame: (Version?) -> Unit,
     onSelectVersionClick: () -> Unit,
     onVersionSettingsClick: () -> Unit,
@@ -275,8 +286,10 @@ private fun HeroLaunchCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(MaterialTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lg)
+                .padding(if (compactMode) MaterialTheme.spacing.md else MaterialTheme.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(
+                if (compactMode) MaterialTheme.spacing.sm else MaterialTheme.spacing.lg
+            )
         ) {
             Row(
                 modifier = Modifier
@@ -297,14 +310,18 @@ private fun HeroLaunchCard(
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs)
                 ) {
                     val primaryName = account?.username
                         ?: profileState.googleProfile?.displayName
                         ?: stringResource(R.string.apex_profile_not_logged)
                     Text(
                         text = primaryName,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = if (compactMode) {
+                            MaterialTheme.typography.titleMedium
+                        } else {
+                            MaterialTheme.typography.titleLarge
+                        },
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -315,32 +332,32 @@ private fun HeroLaunchCard(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = if (compactMode) 1 else 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    gpuInfo?.let { gpu ->
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            border = recessedBorder
-                        ) {
-                            val badgeLabel = if (gpu.isMali) {
-                                gpu.rendererRaw.ifBlank { gpu.maliArchitecture.displayName }
-                            } else {
-                                gpu.vendor.displayName
-                            }
-                            Text(
-                                text = badgeLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(
-                                    horizontal = MaterialTheme.spacing.sm,
-                                    vertical = MaterialTheme.spacing.xs
-                                )
-                            )
+                }
+                gpuInfo?.let { gpu ->
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = recessedBorder
+                    ) {
+                        val badgeLabel = if (gpu.isMali) {
+                            gpu.rendererRaw.ifBlank { gpu.maliArchitecture.displayName }
+                        } else {
+                            gpu.vendor.displayName
                         }
+                        Text(
+                            text = badgeLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(
+                                horizontal = MaterialTheme.spacing.sm,
+                                vertical = MaterialTheme.spacing.xs
+                            )
+                        )
                     }
                 }
             }
@@ -355,14 +372,14 @@ private fun HeroLaunchCard(
                     LinearProgressIndicator(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(MaterialTheme.spacing.lg)
+                            .padding(MaterialTheme.spacing.md)
                     )
                 } else if (version != null && version.isValid()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = onSelectVersionClick)
-                            .padding(MaterialTheme.spacing.md),
+                            .padding(if (compactMode) MaterialTheme.spacing.sm else MaterialTheme.spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
                     ) {
@@ -434,7 +451,13 @@ private fun HeroLaunchCard(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = MaterialTheme.spacing.actionHeight)
+                    .heightIn(
+                        min = if (compactMode) {
+                            MaterialTheme.spacing.hero
+                        } else {
+                            MaterialTheme.spacing.actionHeight
+                        }
+                    )
                     .guideNode(
                         key = GuideKeys.Main.Step.VersionList,
                         holeShape = MaterialTheme.shapes.large,
@@ -552,6 +575,7 @@ private fun QuickActionsStrip(
  */
 @Composable
 private fun SystemTelemetryCard(
+    compactMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -585,8 +609,8 @@ private fun SystemTelemetryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(MaterialTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                .padding(if (compactMode) MaterialTheme.spacing.md else MaterialTheme.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -641,97 +665,106 @@ private fun SystemTelemetryCard(
                 border = recessedBorder,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(MaterialTheme.spacing.md),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                        .padding(MaterialTheme.spacing.md)
                 ) {
                     val current = telemetry
                     if (current == null) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(HALF_ROW_WEIGHT),
+                                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.apex_telemetry_ram_label),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                                 Row(
-                                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    if (current.isLowMemory) {
-                                        Text(
-                                            text = stringResource(R.string.apex_telemetry_ram_low),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    }
+                                    Text(
+                                        text = stringResource(R.string.apex_telemetry_ram_label),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (current.isLowMemory) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        maxLines = 1
+                                    )
                                     Text(
                                         text = stringResource(
                                             R.string.apex_telemetry_ram_value,
                                             formatFileSize(current.freeRamBytes),
                                             formatFileSize(current.totalRamBytes)
                                         ),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                LinearProgressIndicator(
+                                    progress = { current.usedRamRatio },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(MaterialTheme.spacing.meterTrackHeight)
+                                        .clip(MaterialTheme.shapes.small),
+                                    color = if (current.isLowMemory) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                                )
                             }
-                            LinearProgressIndicator(
-                                progress = { current.usedRamRatio },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(MaterialTheme.spacing.meterTrackHeight)
-                                    .clip(MaterialTheme.shapes.small),
-                                color = if (current.isLowMemory) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
-                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                            )
-                        }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.weight(HALF_ROW_WEIGHT),
+                                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.apex_telemetry_cpu_label),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.apex_telemetry_cpu_cores,
-                                        current.cpuUsagePercent,
-                                        current.coreCount
-                                    ),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.apex_telemetry_cpu_label),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.apex_telemetry_cpu_cores,
+                                            current.cpuUsagePercent,
+                                            current.coreCount
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = {
+                                        (current.cpuUsagePercent / LiquidGlassTokens.PERCENT_SCALE)
+                                            .coerceIn(0f, 1f)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(MaterialTheme.spacing.meterTrackHeight)
+                                        .clip(MaterialTheme.shapes.small),
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                                 )
                             }
-                            LinearProgressIndicator(
-                                progress = {
-                                    (current.cpuUsagePercent / LiquidGlassTokens.PERCENT_SCALE)
-                                        .coerceIn(0f, 1f)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(MaterialTheme.spacing.meterTrackHeight)
-                                    .clip(MaterialTheme.shapes.small),
-                                color = MaterialTheme.colorScheme.tertiary,
-                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                            )
                         }
                     }
                 }
@@ -746,6 +779,7 @@ private fun SystemTelemetryCard(
  */
 @Composable
 private fun NowPlayingMediaCard(
+    compactMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -794,8 +828,8 @@ private fun NowPlayingMediaCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(MaterialTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                .padding(if (compactMode) MaterialTheme.spacing.md else MaterialTheme.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -821,43 +855,21 @@ private fun NowPlayingMediaCard(
                     )
                 }
 
-                val statusBadge = media.playerDisplayName
-                    ?: if (media.isPlaying) {
-                        stringResource(R.string.apex_media_playing_status)
-                    } else if (media.hasTrackMetadata) {
-                        stringResource(R.string.apex_media_paused_status)
-                    } else {
-                        null
-                    }
-                statusBadge?.let { badgeText ->
+                if (!media.hasListenerPermission) {
                     Surface(
                         shape = MaterialTheme.shapes.small,
-                        color = if (media.isPlaying) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            subSurfaceColor
-                        },
+                        color = MaterialTheme.colorScheme.primaryContainer,
                         border = recessedBorder,
-                        modifier = Modifier.then(
-                            if (media.packageName != null) {
-                                Modifier.clickable {
-                                    monitor.buildOpenPlayerIntent(media.packageName)?.let { intent ->
-                                        runCatching { context.startActivity(intent) }
-                                    }
-                                }
-                            } else {
-                                Modifier
+                        modifier = Modifier.clickable {
+                            runCatching {
+                                context.startActivity(monitor.buildNotificationAccessIntent())
                             }
-                        )
+                        }
                     ) {
                         Text(
-                            text = badgeText,
+                            text = stringResource(R.string.apex_media_connect_button),
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (media.isPlaying) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(
@@ -865,6 +877,53 @@ private fun NowPlayingMediaCard(
                                 vertical = MaterialTheme.spacing.xs
                             )
                         )
+                    }
+                } else {
+                    val statusBadge = media.playerDisplayName
+                        ?: if (media.isPlaying) {
+                            stringResource(R.string.apex_media_playing_status)
+                        } else if (media.hasTrackMetadata) {
+                            stringResource(R.string.apex_media_paused_status)
+                        } else {
+                            null
+                        }
+                    statusBadge?.let { badgeText ->
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = if (media.isPlaying) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                subSurfaceColor
+                            },
+                            border = recessedBorder,
+                            modifier = Modifier.then(
+                                if (media.packageName != null) {
+                                    Modifier.clickable {
+                                        monitor.buildOpenPlayerIntent(media.packageName)?.let { intent ->
+                                            runCatching { context.startActivity(intent) }
+                                        }
+                                    }
+                                } else {
+                                    Modifier
+                                }
+                            )
+                        ) {
+                            Text(
+                                text = badgeText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (media.isPlaying) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(
+                                    horizontal = MaterialTheme.spacing.sm,
+                                    vertical = MaterialTheme.spacing.xs
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -878,7 +937,7 @@ private fun NowPlayingMediaCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(MaterialTheme.spacing.md),
+                        .padding(if (compactMode) MaterialTheme.spacing.sm else MaterialTheme.spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
                 ) {
@@ -934,7 +993,7 @@ private fun NowPlayingMediaCard(
                             text = subline,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
+                            maxLines = if (compactMode) 1 else 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -967,24 +1026,6 @@ private fun NowPlayingMediaCard(
                             )
                         }
                     }
-                }
-            }
-
-            if (!media.hasListenerPermission) {
-                OutlinedButton(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(monitor.buildNotificationAccessIntent())
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Text(
-                        text = stringResource(R.string.apex_media_connect_button),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
         }

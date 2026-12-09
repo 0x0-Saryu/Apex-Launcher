@@ -22,9 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
-import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
 
 /** 应用整体背景的颜色 */
 @Composable
@@ -42,10 +43,19 @@ fun onBackgroundColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 @Composable
 fun cardColor(
     influencedByBackground: Boolean = true
-): Color = influencedByBackgroundColor(
-    color = MaterialTheme.colorScheme.surfaceBright,
-    enabled = influencedByBackground
-)
+): Color {
+    val isDark = isLauncherInDarkTheme()
+    val base = MaterialTheme.colorScheme.surfaceContainerHigh
+    return if (influencedByBackground) {
+        liquidGlassContainerColor(baseColor = base)
+    } else {
+        lerp(
+            base,
+            MaterialTheme.colorScheme.primary,
+            if (isDark) LiquidGlassTokens.THEME_CARD_TINT_DARK else LiquidGlassTokens.THEME_CARD_TINT_LIGHT
+        )
+    }
+}
 @Composable
 fun onCardColor(): Color = MaterialTheme.colorScheme.onSurface
 /**
@@ -54,7 +64,14 @@ fun onCardColor(): Color = MaterialTheme.colorScheme.onSurface
 @Composable
 fun cardTitleColor(
     alpha: Float = 0.5f
-): Color = MaterialTheme.colorScheme.surface.copy(alpha = alpha)
+): Color {
+    val isDark = isLauncherInDarkTheme()
+    return lerp(
+        MaterialTheme.colorScheme.surface,
+        MaterialTheme.colorScheme.primary,
+        if (isDark) LiquidGlassTokens.THEME_ITEM_TINT_DARK else LiquidGlassTokens.THEME_ITEM_TINT_LIGHT
+    ).copy(alpha = alpha)
+}
 
 /**
  * 卡片上的Item的背景颜色
@@ -65,14 +82,20 @@ fun itemColor(
     influencedByBackground: Boolean = true,
     isDark: Boolean = isLauncherInDarkTheme()
 ): Color {
-    return influencedByBackgroundColor(
-        color = if (isDark) {
-            MaterialTheme.colorScheme.surfaceVariant
-        } else {
-            MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
-        },
-        enabled = influencedByBackground
-    )
+    val base = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    } else {
+        MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
+    }
+    return if (influencedByBackground) {
+        liquidGlassContainerColor(baseColor = base, isSubSurface = true)
+    } else {
+        lerp(
+            base,
+            MaterialTheme.colorScheme.primary,
+            if (isDark) LiquidGlassTokens.THEME_ITEM_TINT_DARK else LiquidGlassTokens.THEME_ITEM_TINT_LIGHT
+        )
+    }
 }
 @Composable
 fun onItemColor() = MaterialTheme.colorScheme.onSurface

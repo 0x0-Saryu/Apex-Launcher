@@ -41,19 +41,29 @@ object LiquidGlassTokens {
     const val RECESSED_SURFACE_ALPHA_DARK: Float = 0.68f
     const val RECESSED_SURFACE_ALPHA_LIGHT: Float = 0.78f
 
-    const val SHEEN_TOP_ALPHA_DARK: Float = 0.11f
-    const val SHEEN_TOP_ALPHA_LIGHT: Float = 0.34f
-    const val SHEEN_MID_ALPHA_DARK: Float = 0.03f
-    const val SHEEN_MID_ALPHA_LIGHT: Float = 0.08f
-    const val RIM_TOP_ALPHA_DARK: Float = 0.28f
-    const val RIM_TOP_ALPHA_LIGHT: Float = 0.62f
-    const val RIM_BOTTOM_ALPHA_DARK: Float = 0.10f
-    const val RIM_BOTTOM_ALPHA_LIGHT: Float = 0.14f
+    const val SHEEN_TOP_ALPHA_DARK: Float = 0.14f
+    const val SHEEN_TOP_ALPHA_LIGHT: Float = 0.36f
+    const val SHEEN_MID_ALPHA_DARK: Float = 0.04f
+    const val SHEEN_MID_ALPHA_LIGHT: Float = 0.10f
+    const val RIM_TOP_ALPHA_DARK: Float = 0.34f
+    const val RIM_TOP_ALPHA_LIGHT: Float = 0.66f
+    const val RIM_BOTTOM_ALPHA_DARK: Float = 0.14f
+    const val RIM_BOTTOM_ALPHA_LIGHT: Float = 0.18f
 
-    const val PILL_GLOW_ALPHA: Float = 0.24f
-    const val PILL_RIM_TOP_ALPHA: Float = 0.42f
-    const val PILL_RIM_BOTTOM_ALPHA: Float = 0.14f
-    const val RECESSED_RIM_ALPHA_DARK: Float = 0.16f
-    const val RECESSED_RIM_ALPHA_LIGHT: Float = 0.20f
-    const val MEDIA_TINT_ALPHA: Float = 0.14f
+    const val THEME_RIM_MIX_DARK: Float = 0.42f
+    const val THEME_RIM_MIX_LIGHT: Float = 0.24f
+    const val THEME_SHEEN_MIX_DARK: Float = 0.28f
+    const val THEME_SHEEN_MIX_LIGHT: Float = 0.16f
+    const val THEME_CARD_TINT_DARK: Float = 0.08f
+    const val THEME_CARD_TINT_LIGHT: Float = 0.05f
+    const val THEME_ITEM_TINT_DARK: Float = 0.06f
+    const val THEME_ITEM_TINT_LIGHT: Float = 0.04f
+
+    const val PILL_GLOW_ALPHA: Float = 0.28f
+    const val PILL_RIM_TOP_ALPHA: Float = 0.48f
+    const val PILL_RIM_BOTTOM_ALPHA: Float = 0.18f
+    const val RECESSED_RIM_ALPHA_DARK: Float = 0.20f
+    const val RECESSED_RIM_ALPHA_LIGHT: Float = 0.24f
+    const val MEDIA_TINT_ALPHA: Float = 0.16f
+    const val DEFAULT_SUBTLE_DIVIDER_ALPHA: Float = 0.22f
 }

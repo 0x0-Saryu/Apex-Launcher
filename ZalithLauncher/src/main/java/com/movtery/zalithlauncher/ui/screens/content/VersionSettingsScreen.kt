@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRailItem
@@ -48,7 +49,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -65,7 +65,11 @@ import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.fadeEdge
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassNavRailItemColors
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
+import com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens
 import com.movtery.zalithlauncher.ui.screens.NestedNavDisplay
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -209,7 +213,12 @@ private fun CompactVersionTabRow(
                 selected = versionsScreenKey === item.key,
                 onClick = { backStack.navigateOnce(item.key) },
                 leadingIcon = { item.icon() },
-                label = { Text(stringResource(item.textRes)) }
+                label = { Text(stringResource(item.textRes)) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             )
         }
     }
@@ -237,24 +246,39 @@ private fun TabMenu(
     val ctx = rememberAnimatedContext(isVisible = isVisible)
 
     val scrollState = rememberScrollState()
+    val railColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        isSubSurface = true
+    )
     Column(
         modifier = modifier
+            .padding(
+                start = MaterialTheme.spacing.sm,
+                top = MaterialTheme.spacing.xs,
+                bottom = MaterialTheme.spacing.sm
+            )
+            .animated(ctx, from = AnimatedDirection.Left)
+            .liquidGlassSurface(
+                shape = MaterialTheme.shapes.large,
+                containerColor = railColor,
+                withElevation = false
+            )
             .fadeEdge(scrollState)
             .width(IntrinsicSize.Min)
-            .padding(start = 8.dp)
-            .animated(ctx, from = AnimatedDirection.Left)
+            .padding(horizontal = MaterialTheme.spacing.xs)
             .verticalScroll(scrollState),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.lg))
         settingItems.forEach { item ->
             if (item.division) {
                 HorizontalDivider(
                     modifier = Modifier
-                        .padding(vertical = 12.dp)
-                        .fillMaxWidth(0.4f)
-                        .alpha(0.4f),
-                    color = MaterialTheme.colorScheme.onSurface
+                        .padding(vertical = MaterialTheme.spacing.lg)
+                        .fillMaxWidth(0.4f),
+                    color = MaterialTheme.colorScheme.primary.copy(
+                        alpha = LiquidGlassTokens.DEFAULT_SUBTLE_DIVIDER_ALPHA
+                    )
                 )
             }
 
@@ -263,6 +287,7 @@ private fun TabMenu(
                 onClick = {
                     backStack.navigateOnce(item.key)
                 },
+                colors = liquidGlassNavRailItemColors(),
                 icon = {
                     item.icon()
                 },
@@ -274,7 +299,7 @@ private fun TabMenu(
                 }
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(MaterialTheme.spacing.sm))
         }
     }
 }

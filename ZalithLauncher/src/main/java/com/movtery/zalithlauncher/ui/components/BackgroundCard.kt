@@ -22,11 +22,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -35,7 +35,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
+import com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.cardTitleColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
@@ -52,7 +54,7 @@ private fun flatCardElevation() = CardDefaults.cardElevation(
 
 /**
  * 背景卡片组件，
- * 使用方式与原本的[Card]无异，但[BackgroundCard]配置了更舒适的背景颜色
+ * 使用方式与原本的[androidx.compose.material3.Card]无异，但[BackgroundCard]配置了更舒适的 Liquid Glass 质感与主题轮廓
  */
 @Composable
 fun BackgroundCard(
@@ -63,20 +65,34 @@ fun BackgroundCard(
         containerColor = cardColor(influencedByBackground),
         contentColor = onCardColor()
     ),
+    @Suppress("UNUSED_PARAMETER")
     elevation: CardElevation = flatCardElevation(),
     blur: Int = LauncherSettings.backgroundBlur.state,
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
+    val accentGlow = MaterialTheme.colorScheme.primary.copy(
+        alpha = if (isLauncherInDarkTheme()) {
+            LiquidGlassTokens.THEME_ITEM_TINT_DARK
+        } else {
+            LiquidGlassTokens.THEME_ITEM_TINT_LIGHT
+        }
+    )
+    Surface(
         modifier = modifier,
         shape = shape,
-        colors = colors,
-        elevation = elevation,
+        color = Color.Transparent,
+        contentColor = colors.contentColor,
         border = border,
     ) {
         Column(
-            modifier = Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),
+            modifier = Modifier.liquidGlassSurface(
+                shape = shape,
+                containerColor = colors.containerColor,
+                accentGlowColor = accentGlow,
+                withElevation = false,
+                blurOverride = if (influencedByBackground) blur else 0
+            ),
             content = content
         )
     }
@@ -84,7 +100,7 @@ fun BackgroundCard(
 
 /**
  * 背景卡片组件，
- * 使用方式与原本的[Card]无异，但[BackgroundCard]配置了更舒适的背景颜色
+ * 使用方式与原本的[androidx.compose.material3.Card]无异，但[BackgroundCard]配置了更舒适的 Liquid Glass 质感与主题轮廓
  */
 @Composable
 fun BackgroundCard(
@@ -96,6 +112,7 @@ fun BackgroundCard(
         contentColor = onCardColor(),
         disabledContainerColor = cardColor(influencedByBackground)
     ),
+    @Suppress("UNUSED_PARAMETER")
     elevation: CardElevation = flatCardElevation(),
     blur: Int = LauncherSettings.backgroundBlur.state,
     border: BorderStroke? = null,
@@ -103,17 +120,30 @@ fun BackgroundCard(
     enabled: Boolean = true,
     content: @Composable @UiComposable ColumnScope.() -> Unit
 ) {
-    Card(
+    val accentGlow = MaterialTheme.colorScheme.primary.copy(
+        alpha = if (isLauncherInDarkTheme()) {
+            LiquidGlassTokens.THEME_ITEM_TINT_DARK
+        } else {
+            LiquidGlassTokens.THEME_ITEM_TINT_LIGHT
+        }
+    )
+    Surface(
         modifier = modifier,
-        shape = shape,
-        colors = colors,
-        elevation = elevation,
-        border = border,
         onClick = onClick,
         enabled = enabled,
+        shape = shape,
+        color = Color.Transparent,
+        contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
+        border = border,
     ) {
         Column(
-            modifier = Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),
+            modifier = Modifier.liquidGlassSurface(
+                shape = shape,
+                containerColor = if (enabled) colors.containerColor else colors.disabledContainerColor,
+                accentGlowColor = accentGlow,
+                withElevation = false,
+                blurOverride = if (influencedByBackground) blur else 0
+            ),
             content = content
         )
     }
@@ -149,6 +179,9 @@ fun CardTitleLayout(
                 content = content
             )
         }
-        HorizontalDivider(modifier = Modifier.fillMaxWidth())
+        HorizontalDivider(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = LiquidGlassTokens.DEFAULT_SUBTLE_DIVIDER_ALPHA)
+        )
     }
 }

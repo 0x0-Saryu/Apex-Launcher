@@ -29,6 +29,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -87,6 +89,7 @@ import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
 import com.movtery.zalithlauncher.ui.components.TextRailItem
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
 import com.movtery.zalithlauncher.ui.guide.sendStartGuideOnce
 import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
 import com.movtery.zalithlauncher.ui.screens.NavStateHost
@@ -111,6 +114,7 @@ import com.movtery.zalithlauncher.ui.screens.content.navigateToDownload
 import com.movtery.zalithlauncher.ui.screens.navigateTo
 import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
+import com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens
 import com.movtery.zalithlauncher.ui.theme.backgroundColor
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.festivals.FestivalTitleText
@@ -213,10 +217,15 @@ fun MainScreen(
                 modifier = Modifier
                     .fillMaxSize()
             ) {
+                val topBarContainer = liquidGlassContainerColor(
+                    baseColor = MaterialTheme.colorScheme.surfaceContainer,
+                    isSubSurface = true
+                )
                 TopBar(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(MaterialTheme.spacing.section),
+                        .height(MaterialTheme.spacing.section)
+                        .background(topBarContainer),
                     mainScreenKey = mainScreenKey,
                     inLauncherScreen = inLauncherScreen,
                     taskRunning = taskRunning,
@@ -251,6 +260,12 @@ fun MainScreen(
                     changeExpandedState = {
                         changeTasksExpandedState()
                     },
+                )
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary.copy(
+                        alpha = LiquidGlassTokens.DEFAULT_SUBTLE_DIVIDER_ALPHA
+                    )
                 )
 
                 Box(

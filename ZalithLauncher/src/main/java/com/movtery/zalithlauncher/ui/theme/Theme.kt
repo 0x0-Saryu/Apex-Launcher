@@ -706,8 +706,7 @@ fun ZalithLauncherTheme(
         wallpaperSeedColor,
     ) {
         when {
-            wallpaperSeedColor != null &&
-                (colorTheme == ColorThemeType.APEX_CRIMSON || colorTheme == ColorThemeType.DYNAMIC) -> {
+            wallpaperSeedColor != null && colorTheme == ColorThemeType.DYNAMIC -> {
                 if (darkTheme) {
                     customDark(color = wallpaperSeedColor, style = customPaletteStyle)
                 } else {

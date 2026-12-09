@@ -21,6 +21,8 @@ package com.movtery.zalithlauncher.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRailItemColors
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -34,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
 import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
@@ -55,6 +58,12 @@ fun liquidGlassContainerColor(
 ): Color {
     val hasWallpaper = LocalBackgroundViewModel.current?.isValid == true
     val isDark = isLauncherInDarkTheme()
+    val tintMix = if (isSubSurface) {
+        if (isDark) LiquidGlassTokens.THEME_ITEM_TINT_DARK else LiquidGlassTokens.THEME_ITEM_TINT_LIGHT
+    } else {
+        if (isDark) LiquidGlassTokens.THEME_CARD_TINT_DARK else LiquidGlassTokens.THEME_CARD_TINT_LIGHT
+    }
+    val tintedBase = lerp(baseColor, MaterialTheme.colorScheme.primary, tintMix)
     val opacityFraction = (LauncherSettings.launcherBackgroundOpacity.state / LiquidGlassTokens.PERCENT_SCALE)
         .coerceIn(LiquidGlassTokens.WALLPAPER_MIN_ALPHA, 1f)
     val resolvedAlpha = if (hasWallpaper) {
@@ -64,7 +73,7 @@ fun liquidGlassContainerColor(
     } else {
         if (isDark) LiquidGlassTokens.BASE_SURFACE_ALPHA_DARK else LiquidGlassTokens.BASE_SURFACE_ALPHA_LIGHT
     }
-    return baseColor.copy(alpha = resolvedAlpha)
+    return tintedBase.copy(alpha = resolvedAlpha)
 }
 
 /**
@@ -75,7 +84,11 @@ fun rememberRecessedGlassBorder(isDark: Boolean = isLauncherInDarkTheme()): Bord
     val hasWallpaper = LocalBackgroundViewModel.current?.isValid == true
     val opacityFraction = (LauncherSettings.launcherBackgroundOpacity.state / LiquidGlassTokens.PERCENT_SCALE)
         .coerceIn(LiquidGlassTokens.WALLPAPER_MIN_ALPHA, 1f)
-    val baseRimColor = if (isDark) Color.White else MaterialTheme.colorScheme.outline
+    val baseRimColor = if (isDark) {
+        lerp(Color.White, MaterialTheme.colorScheme.primary, LiquidGlassTokens.THEME_RIM_MIX_DARK)
+    } else {
+        lerp(MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.primary, LiquidGlassTokens.THEME_RIM_MIX_LIGHT)
+    }
     val alpha = if (isDark) {
         LiquidGlassTokens.RECESSED_RIM_ALPHA_DARK
     } else {
@@ -91,6 +104,15 @@ fun rememberRecessedGlassBorder(isDark: Boolean = isLauncherInDarkTheme()): Bord
     }
 }
 
+@Composable
+fun liquidGlassNavRailItemColors(): NavigationRailItemColors = NavigationRailItemDefaults.colors(
+    selectedIconColor = MaterialTheme.colorScheme.primary,
+    selectedTextColor = MaterialTheme.colorScheme.primary,
+    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+)
+
 /**
  * Applies Liquid Glass optical depth: ambient elevation, optional blurred wallpaper backing via
  * [backgroundGlass], an upper specular highlight sheen, and a vertical gradient rim highlight
@@ -102,10 +124,11 @@ fun Modifier.liquidGlassSurface(
     containerColor: Color,
     accentGlowColor: Color = Color.Transparent,
     withElevation: Boolean = true,
-    elevationDp: androidx.compose.ui.unit.Dp = LiquidGlassTokens.ElevatedDepthElevation
+    elevationDp: androidx.compose.ui.unit.Dp = LiquidGlassTokens.ElevatedDepthElevation,
+    blurOverride: Int = LauncherSettings.backgroundBlur.state
 ): Modifier {
     val hasWallpaper = LocalBackgroundViewModel.current?.isValid == true
-    val blur = LauncherSettings.backgroundBlur.state
+    val blur = blurOverride
     val opacityPercent = LauncherSettings.launcherBackgroundOpacity.state
     val blurType = LauncherSettings.backgroundBlurType.state
     val isDark = isLauncherInDarkTheme()
@@ -128,6 +151,22 @@ fun Modifier.liquidGlassSurface(
     val sheenMid = (if (isDark) LiquidGlassTokens.SHEEN_MID_ALPHA_DARK else LiquidGlassTokens.SHEEN_MID_ALPHA_LIGHT) * sheenScale
     val rimTop = (if (isDark) LiquidGlassTokens.RIM_TOP_ALPHA_DARK else LiquidGlassTokens.RIM_TOP_ALPHA_LIGHT) * sheenScale
     val rimBottom = (if (isDark) LiquidGlassTokens.RIM_BOTTOM_ALPHA_DARK else LiquidGlassTokens.RIM_BOTTOM_ALPHA_LIGHT) * sheenScale
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val sheenColor = lerp(
+        Color.White,
+        primaryColor,
+        if (isDark) LiquidGlassTokens.THEME_SHEEN_MIX_DARK else LiquidGlassTokens.THEME_SHEEN_MIX_LIGHT
+    )
+    val rimTopColor = lerp(
+        Color.White,
+        primaryColor,
+        if (isDark) LiquidGlassTokens.THEME_RIM_MIX_DARK else LiquidGlassTokens.THEME_RIM_MIX_LIGHT
+    )
+    val rimBottomColor = lerp(
+        if (isDark) Color.White else MaterialTheme.colorScheme.outline,
+        primaryColor,
+        if (isDark) LiquidGlassTokens.THEME_RIM_MIX_DARK else LiquidGlassTokens.THEME_RIM_MIX_LIGHT
+    )
 
     return this
         .then(
@@ -147,8 +186,8 @@ fun Modifier.liquidGlassSurface(
             val sheenHeight = (size.height * LiquidGlassTokens.SpecularHeightFraction).coerceAtLeast(1f)
             val sheenBrush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = sheenTop),
-                    Color.White.copy(alpha = sheenMid),
+                    sheenColor.copy(alpha = sheenTop),
+                    sheenColor.copy(alpha = sheenMid),
                     Color.Transparent
                 ),
                 startY = 0f,
@@ -166,8 +205,8 @@ fun Modifier.liquidGlassSurface(
             val rimStrokeWidthPx = LiquidGlassTokens.RimStrokeWidth.toPx()
             val rimBrush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = rimTop),
-                    Color.White.copy(alpha = rimBottom)
+                    rimTopColor.copy(alpha = rimTop),
+                    rimBottomColor.copy(alpha = rimBottom)
                 ),
                 startY = 0f,
                 endY = size.height.coerceAtLeast(1f)

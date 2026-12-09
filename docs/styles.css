@@ -413,6 +413,8 @@ h1 {
   border-radius: var(--radius);
   padding: 1.45rem 1.65rem;
   margin-bottom: 1.15rem;
+  min-width: 0;
+  max-width: 100%;
   transition: border-color 0.22s ease, transform 0.22s ease;
 }
 
@@ -687,7 +689,9 @@ li:last-child {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 0.85rem 1rem;
-  overflow-x: auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .log-title {
@@ -701,11 +705,25 @@ li:last-child {
 
 .log-box pre {
   margin: 0;
+  max-width: 100%;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   line-height: 1.5;
   color: var(--text);
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.log-box pre code {
+  display: block;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: inherit;
+  white-space: inherit;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .thumb-label {
@@ -979,14 +997,15 @@ li:last-child {
 
   .flow-list,
   .log-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 640px) {
   .grid-two,
-  .stats-grid {
-    grid-template-columns: 1fr;
+  .stats-grid,
+  .thumb-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hero,
@@ -1003,10 +1022,6 @@ li:last-child {
   .hero-logo {
     width: 52px;
     height: 52px;
-  }
-
-  .thumb-row {
-    grid-template-columns: 1fr;
   }
 
   .scope-table,

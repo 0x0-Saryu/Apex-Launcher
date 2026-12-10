@@ -90,7 +90,7 @@ fun BackgroundCard(
                 shape = shape,
                 containerColor = colors.containerColor,
                 accentGlowColor = accentGlow,
-                withElevation = false,
+                withElevation = influencedByBackground,
                 blurOverride = if (influencedByBackground) blur else 0
             ),
             content = content
@@ -141,7 +141,7 @@ fun BackgroundCard(
                 shape = shape,
                 containerColor = if (enabled) colors.containerColor else colors.disabledContainerColor,
                 accentGlowColor = accentGlow,
-                withElevation = false,
+                withElevation = influencedByBackground,
                 blurOverride = if (influencedByBackground) blur else 0
             ),
             content = content

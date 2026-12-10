@@ -89,6 +89,7 @@ import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
 import com.movtery.zalithlauncher.ui.components.TextRailItem
+import com.movtery.zalithlauncher.ui.components.liquidGlassAmbientBackdrop
 import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
 import com.movtery.zalithlauncher.ui.guide.sendStartGuideOnce
 import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
@@ -174,16 +175,31 @@ fun MainScreen(
     val isBackgroundValid = LocalBackgroundViewModel.current?.isValid == true
     val launcherBackgroundOpacity = LauncherSettings.launcherBackgroundOpacity.state.toFloat() / 100f
 
-    val backgroundColor = if (isBackgroundValid) {
+    val surfaceColor = if (isBackgroundValid) {
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
-    } else backgroundColor()
+    } else {
+        Color.Transparent
+    }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = backgroundColor,
-        contentColor = onBackgroundColor()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (isBackgroundValid) {
+                    Modifier
+                } else {
+                    Modifier
+                        .background(backgroundColor())
+                        .liquidGlassAmbientBackdrop(enabled = true)
+                }
+            )
     ) {
-        ApexNavigationShell(
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = surfaceColor,
+            contentColor = onBackgroundColor()
+        ) {
+            ApexNavigationShell(
             selectedDestination = ApexPrimaryDestination.fromNavKey(mainScreenKey),
             onSelectDestination = { destination ->
                 when (destination) {
@@ -211,7 +227,7 @@ fun MainScreen(
                     }
                 }
             },
-            useTransparentContainer = isBackgroundValid
+            useTransparentContainer = true
         ) {
             Column(
                 modifier = Modifier
@@ -297,6 +313,7 @@ fun MainScreen(
                     }
                 }
             }
+        }
         }
     }
 }

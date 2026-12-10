@@ -42,7 +42,7 @@ fun DefaultSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: SwitchColors = SwitchDefaults.colors(),
+    colors: SwitchColors = liquidGlassSwitchColors(),
     interactionSource: MutableInteractionSource? = null
 ) {
     Switch(

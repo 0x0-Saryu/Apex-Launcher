@@ -28,42 +28,67 @@ import androidx.compose.ui.unit.dp
  */
 @Suppress("MagicNumber")
 object LiquidGlassTokens {
-    val RimStrokeWidth: Dp = 1.dp
+    val RimStrokeWidth: Dp = 1.15.dp
     val ElevatedDepthElevation: Dp = 6.dp
-    val ShellDepthElevation: Dp = 8.dp
-    val RecessedBorderWidth: Dp = 0.8.dp
-    val SpecularHeightFraction: Float = 0.42f
+    val ShellDepthElevation: Dp = 10.dp
+    val RecessedBorderWidth: Dp = 0.85.dp
+    val SpecularHeightFraction: Float = 0.45f
 
     const val PERCENT_SCALE: Float = 100f
     const val WALLPAPER_MIN_ALPHA: Float = 0.20f
-    const val BASE_SURFACE_ALPHA_DARK: Float = 0.84f
-    const val BASE_SURFACE_ALPHA_LIGHT: Float = 0.90f
-    const val RECESSED_SURFACE_ALPHA_DARK: Float = 0.68f
-    const val RECESSED_SURFACE_ALPHA_LIGHT: Float = 0.78f
+    const val SHELL_SURFACE_ALPHA_DARK: Float = 0.56f
+    const val SHELL_SURFACE_ALPHA_LIGHT: Float = 0.78f
+    const val BASE_SURFACE_ALPHA_DARK: Float = 0.62f
+    const val BASE_SURFACE_ALPHA_LIGHT: Float = 0.82f
+    const val RECESSED_SURFACE_ALPHA_DARK: Float = 0.44f
+    const val RECESSED_SURFACE_ALPHA_LIGHT: Float = 0.66f
 
-    const val SHEEN_TOP_ALPHA_DARK: Float = 0.14f
-    const val SHEEN_TOP_ALPHA_LIGHT: Float = 0.36f
-    const val SHEEN_MID_ALPHA_DARK: Float = 0.04f
-    const val SHEEN_MID_ALPHA_LIGHT: Float = 0.10f
-    const val RIM_TOP_ALPHA_DARK: Float = 0.34f
-    const val RIM_TOP_ALPHA_LIGHT: Float = 0.66f
-    const val RIM_BOTTOM_ALPHA_DARK: Float = 0.14f
-    const val RIM_BOTTOM_ALPHA_LIGHT: Float = 0.18f
+    const val AMBIENT_PRIMARY_ORB_DARK: Float = 0.22f
+    const val AMBIENT_TERTIARY_ORB_DARK: Float = 0.16f
+    const val AMBIENT_SECONDARY_ORB_DARK: Float = 0.12f
+    const val AMBIENT_PRIMARY_ORB_LIGHT: Float = 0.14f
+    const val AMBIENT_TERTIARY_ORB_LIGHT: Float = 0.10f
+    const val AMBIENT_SECONDARY_ORB_LIGHT: Float = 0.08f
+    const val AMBIENT_ORB_PRIMARY_X: Float = 0.14f
+    const val AMBIENT_ORB_PRIMARY_Y: Float = 0.16f
+    const val AMBIENT_ORB_TERTIARY_X: Float = 0.88f
+    const val AMBIENT_ORB_TERTIARY_Y: Float = 0.84f
+    const val AMBIENT_ORB_SECONDARY_X: Float = 0.68f
+    const val AMBIENT_ORB_SECONDARY_Y: Float = 0.20f
+    const val AMBIENT_ORB_RADIUS_PRIMARY: Float = 0.68f
+    const val AMBIENT_ORB_RADIUS_SECONDARY: Float = 0.55f
 
-    const val THEME_RIM_MIX_DARK: Float = 0.42f
-    const val THEME_RIM_MIX_LIGHT: Float = 0.24f
-    const val THEME_SHEEN_MIX_DARK: Float = 0.28f
-    const val THEME_SHEEN_MIX_LIGHT: Float = 0.16f
-    const val THEME_CARD_TINT_DARK: Float = 0.08f
+    const val SHEEN_TOP_ALPHA_DARK: Float = 0.22f
+    const val SHEEN_TOP_ALPHA_LIGHT: Float = 0.44f
+    const val SHEEN_MID_ALPHA_DARK: Float = 0.06f
+    const val SHEEN_MID_ALPHA_LIGHT: Float = 0.14f
+    const val RIM_TOP_ALPHA_DARK: Float = 0.52f
+    const val RIM_TOP_ALPHA_LIGHT: Float = 0.78f
+    const val RIM_MID_ALPHA_DARK: Float = 0.16f
+    const val RIM_MID_ALPHA_LIGHT: Float = 0.28f
+    const val RIM_BOTTOM_ALPHA_DARK: Float = 0.08f
+    const val RIM_BOTTOM_ALPHA_LIGHT: Float = 0.14f
+
+    const val THEME_RIM_MIX_DARK: Float = 0.34f
+    const val THEME_RIM_MIX_LIGHT: Float = 0.22f
+    const val THEME_SHEEN_MIX_DARK: Float = 0.22f
+    const val THEME_SHEEN_MIX_LIGHT: Float = 0.14f
+    const val THEME_CARD_TINT_DARK: Float = 0.09f
     const val THEME_CARD_TINT_LIGHT: Float = 0.05f
     const val THEME_ITEM_TINT_DARK: Float = 0.06f
     const val THEME_ITEM_TINT_LIGHT: Float = 0.04f
 
     const val PILL_GLOW_ALPHA: Float = 0.28f
-    const val PILL_RIM_TOP_ALPHA: Float = 0.48f
+    const val PILL_RIM_TOP_ALPHA: Float = 0.54f
     const val PILL_RIM_BOTTOM_ALPHA: Float = 0.18f
-    const val RECESSED_RIM_ALPHA_DARK: Float = 0.20f
-    const val RECESSED_RIM_ALPHA_LIGHT: Float = 0.24f
+    const val RECESSED_RIM_ALPHA_DARK: Float = 0.28f
+    const val RECESSED_RIM_ALPHA_LIGHT: Float = 0.32f
     const val MEDIA_TINT_ALPHA: Float = 0.16f
     const val DEFAULT_SUBTLE_DIVIDER_ALPHA: Float = 0.22f
+    const val GLOSS_BUTTON_TOP_ALPHA: Float = 0.28f
+    const val GLOSS_BUTTON_RIM_ALPHA: Float = 0.58f
+    const val FROSTED_BUTTON_ALPHA_DARK: Float = 0.42f
+    const val FROSTED_BUTTON_ALPHA_LIGHT: Float = 0.64f
+    const val SWITCH_GLASS_TRACK_ALPHA_DARK: Float = 0.48f
+    const val SWITCH_GLASS_TRACK_ALPHA_LIGHT: Float = 0.68f
 }

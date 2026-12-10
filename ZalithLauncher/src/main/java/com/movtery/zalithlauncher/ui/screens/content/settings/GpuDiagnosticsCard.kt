@@ -52,6 +52,7 @@ import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.setting.unit.BooleanSettingUnit
 import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSwitchColors
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.utils.device.GpuDetector
@@ -398,7 +399,8 @@ private fun DiagnosticSwitchRow(
         }
         Switch(
             checked = checked,
-            onCheckedChange = { unit.save(it) }
+            onCheckedChange = { unit.save(it) },
+            colors = liquidGlassSwitchColors()
         )
     }
 }

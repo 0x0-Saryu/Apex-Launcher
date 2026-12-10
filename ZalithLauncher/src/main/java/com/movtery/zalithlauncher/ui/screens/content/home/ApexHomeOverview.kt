@@ -86,6 +86,7 @@ import com.movtery.zalithlauncher.launcher.news.NewsUiState
 import com.movtery.zalithlauncher.launcher.profile.ApexProfileState
 import com.movtery.zalithlauncher.ui.components.ApexProfileAvatar
 import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassGlossyButtonOverlay
 import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.rememberRecessedGlassBorder
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
@@ -506,6 +507,8 @@ private fun HeroLaunchCard(
                             MaterialTheme.spacing.actionHeight
                         }
                     )
+                    .clip(MaterialTheme.shapes.large)
+                    .liquidGlassGlossyButtonOverlay(MaterialTheme.shapes.large)
                     .guideNode(
                         key = GuideKeys.Main.Step.VersionList,
                         holeShape = MaterialTheme.shapes.large,
@@ -892,8 +895,9 @@ private fun NowPlayingMediaCard(
                 if (!media.hasListenerPermission) {
                     Surface(
                         shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        color = subSurfaceColor,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = rememberRecessedGlassBorder(),
                         modifier = Modifier.clickable {
                             runCatching {
                                 context.startActivity(monitor.buildNotificationAccessIntent())
@@ -903,7 +907,7 @@ private fun NowPlayingMediaCard(
                         Text(
                             text = stringResource(R.string.apex_media_connect_button),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(

@@ -120,7 +120,8 @@ fun ApexNavigationShell(
     val configuration = LocalConfiguration.current
     val useRail = Dp(configuration.screenWidthDp.toFloat()) >= MaterialTheme.spacing.compactBreakpoint
     val railContainerColor = liquidGlassContainerColor(
-        baseColor = MaterialTheme.colorScheme.surfaceContainer
+        baseColor = MaterialTheme.colorScheme.surfaceContainer,
+        isShell = true
     )
     val railShape = RoundedCornerShape(MaterialTheme.spacing.xl)
     val pillShape = RoundedCornerShape(MaterialTheme.spacing.lg)

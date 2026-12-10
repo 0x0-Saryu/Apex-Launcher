@@ -51,9 +51,9 @@ fun CheckChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = FilterChipDefaults.shape,
-    colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
+    colors: SelectableChipColors = liquidGlassFilterChipColors(),
     elevation: SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
-    border: BorderStroke? = FilterChipDefaults.filterChipBorder(enabled, selected),
+    border: BorderStroke? = liquidGlassFilterChipBorder(enabled, selected),
     interactionSource: MutableInteractionSource? = null
 ) {
     FilterChip(

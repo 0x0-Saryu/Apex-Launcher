@@ -83,6 +83,8 @@ import com.movtery.zalithlauncher.coroutine.TaskLogOutput
 import com.movtery.zalithlauncher.coroutine.TaskStage
 import com.movtery.zalithlauncher.coroutine.TitledTask
 import com.movtery.zalithlauncher.ui.AndroidStringText
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.rememberRecessedGlassBorder
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.AppDialog
 import com.movtery.zalithlauncher.ui.components.IconTextButton
@@ -171,7 +173,9 @@ fun SortByDropdownMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onClose,
-        shape = MaterialTheme.shapes.large
+        shape = MaterialTheme.shapes.large,
+        containerColor = liquidGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = rememberRecessedGlassBorder()
     ) {
         enums.forEach { item ->
             DropdownMenuItem(

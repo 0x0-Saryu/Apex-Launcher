@@ -94,7 +94,9 @@ import com.movtery.zalithlauncher.ui.components.ScalingActionButton
 import com.movtery.zalithlauncher.ui.components.ScalingLabel
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.fadeEdge
+import com.movtery.zalithlauncher.ui.components.frostedGlassButtonColors
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
+import com.movtery.zalithlauncher.ui.components.rememberRecessedGlassBorder
 import com.movtery.zalithlauncher.ui.components.topBarWheelFallback
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.CleanupOperation
@@ -415,6 +417,8 @@ private fun LeftMenu(
                 .padding(start = 12.dp)
                 .padding(top = 8.dp)
                 .fillMaxWidth(),
+            colors = frostedGlassButtonColors(),
+            border = rememberRecessedGlassBorder(),
             onClick = {
                 (context as? MainActivity)?.let { activity ->
                     checkStoragePermissions(
@@ -436,6 +440,8 @@ private fun LeftMenu(
             modifier = Modifier
                 .padding(start = 12.dp, top = 8.dp, bottom = 12.dp)
                 .fillMaxWidth(),
+            colors = frostedGlassButtonColors(),
+            border = rememberRecessedGlassBorder(),
             onClick = onCleanupGameFiles
         ) {
             MarqueeText(text = stringResource(R.string.versions_manage_cleanup))

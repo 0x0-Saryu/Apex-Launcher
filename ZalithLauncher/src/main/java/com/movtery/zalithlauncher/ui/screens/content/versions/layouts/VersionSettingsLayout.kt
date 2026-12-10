@@ -43,6 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.rememberRecessedGlassBorder
+import com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
@@ -119,7 +122,9 @@ fun StatefulDropdownMenuFollowGlobal(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
                     shape = MaterialTheme.shapes.large,
-                    shadowElevation = 3.dp,
+                    containerColor = liquidGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    border = rememberRecessedGlassBorder(),
+                    shadowElevation = LiquidGlassTokens.ElevatedDepthElevation,
                 ) {
                     val allEntries = SettingState.entries
                     repeat(allEntries.size) { index ->

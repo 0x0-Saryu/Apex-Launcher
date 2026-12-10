@@ -228,10 +228,26 @@ fun LauncherSettingsScreen(
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
+                        position = CardPosition.Middle,
                         unit = LauncherSettings.launcherFullScreen,
                         title = stringResource(R.string.settings_launcher_full_screen_title),
                         summary = stringResource(R.string.settings_launcher_full_screen_summary)
+                    )
+
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = LauncherSettings.showHomeSystemMonitor,
+                        title = stringResource(R.string.settings_launcher_home_system_monitor_title),
+                        summary = stringResource(R.string.settings_launcher_home_system_monitor_summary)
+                    )
+
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Bottom,
+                        unit = LauncherSettings.showHomeMediaPlayer,
+                        title = stringResource(R.string.settings_launcher_home_media_player_title),
+                        summary = stringResource(R.string.settings_launcher_home_media_player_summary)
                     )
                 }
             }

@@ -95,6 +95,12 @@ object LauncherSettings : SettingsRegistry() {
     val launcherBackgroundOpacity = intSetting("launcherBackgroundOpacity", 80, 20..100)
 
     /**
+     * Show or hide optional Home dashboard widgets
+     */
+    val showHomeSystemMonitor = boolSetting("showHomeSystemMonitor", true)
+    val showHomeMediaPlayer = boolSetting("showHomeMediaPlayer", true)
+
+    /**
      * 启动器视频背景音量
      */
     val videoBackgroundVolume = intSetting("videoBackgroundVolume", 0, 0..100)

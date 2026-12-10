@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -159,52 +160,73 @@ fun ApexNavigationShell(
                         modifier = Modifier
                             .fillMaxSize()
                             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Vertical))
-                            .padding(vertical = MaterialTheme.spacing.lg),
+                            .padding(vertical = MaterialTheme.spacing.md, horizontal = MaterialTheme.spacing.xs),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {
                         ApexPrimaryDestination.entries.forEach { destination ->
                             val isSelected = selectedDestination == destination
                             val label = stringResource(destination.labelRes)
-                            Box(
+                            Column(
                                 modifier = Modifier
-                                    .size(
-                                        width = MaterialTheme.spacing.navRailPillWidth,
-                                        height = MaterialTheme.spacing.navRailPillHeight
-                                    )
-                                    .clip(pillShape)
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                        else Color.Transparent
-                                    )
-                                    .then(
-                                        if (isSelected) {
-                                            Modifier.border(
-                                                width = MaterialTheme.spacing.hairLine,
-                                                brush = selectedPillRimBrush,
-                                                shape = pillShape
-                                            )
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.medium)
                                     .semantics {
                                         selected = isSelected
                                         contentDescription = label
                                         role = Role.Tab
                                     }
-                                    .clickable { onSelectDestination(destination) },
-                                contentAlignment = Alignment.Center
+                                    .clickable { onSelectDestination(destination) }
+                                    .padding(vertical = MaterialTheme.spacing.xxs),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xxs)
                             ) {
-                                Icon(
-                                    painter = painterResource(destination.iconRes),
-                                    contentDescription = label,
-                                    tint = if (isSelected) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                Box(
+                                    modifier = Modifier
+                                        .size(
+                                            width = MaterialTheme.spacing.navRailPillWidth,
+                                            height = MaterialTheme.spacing.navRailPillHeight
+                                        )
+                                        .clip(pillShape)
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                            else Color.Transparent
+                                        )
+                                        .then(
+                                            if (isSelected) {
+                                                Modifier.border(
+                                                    width = MaterialTheme.spacing.hairLine,
+                                                    brush = selectedPillRimBrush,
+                                                    shape = pillShape
+                                                )
+                                            } else {
+                                                Modifier
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(destination.iconRes),
+                                        contentDescription = null,
+                                        tint = if (isSelected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.size(MaterialTheme.spacing.iconMd)
+                                    )
+                                }
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },
-                                    modifier = Modifier.size(MaterialTheme.spacing.iconMd)
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }

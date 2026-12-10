@@ -74,6 +74,9 @@ data class SystemTelemetrySnapshot(
     val cpuSource: CpuTelemetrySource,
     val coreCount: Int
 ) {
+    val usedRamBytes: Long
+        get() = (totalRamBytes - freeRamBytes).coerceAtLeast(0L)
+
     val freeRamRatio: Float
         get() = if (totalRamBytes > 0L) {
             (freeRamBytes.toDouble() / totalRamBytes.toDouble()).toFloat().coerceIn(0f, 1f)

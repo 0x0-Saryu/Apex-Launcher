@@ -216,6 +216,9 @@ jobs:
               "com.movtery.zalithlauncher.launcher.profile.GoogleOAuthRepositoryTest",
               "com.movtery.zalithlauncher.game.version.saves.cloud.GoogleDriveBackupRepositoryTest",
               "com.movtery.zalithlauncher.launcher.news.DiscordNewsRepositoryTest",
+              "com.movtery.zalithlauncher.utils.device.SystemTelemetryTest",
+              "com.movtery.zalithlauncher.launcher.media.MediaPlaybackMonitorTest",
+              "com.movtery.zalithlauncher.utils.string.EmailMaskingTest",
           }
           upstream_broken_allowlist = {
               "com.movtery.zalithlauncher.game.version.installed.utils.VersionCompareTest",

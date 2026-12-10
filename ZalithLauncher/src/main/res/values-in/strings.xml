@@ -1686,7 +1686,7 @@
     <string name="apex_news_title">Berita Discord</string>
     <string name="apex_news_subtitle">Pengumuman terbaru dari komunitas</string>
     <string name="apex_news_loading">Memuat pengumuman</string>
-    <string name="apex_news_not_configured">Atur DISCORD_NEWS_URL di .env untuk menampilkan berita Discord di beranda.</string>
+    <string name="apex_news_not_configured">Pengumuman komunitas belum tersedia untuk saat ini.</string>
     <string name="apex_news_cached_badge">Menampilkan salinan offline tersimpan</string>
     <string name="apex_news_empty">Belum ada pengumuman terbaru</string>
     <string name="apex_news_pinned">Disematkan</string>
@@ -1705,8 +1705,8 @@
     <string name="apex_gpu_auto_optimize_title">Optimasi otomatis GPU Mali</string>
     <string name="apex_gpu_auto_optimize_summary">Terapkan preset MobileGlues &amp; environment Zink sesuai generasi ARM Mali saat peluncuran</string>
     <string name="apex_renderer_zink_mali_warning">Sebagian driver Vulkan ARM Mali tidak mendukung seluruh ekstensi yang dibutuhkan Zink. Jika terjadi artefak atau crash, kembali ke MobileGlues atau matikan override driver Vulkan sistem.</string>
-    <string name="apex_news_fallback_title">Tips Mali &amp; info launcher</string>
-    <string name="apex_news_fallback_tip">Preset MobileGlues dan cache GLSL otomatis disesuaikan dengan GPU Anda. Untuk menampilkan pengumuman Discord langsung di sini, atur DISCORD_NEWS_URL ke endpoint JSON worker.</string>
+    <string name="apex_news_fallback_title">Berita komunitas belum tersedia</string>
+    <string name="apex_news_fallback_tip">Pantau kembali nanti untuk info rilis dan tips GPU, atau gabung Discord komunitas.</string>
     <string name="apex_gpu_note_midgard">Profil Midgard: menonaktifkan ANGLE &amp; compute multidraw untuk mencegah macet shader pada Mali-Txxx.</string>
     <string name="apex_gpu_note_bifrost">Profil Bifrost: mengaktifkan perbaikan depth ANGLE dan fallback multidraw konservatif.</string>
     <string name="apex_gpu_note_valhall">Profil Valhall: cache GLSL seimbang (96 MB) dengan prioritas multiindirect &amp; multibasevertex.</string>
@@ -1760,7 +1760,7 @@
     <string name="apex_tips_backup_body">Tautkan akun Google di menu Akun agar Anda bisa mencadangkan dan memulihkan world langsung dari Pengelola Save.</string>
     <string name="apex_tips_confirm">Mengerti</string>
     <string name="apex_telemetry_title">Monitor sistem</string>
-    <string name="apex_telemetry_ram_label">Sisa RAM</string>
+    <string name="apex_telemetry_ram_label">RAM terpakai</string>
     <string name="apex_telemetry_ram_value">%1$s / %2$s</string>
     <string name="apex_telemetry_ram_low">Rendah</string>
     <string name="apex_telemetry_cpu_label">Penggunaan CPU</string>
@@ -1775,10 +1775,15 @@
     <string name="apex_media_idle_title">Tidak ada media aktif</string>
     <string name="apex_media_idle_subtitle">Putar YT Music, Spotify, atau pemutar lain untuk menampilkan lagu</string>
     <string name="apex_media_audio_active_title">Audio aktif terdeteksi</string>
-    <string name="apex_media_grant_hint">Izinkan akses notifikasi untuk menampilkan judul lagu &amp; artis</string>
-    <string name="apex_media_connect_button">Aktifkan deteksi YT Music / Spotify</string>
+    <string name="apex_media_grant_hint">Perlu izin notifikasi untuk info lagu</string>
+    <string name="apex_media_connect_button">Izinkan notifikasi</string>
     <string name="apex_media_prev_cd">Lagu sebelumnya</string>
     <string name="apex_media_play_pause_cd">Putar atau jeda</string>
     <string name="apex_media_next_cd">Lagu berikutnya</string>
     <string name="apex_media_unknown_artist">Artis tidak diketahui</string>
+    <string name="apex_home_toggle_email_cd">Tampilkan atau sembunyikan email</string>
+    <string name="settings_launcher_home_system_monitor_title">Kartu monitor sistem di Beranda</string>
+    <string name="settings_launcher_home_system_monitor_summary">Tampilkan kartu RAM terpakai &amp; CPU di Beranda</string>
+    <string name="settings_launcher_home_media_player_title">Kartu sedang diputar di Beranda</string>
+    <string name="settings_launcher_home_media_player_summary">Tampilkan kontrol pemutar musik aktif di Beranda</string>
 </resources>

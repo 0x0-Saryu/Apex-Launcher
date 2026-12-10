@@ -48,6 +48,7 @@ class SystemTelemetryTest {
             cpuSource = CpuTelemetrySource.CPU_FREQUENCY,
             coreCount = 8
         )
+        assertEquals(6_000L, snapshot.usedRamBytes)
         assertEquals(0.25f, snapshot.freeRamRatio, 0.001f)
         assertEquals(0.75f, snapshot.usedRamRatio, 0.001f)
     }

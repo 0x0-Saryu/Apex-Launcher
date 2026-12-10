@@ -3302,7 +3302,7 @@
     <string name="apex_news_title">Discord news</string>
     <string name="apex_news_subtitle">Latest announcements from the community</string>
     <string name="apex_news_loading">Loading announcements</string>
-    <string name="apex_news_not_configured">Configure DISCORD_NEWS_URL in .env to show live Discord announcements here.</string>
+    <string name="apex_news_not_configured">Community announcements are not available yet.</string>
     <string name="apex_news_cached_badge">Showing saved offline copy</string>
     <string name="apex_news_empty">No announcements available yet</string>
     <string name="apex_news_pinned">Pinned</string>
@@ -3321,8 +3321,8 @@
     <string name="apex_gpu_auto_optimize_title">Automatic Mali GPU tuning</string>
     <string name="apex_gpu_auto_optimize_summary">Apply per-generation MobileGlues &amp; Zink environment defaults for ARM Mali GPUs on launch</string>
     <string name="apex_renderer_zink_mali_warning">Some ARM Mali Vulkan drivers miss extensions required by Zink. If you see graphical glitches or crashes, switch back to MobileGlues or disable the system Vulkan driver override.</string>
-    <string name="apex_news_fallback_title">Mali &amp; launcher tips</string>
-    <string name="apex_news_fallback_tip">MobileGlues presets and a single-file GLSL cache are automatically tuned for your GPU. To show live Discord posts here, configure DISCORD_NEWS_URL with a JSON relay worker.</string>
+    <string name="apex_news_fallback_title">Community news unavailable</string>
+    <string name="apex_news_fallback_tip">Check back later for release announcements and GPU tuning tips, or join Discord.</string>
     <string name="apex_gpu_note_midgard">Midgard profile: disabled ANGLE and compute multidraw to prevent legacy Mali-Txxx shader stalls.</string>
     <string name="apex_gpu_note_bifrost">Bifrost profile: enabled ANGLE depth fix and conservative multidraw fallback.</string>
     <string name="apex_gpu_note_valhall">Valhall profile: balanced GLSL cache (96 MB) with multiindirect and multibasevertex priority.</string>
@@ -3373,7 +3373,7 @@
     <string name="apex_tips_backup_body">Link Google in Accounts to back up and restore your Minecraft worlds safely from World Manager.</string>
     <string name="apex_tips_confirm">Got it</string>
     <string name="apex_telemetry_title">System monitor</string>
-    <string name="apex_telemetry_ram_label">Free RAM</string>
+    <string name="apex_telemetry_ram_label">Used RAM</string>
     <string name="apex_telemetry_ram_value">%1$s / %2$s</string>
     <string name="apex_telemetry_ram_low">Low</string>
     <string name="apex_telemetry_cpu_label">CPU usage</string>
@@ -3388,10 +3388,15 @@
     <string name="apex_media_idle_title">No active playback</string>
     <string name="apex_media_idle_subtitle">Start YouTube Music, Spotify, or any player to see track details</string>
     <string name="apex_media_audio_active_title">External audio playing</string>
-    <string name="apex_media_grant_hint">Grant notification access to display song title and artist</string>
-    <string name="apex_media_connect_button">Detect YT Music / Spotify</string>
+    <string name="apex_media_grant_hint">Permission needed for track info</string>
+    <string name="apex_media_connect_button">Allow notifications</string>
     <string name="apex_media_prev_cd">Previous track</string>
     <string name="apex_media_play_pause_cd">Play or pause</string>
     <string name="apex_media_next_cd">Next track</string>
     <string name="apex_media_unknown_artist">Unknown artist</string>
+    <string name="apex_home_toggle_email_cd">Toggle email visibility</string>
+    <string name="settings_launcher_home_system_monitor_title">Home system monitor card</string>
+    <string name="settings_launcher_home_system_monitor_summary">Show live used RAM and CPU load card on Home</string>
+    <string name="settings_launcher_home_media_player_title">Home now playing card</string>
+    <string name="settings_launcher_home_media_player_summary">Show active music player controls on Home</string>
 </resources>

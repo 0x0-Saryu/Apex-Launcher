@@ -40,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -468,20 +467,9 @@ private fun NewsFriendlyFallbackContent(
         }
     }
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        val inviteUrl = BuildKeys.DISCORD_INVITE_URL.trim()
-        if (inviteUrl.isNotEmpty()) {
-            OutlinedButton(onClick = { onOpenLink(inviteUrl) }) {
-                Text(stringResource(R.string.apex_news_join_discord))
-            }
-        }
-        if (onRetry != null) {
-            TextButton(onClick = onRetry) {
-                Text(stringResource(R.string.apex_action_retry))
-            }
+    if (onRetry != null) {
+        TextButton(onClick = onRetry) {
+            Text(stringResource(R.string.apex_action_retry))
         }
     }
 }

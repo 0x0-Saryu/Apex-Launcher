@@ -27,7 +27,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +55,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.guide.GuideSide
 import com.movtery.guide.guideNode
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.launcher.media.ActiveMediaState
@@ -93,6 +97,7 @@ import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.device.GpuInfo
 import com.movtery.zalithlauncher.utils.device.SystemTelemetryReader
 import com.movtery.zalithlauncher.utils.file.formatFileSize
+import com.movtery.zalithlauncher.utils.string.maskEmailAddress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -138,6 +143,8 @@ fun ApexHomeOverview(
     val isCompactHeight = Dp(configuration.screenHeightDp.toFloat()) < MaterialTheme.spacing.compactHeightBreakpoint
     val outerPadding = if (isCompactHeight) MaterialTheme.spacing.md else MaterialTheme.spacing.lg
     val sectionGap = if (isCompactHeight) MaterialTheme.spacing.md else MaterialTheme.spacing.lg
+    val showTelemetry = LauncherSettings.showHomeSystemMonitor.state
+    val showMedia = LauncherSettings.showHomeMediaPlayer.state
 
     Box(
         modifier = modifier
@@ -156,7 +163,7 @@ fun ApexHomeOverview(
                     verticalAlignment = Alignment.Top
                 ) {
                     Column(
-                        modifier = Modifier.weight(LEFT_PANE_WEIGHT),
+                        modifier = Modifier.weight(HALF_ROW_WEIGHT),
                         verticalArrangement = Arrangement.spacedBy(
                             if (isCompactHeight) MaterialTheme.spacing.sm else MaterialTheme.spacing.md
                         )
@@ -177,7 +184,6 @@ fun ApexHomeOverview(
                         QuickActionsStrip(
                             gpuInfo = gpuInfo,
                             onAccountClick = onAccountClick,
-                            onSelectVersionClick = onSelectVersionClick,
                             onGpuSettingsClick = onGpuSettingsClick
                         )
                     }
@@ -188,23 +194,35 @@ fun ApexHomeOverview(
                         onSelectItem = { selectedNewsItem = it },
                         onOpenLink = onOpenLink,
                         compactMode = isCompactHeight,
-                        modifier = Modifier.weight(RIGHT_PANE_WEIGHT)
+                        modifier = Modifier.weight(HALF_ROW_WEIGHT)
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(sectionGap),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    SystemTelemetryCard(
-                        compactMode = isCompactHeight,
-                        modifier = Modifier.weight(HALF_ROW_WEIGHT)
-                    )
-                    NowPlayingMediaCard(
-                        compactMode = isCompactHeight,
-                        modifier = Modifier.weight(HALF_ROW_WEIGHT)
-                    )
+                if (showTelemetry || showMedia) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(sectionGap),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        if (showTelemetry) {
+                            SystemTelemetryCard(
+                                compactMode = isCompactHeight,
+                                modifier = Modifier
+                                    .weight(HALF_ROW_WEIGHT)
+                                    .fillMaxHeight()
+                            )
+                        }
+                        if (showMedia) {
+                            NowPlayingMediaCard(
+                                compactMode = isCompactHeight,
+                                modifier = Modifier
+                                    .weight(HALF_ROW_WEIGHT)
+                                    .fillMaxHeight()
+                            )
+                        }
+                    }
                 }
             }
         } else {
@@ -228,11 +246,14 @@ fun ApexHomeOverview(
                 QuickActionsStrip(
                     gpuInfo = gpuInfo,
                     onAccountClick = onAccountClick,
-                    onSelectVersionClick = onSelectVersionClick,
                     onGpuSettingsClick = onGpuSettingsClick
                 )
-                SystemTelemetryCard(compactMode = isCompactHeight)
-                NowPlayingMediaCard(compactMode = isCompactHeight)
+                if (showTelemetry) {
+                    SystemTelemetryCard(compactMode = isCompactHeight)
+                }
+                if (showMedia) {
+                    NowPlayingMediaCard(compactMode = isCompactHeight)
+                }
                 DiscordNewsCard(
                     uiState = newsState,
                     onRefresh = onRefreshNews,
@@ -326,15 +347,42 @@ private fun HeroLaunchCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val subtitle = profileState.googleProfile?.email
-                        ?: stringResource(R.string.apex_home_tap_manage_account)
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = if (compactMode) 1 else 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    val googleEmail = profileState.googleProfile?.email
+                    var revealEmail by rememberSaveable { mutableStateOf(false) }
+                    if (googleEmail != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
+                        ) {
+                            Text(
+                                text = if (revealEmail) googleEmail else maskEmailAddress(googleEmail),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Icon(
+                                painter = painterResource(
+                                    if (revealEmail) R.drawable.ic_visibility_off_outlined
+                                    else R.drawable.ic_visibility_outlined
+                                ),
+                                contentDescription = stringResource(R.string.apex_home_toggle_email_cd),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .size(MaterialTheme.spacing.iconSm)
+                                    .clickable { revealEmail = !revealEmail }
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.apex_home_tap_manage_account),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = if (compactMode) 1 else 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 gpuInfo?.let { gpu ->
                     Surface(
@@ -499,7 +547,6 @@ private fun HeroLaunchCard(
 private fun QuickActionsStrip(
     gpuInfo: GpuInfo?,
     onAccountClick: () -> Unit,
-    onSelectVersionClick: () -> Unit,
     onGpuSettingsClick: () -> Unit
 ) {
     val chipContainerColor = liquidGlassContainerColor(
@@ -527,19 +574,6 @@ private fun QuickActionsStrip(
                 )
             },
             label = { Text(stringResource(R.string.apex_home_chip_accounts)) }
-        )
-        AssistChip(
-            onClick = onSelectVersionClick,
-            colors = chipColors,
-            border = chipBorder,
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_dashboard_outlined),
-                    contentDescription = null,
-                    modifier = Modifier.size(MaterialTheme.spacing.iconSm)
-                )
-            },
-            label = { Text(stringResource(R.string.apex_nav_versions)) }
         )
         AssistChip(
             onClick = onGpuSettingsClick,
@@ -701,7 +735,7 @@ private fun SystemTelemetryCard(
                                     Text(
                                         text = stringResource(
                                             R.string.apex_telemetry_ram_value,
-                                            formatFileSize(current.freeRamBytes),
+                                            formatFileSize(current.usedRamBytes),
                                             formatFileSize(current.totalRamBytes)
                                         ),
                                         style = MaterialTheme.typography.labelSmall,
@@ -858,8 +892,8 @@ private fun NowPlayingMediaCard(
                 if (!media.hasListenerPermission) {
                     Surface(
                         shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        border = recessedBorder,
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.clickable {
                             runCatching {
                                 context.startActivity(monitor.buildNotificationAccessIntent())
@@ -869,7 +903,7 @@ private fun NowPlayingMediaCard(
                         Text(
                             text = stringResource(R.string.apex_media_connect_button),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(
@@ -993,7 +1027,7 @@ private fun NowPlayingMediaCard(
                             text = subline,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = if (compactMode) 1 else 2,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -1032,6 +1066,4 @@ private fun NowPlayingMediaCard(
     }
 }
 
-private const val LEFT_PANE_WEIGHT = 1.05f
-private const val RIGHT_PANE_WEIGHT = 0.95f
 private const val HALF_ROW_WEIGHT = 1f

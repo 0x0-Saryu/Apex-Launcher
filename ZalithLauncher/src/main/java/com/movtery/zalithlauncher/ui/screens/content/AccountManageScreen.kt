@@ -83,6 +83,8 @@ import com.movtery.zalithlauncher.game.account.yggdrasil.PlayerProfile
 import com.movtery.zalithlauncher.launcher.profile.ApexProfileManager
 import com.movtery.zalithlauncher.launcher.profile.AvatarSource
 import com.movtery.zalithlauncher.ui.AndroidStringText
+import com.movtery.zalithlauncher.ui.components.liquidGlassFilterChipBorder
+import com.movtery.zalithlauncher.ui.components.liquidGlassFilterChipColors
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedDirection
@@ -845,20 +847,35 @@ private fun ApexProfileIdentityPanel(
                 FilterChip(
                     selected = profileState.avatarSource == AvatarSource.MINECRAFT_SKIN,
                     onClick = { ApexProfileManager.selectAvatarSource(AvatarSource.MINECRAFT_SKIN) },
-                    label = { Text(stringResource(R.string.apex_profile_source_minecraft)) }
+                    label = { Text(stringResource(R.string.apex_profile_source_minecraft)) },
+                    colors = liquidGlassFilterChipColors(),
+                    border = liquidGlassFilterChipBorder(
+                        enabled = true,
+                        selected = profileState.avatarSource == AvatarSource.MINECRAFT_SKIN
+                    )
                 )
                 if (profileState.googleProfile != null) {
                     FilterChip(
                         selected = profileState.avatarSource == AvatarSource.GOOGLE_ACCOUNT,
                         onClick = { ApexProfileManager.selectAvatarSource(AvatarSource.GOOGLE_ACCOUNT) },
-                        label = { Text(stringResource(R.string.apex_profile_source_google)) }
+                        label = { Text(stringResource(R.string.apex_profile_source_google)) },
+                        colors = liquidGlassFilterChipColors(),
+                        border = liquidGlassFilterChipBorder(
+                            enabled = true,
+                            selected = profileState.avatarSource == AvatarSource.GOOGLE_ACCOUNT
+                        )
                     )
                 }
                 if (profileState.customAvatarPath != null) {
                     FilterChip(
                         selected = profileState.avatarSource == AvatarSource.CUSTOM_IMAGE,
                         onClick = { ApexProfileManager.selectAvatarSource(AvatarSource.CUSTOM_IMAGE) },
-                        label = { Text(stringResource(R.string.apex_profile_source_custom)) }
+                        label = { Text(stringResource(R.string.apex_profile_source_custom)) },
+                        colors = liquidGlassFilterChipColors(),
+                        border = liquidGlassFilterChipBorder(
+                            enabled = true,
+                            selected = profileState.avatarSource == AvatarSource.CUSTOM_IMAGE
+                        )
                     )
                 }
             }

@@ -66,6 +66,8 @@ import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassFilterChipBorder
+import com.movtery.zalithlauncher.ui.components.liquidGlassFilterChipColors
 import com.movtery.zalithlauncher.ui.components.liquidGlassNavRailItemColors
 import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
@@ -209,16 +211,14 @@ private fun CompactVersionTabRow(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
     ) {
         items(settingItems, key = { it.textRes }) { item ->
+            val isSelected = versionsScreenKey === item.key
             FilterChip(
-                selected = versionsScreenKey === item.key,
+                selected = isSelected,
                 onClick = { backStack.navigateOnce(item.key) },
                 leadingIcon = { item.icon() },
                 label = { Text(stringResource(item.textRes)) },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                colors = liquidGlassFilterChipColors(),
+                border = liquidGlassFilterChipBorder(enabled = true, selected = isSelected)
             )
         }
     }

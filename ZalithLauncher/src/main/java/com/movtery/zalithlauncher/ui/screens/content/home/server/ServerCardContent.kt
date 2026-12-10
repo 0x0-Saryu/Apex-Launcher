@@ -83,6 +83,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
+import com.movtery.zalithlauncher.ui.components.liquidGlassFilterChipBorder
+import com.movtery.zalithlauncher.ui.components.liquidGlassFilterChipColors
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.movtery.cardgrid.model.CardSize
@@ -726,6 +728,11 @@ private fun ServerCardSettingsDialog(
                                 enabled = quickLaunch,
                                 selected = mode == ServerCardVersionMode.CURRENT,
                                 onClick = { mode = ServerCardVersionMode.CURRENT },
+                                colors = liquidGlassFilterChipColors(),
+                                border = liquidGlassFilterChipBorder(
+                                    enabled = quickLaunch,
+                                    selected = mode == ServerCardVersionMode.CURRENT
+                                ),
                                 label = {
                                     Text(text = stringResource(R.string.home_server_card_version_current))
                                 }
@@ -734,6 +741,11 @@ private fun ServerCardSettingsDialog(
                                 enabled = quickLaunch,
                                 selected = mode == ServerCardVersionMode.SPECIFIC,
                                 onClick = { mode = ServerCardVersionMode.SPECIFIC },
+                                colors = liquidGlassFilterChipColors(),
+                                border = liquidGlassFilterChipBorder(
+                                    enabled = quickLaunch,
+                                    selected = mode == ServerCardVersionMode.SPECIFIC
+                                ),
                                 label = {
                                     Text(text = stringResource(R.string.home_server_card_version_specific))
                                 }

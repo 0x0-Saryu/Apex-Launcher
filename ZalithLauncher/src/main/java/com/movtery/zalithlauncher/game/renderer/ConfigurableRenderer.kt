@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.game.renderer
 
+import androidx.annotation.StringRes
 import androidx.annotation.WorkerThread
 import com.movtery.zalithlauncher.game.renderer.config.GlobalRendererConfigStore
 import com.movtery.zalithlauncher.game.renderer.config.RendererConfigSpec
@@ -34,6 +35,11 @@ interface ConfigurableRenderer : RendererInterface {
     val configSpec: RendererConfigSpec
 
     val legacyConfigKeys: List<String> get() = listOf(getUniqueIdentifier())
+
+    @StringRes
+    fun getRendererConfigNoteRes(): Int? = null
+
+    fun getRendererConfigNoteUrl(): String? = null
 
     @WorkerThread
     fun getConfiguredEnv(config: ResolvedRendererConfig): Map<String, String> = config.environment

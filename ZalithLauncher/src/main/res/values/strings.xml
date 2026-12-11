@@ -1917,6 +1917,10 @@
     <string name="renderer_config_mg_fsr1_balanced">Balanced</string>
     <!-- FSR1 option prioritizing frame rate -->
     <string name="renderer_config_mg_fsr1_performance">Performance</string>
+    <!-- Modification note banner shown inside MobileGlues renderer configuration dialog -->
+    <string name="renderer_config_mg_apex_note">Modified by Apex Launcher — ships MobileGlues v2.0.1.1 with Mali GPU presets, bounded GLSL cache limits, and private config isolation.</string>
+    <!-- Content description for link button opening the Apex Launcher repository -->
+    <string name="renderer_config_apex_repo_link">Open Apex Launcher repository</string>
     <!-- Title of the switch that enables SFPEW for renderer plugins -->
     <string name="settings_renderer_sfpew_plugin_layer_title">SFPEW Compatibility Layer (Renderer Plugins)</string>
     <!-- Summary of the renderer plugin SFPEW compatibility layer switch -->
@@ -2702,6 +2706,8 @@
     <string name="about_acknowledgements_title">Acknowledgements</string>
     <!-- Description of the PojavLauncher item in the acknowledgements; %s is the launcher name -->
     <string name="about_acknowledgements_pojav_text">%s uses the launch backend from PojavLauncher</string>
+    <!-- Description of the Zalith Launcher 2 upstream item in the acknowledgements; %s is the launcher name -->
+    <string name="about_acknowledgements_zalith_text">%s is an independent derivative fork of Zalith Launcher 2</string>
     <!-- Description of the Modrinth item in the acknowledgements; %s is the launcher name -->
     <string name="about_acknowledgements_modrinth_text">%s ports the player model animation presets from Modrinth</string>
     <!-- Description of the Plain Craft Launcher 2 item in the acknowledgements; %s is the launcher name -->
@@ -2730,6 +2736,10 @@
     <string name="about_plugin_title">Loaded Plugins</string>
     <!-- Section title on the About page listing third-party libraries -->
     <string name="about_library_title">Third-Party Libraries</string>
+    <!-- Title of the MobileGlues modification notice in the About page Third-Party Libraries section -->
+    <string name="about_library_mobileglues_note_title">MobileGlues (Modified by Apex Launcher)</string>
+    <!-- Description of the MobileGlues modification notice in the About page; %s is the launcher name -->
+    <string name="about_library_mobileglues_note_text">MobileGlues v2.0.1.1 is packaged and configured by %s with Mali GPU presets, bounded shader cache sizing, and private config isolation.</string>
     <!-- Button on the About page that starts checking for launcher updates -->
     <string name="upgrade_title">Check for Updates</string>
     <!-- Heading of the dialog shown when a newer launcher version is available -->

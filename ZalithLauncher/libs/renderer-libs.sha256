@@ -1,0 +1,5 @@
+# Pinned renderer AAR checksums and upstream provenance for Apex Launcher
+# MobileGlues-release.aar: MobileGL-Dev/MobileGlues V2.0.1.1 (commit a0fba56, 2026-12-05, clang 18.0.4 PGO+BOLT+LTO+MLGO)
+498553d4bce6cee09c17efa2e4b2ff0fcb80ab1a867563f6401a8819233367b2  ZalithLauncher/libs/MobileGlues-release.aar
+# NG-GL4ES-release.aar: FCL-Team/NG-GL4ES 0.4.5+AAR (commit adec7ac, 2026-08-12)
+de38c0d5e45fda8d1a4f4ececd357ade0e7b821465aa8ef0e233b964e8a53924  ZalithLauncher/libs/NG-GL4ES-release.aar

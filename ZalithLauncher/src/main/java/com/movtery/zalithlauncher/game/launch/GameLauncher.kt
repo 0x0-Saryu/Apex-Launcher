@@ -47,10 +47,12 @@ import com.movtery.zalithlauncher.game.plugin.renderer.RendererPluginManager
 import com.movtery.zalithlauncher.game.renderer.ConfigurableRenderer
 import com.movtery.zalithlauncher.game.renderer.RendererLaunchConfig
 import com.movtery.zalithlauncher.game.renderer.Renderers
+import com.movtery.zalithlauncher.game.renderer.config.GlobalRendererConfigStore
 import com.movtery.zalithlauncher.game.renderer.getSfpewLibraryPath
 import com.movtery.zalithlauncher.game.renderer.isSfpewEnabledFor
 import com.movtery.zalithlauncher.game.renderer.mali.MaliRendererAdvisor
 import com.movtery.zalithlauncher.game.renderer.prepareRendererLaunchConfig
+import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
 import com.movtery.zalithlauncher.game.support.touch_controller.ControllerProxy
 import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
 import com.movtery.zalithlauncher.game.version.installed.Version
@@ -119,6 +121,19 @@ class GameLauncher(
 
         configuredRenderer = withContext(Dispatchers.IO) {
             (Renderers.getCurrentRenderer() as? ConfigurableRenderer)?.let { renderer ->
+                if (renderer == MobileGluesRenderer && RendererSettings.maliAutoOptimize.getValue()) {
+                    runCatching {
+                        val gpuInfo = GpuDetector.detectGpu()
+                        if (gpuInfo.isMali) {
+                            val freeMb = (PathManager.DIR_CACHE.usableSpace / (1024L * 1024L)).takeIf { it > 0L }
+                            MaliRendererAdvisor.applyMaliMobileGluesDefaultsIfUnset(
+                                gpuInfo = gpuInfo,
+                                store = GlobalRendererConfigStore,
+                                availableStorageMb = freeMb
+                            )
+                        }
+                    }
+                }
                 prepareRendererLaunchConfig(renderer, version)
             }
         }
@@ -609,6 +624,7 @@ internal fun applyMaliLaunchEnv(
     zinkLazyDescriptors: Boolean = false,
 ) {
     if (!gpuInfo.isMali || !autoOptimize) return
+    envMap.putAll(MaliRendererAdvisor.maliCommonLaunchEnv(gpuInfo))
     val useCustomPanvk = hasCustomPanvkDriver && !preferSystemDriver
     if (needsZinkOverride) {
         envMap.putAll(

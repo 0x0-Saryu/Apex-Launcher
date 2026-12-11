@@ -27,6 +27,8 @@ object NGGL4ESRenderer : RendererInterface {
 
     override fun getRendererName(): String = "Krypton Wrapper"
 
+    override fun getRendererSummary(): String = "OpenGL 3.1 (NG-GL4ES 0.4.5)"
+
     override fun getMaxMCVersion(): String = "26.3-snapshot-3"
 
     override fun getDisplayMaxMCVersion(): String = "26.2"

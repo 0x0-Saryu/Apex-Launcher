@@ -28,10 +28,17 @@ import com.movtery.zalithlauncher.utils.device.MaliGeneration
 import com.movtery.zalithlauncher.utils.device.VulkanCapabilities
 
 private const val CACHE_SIZE_MIDGARD_MB = 48
+private const val CACHE_SIZE_MIDGARD_CAP_MB = 96
 private const val CACHE_SIZE_BIFROST_MB = 64
 private const val CACHE_SIZE_VALHALL_MB = 96
 private const val CACHE_SIZE_FIFTH_GEN_MB = 128
 private const val CACHE_SIZE_DEFAULT_MB = 64
+private const val CACHE_SIZE_MAX_SCALED_MB = 256
+private const val CACHE_STORAGE_SCALE_RATIO = 0.02
+private const val CACHE_ALIGNMENT_STEP_MB = 16
+private const val SURFACE_WAIT_FAST_MS = 100
+private const val SURFACE_WAIT_BALANCED_MS = 150
+private const val SURFACE_WAIT_SAFE_MS = 200
 private const val LOW_RAM_3GB_THRESHOLD_MB = 3200
 private const val LOW_RAM_4GB_THRESHOLD_MB = 4300
 private const val LOW_RAM_3GB_MALI_HEAP_MB = 640
@@ -80,6 +87,7 @@ object MaliRendererAdvisor {
         panvkForceIdvs: Boolean = false,
         panvkDisableWsiAfbc: Boolean = false,
         zinkLazyDescriptors: Boolean = false,
+        availableStorageMb: Long? = null,
     ): MaliTuningPreset {
         val hasFullZinkVulkan = vulkanCaps != null &&
             vulkanCaps.isVersionSupported &&
@@ -127,7 +135,9 @@ object MaliRendererAdvisor {
                 mgOverrides["angleDepthClearFixMode"] = ConfigScalar.BooleanValue(true)
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(false)
                 mgOverrides["enableExtTimerQuery"] = ConfigScalar.BooleanValue(false)
-                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(CACHE_SIZE_MIDGARD_MB)
+                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(
+                    recommendedGlslCacheSizeMb(MaliArchitecture.MIDGARD, availableStorageMb)
+                )
                 mgOverrides["multidrawOrder"] = ConfigScalar.StringValue(
                     "multiarrays,unroll,multiindirect,multibasevertex,indirect,basevertex,native,compute"
                 )
@@ -142,7 +152,9 @@ object MaliRendererAdvisor {
                 mgOverrides["angleDepthClearFixMode"] = ConfigScalar.BooleanValue(true)
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(false)
                 mgOverrides["enableExtTimerQuery"] = ConfigScalar.BooleanValue(false)
-                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(CACHE_SIZE_BIFROST_MB)
+                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(
+                    recommendedGlslCacheSizeMb(MaliArchitecture.BIFROST, availableStorageMb)
+                )
                 mgOverrides["multidrawOrder"] = ConfigScalar.StringValue(
                     "multiindirect,multiarrays,unroll,multibasevertex,indirect,basevertex,native,compute"
                 )
@@ -154,11 +166,13 @@ object MaliRendererAdvisor {
                 mgOverrides["angleDepthClearFixMode"] = ConfigScalar.BooleanValue(true)
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(false)
                 mgOverrides["enableExtTimerQuery"] = ConfigScalar.BooleanValue(true)
-                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(CACHE_SIZE_VALHALL_MB)
-                mgOverrides["multidrawOrder"] = ConfigScalar.StringValue(
-                    "multiindirect,multibasevertex,multiarrays,indirect,basevertex,unroll,native,compute"
+                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(
+                    recommendedGlslCacheSizeMb(MaliArchitecture.VALHALL, availableStorageMb)
                 )
-                notes += "Valhall profile: balanced GLSL cache (96 MB) with multiindirect/multibasevertex priority."
+                mgOverrides["multidrawOrder"] = ConfigScalar.StringValue(
+                    "multiindirect,multibasevertex,native,multiarrays,indirect,basevertex,unroll,compute"
+                )
+                notes += "Valhall profile: balanced GLSL cache (96 MB) with multiindirect/multibasevertex/native priority."
                 advisoryKeys += MaliAdvisoryKey.VALHALL_PROFILE
             }
             MaliArchitecture.FIFTH_GEN -> {
@@ -166,7 +180,9 @@ object MaliRendererAdvisor {
                 mgOverrides["angleDepthClearFixMode"] = ConfigScalar.BooleanValue(false)
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(true)
                 mgOverrides["enableExtTimerQuery"] = ConfigScalar.BooleanValue(true)
-                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(CACHE_SIZE_FIFTH_GEN_MB)
+                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(
+                    recommendedGlslCacheSizeMb(MaliArchitecture.FIFTH_GEN, availableStorageMb)
+                )
                 mgOverrides["multidrawOrder"] = ConfigScalar.StringValue(
                     "native,multiindirect,multibasevertex,multiarrays,indirect,basevertex,unroll,compute"
                 )
@@ -177,7 +193,9 @@ object MaliRendererAdvisor {
                 mgOverrides["enableANGLE"] = ConfigScalar.IntValue(1)
                 mgOverrides["angleDepthClearFixMode"] = ConfigScalar.BooleanValue(true)
                 mgOverrides["enableExtComputeShader"] = ConfigScalar.BooleanValue(false)
-                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(CACHE_SIZE_DEFAULT_MB)
+                mgOverrides["maxGlslCacheSize"] = ConfigScalar.IntValue(
+                    recommendedGlslCacheSizeMb(MaliArchitecture.UNKNOWN, availableStorageMb)
+                )
                 notes += "Safe generic Mali profile applied."
                 advisoryKeys += MaliAdvisoryKey.UNKNOWN_MALI_PROFILE
             }
@@ -262,6 +280,7 @@ object MaliRendererAdvisor {
             put("MESA_SHADER_CACHE_DISABLE", "false")
             put("MESA_DISK_CACHE_DATABASE", "1")
             put("MESA_SHADER_CACHE_MAX_SIZE", "256M")
+            put("MESA_NO_ERROR", "1")
             if (cacheDirPath.isNotBlank()) {
                 put("MESA_SHADER_CACHE_DIR", cacheDirPath)
                 put("MESA_GLSL_CACHE_DIR", cacheDirPath)
@@ -298,6 +317,7 @@ object MaliRendererAdvisor {
             }
             put("MESA_DISK_CACHE_DATABASE", "1")
             put("MESA_SHADER_CACHE_MAX_SIZE", "256M")
+            put("MESA_NO_ERROR", "1")
             if (cacheDirPath.isNotBlank()) {
                 put("MESA_SHADER_CACHE_DIR", cacheDirPath)
                 put("MESA_GLSL_CACHE_DIR", cacheDirPath)
@@ -316,12 +336,67 @@ object MaliRendererAdvisor {
         }
     }
 
+    /**
+     * Scales the GLSL shader cache cap with available storage when provided while preserving
+     * per-generation baselines and capping Midgard to avoid driver memory pressure.
+     */
+    fun recommendedGlslCacheSizeMb(architecture: MaliArchitecture, availableStorageMb: Long? = null): Int {
+        val base = when (architecture) {
+            MaliArchitecture.MIDGARD -> CACHE_SIZE_MIDGARD_MB
+            MaliArchitecture.BIFROST -> CACHE_SIZE_BIFROST_MB
+            MaliArchitecture.VALHALL -> CACHE_SIZE_VALHALL_MB
+            MaliArchitecture.FIFTH_GEN -> CACHE_SIZE_FIFTH_GEN_MB
+            MaliArchitecture.UNKNOWN -> CACHE_SIZE_DEFAULT_MB
+        }
+        if (availableStorageMb == null || availableStorageMb <= 0L) return base
+        val scaled = ((availableStorageMb * CACHE_STORAGE_SCALE_RATIO).toInt() / CACHE_ALIGNMENT_STEP_MB) * CACHE_ALIGNMENT_STEP_MB
+        val ceiling = if (architecture == MaliArchitecture.MIDGARD) CACHE_SIZE_MIDGARD_CAP_MB else CACHE_SIZE_MAX_SCALED_MB
+        return scaled.coerceIn(base, ceiling)
+    }
+
+    fun recommendedSurfaceWaitMs(gpuInfo: GpuInfo): Int = when (gpuInfo.maliGeneration) {
+        MaliGeneration.FIFTH_GEN, MaliGeneration.VALHALL_CSF -> SURFACE_WAIT_FAST_MS
+        MaliGeneration.VALHALL_JM, MaliGeneration.BIFROST -> SURFACE_WAIT_BALANCED_MS
+        MaliGeneration.MIDGARD_V4, MaliGeneration.MIDGARD_V5, MaliGeneration.UNKNOWN -> SURFACE_WAIT_SAFE_MS
+    }
+
+    /**
+     * Common Mali runtime optimizations applied across MobileGlues, NG-GL4ES, Zink, and Panfrost.
+     */
+    fun maliCommonLaunchEnv(gpuInfo: GpuInfo): Map<String, String> {
+        if (!gpuInfo.isMali) return emptyMap()
+        return mapOf(
+            "APEX_BIGCORE_ENABLE" to "1",
+            "APEX_SURFACE_WAIT_MS" to recommendedSurfaceWaitMs(gpuInfo).toString(),
+        )
+    }
+
+    /**
+     * Applies Mali MobileGlues tuning for any entry not explicitly overridden by the user.
+     */
+    fun applyMaliMobileGluesDefaultsIfUnset(
+        gpuInfo: GpuInfo,
+        vulkanCaps: VulkanCapabilities? = null,
+        store: RendererConfigStore,
+        availableStorageMb: Long? = null,
+    ): MaliTuningPreset {
+        val preset = buildPreset(gpuInfo, vulkanCaps, availableStorageMb = availableStorageMb)
+        val mgId = MobileGluesRenderer.getUniqueIdentifier()
+        preset.mobileGluesOverrides.forEach { (key, value) ->
+            if (store.getValue(mgId, key) == null) {
+                store.putValue(mgId, key, value)
+            }
+        }
+        return preset
+    }
+
     fun applyMobileGluesPreset(
         gpuInfo: GpuInfo,
         vulkanCaps: VulkanCapabilities?,
         store: RendererConfigStore,
+        availableStorageMb: Long? = null,
     ): MaliTuningPreset {
-        val preset = buildPreset(gpuInfo, vulkanCaps)
+        val preset = buildPreset(gpuInfo, vulkanCaps, availableStorageMb = availableStorageMb)
         val mgId = MobileGluesRenderer.getUniqueIdentifier()
         preset.mobileGluesOverrides.forEach { (key, value) ->
             store.putValue(mgId, key, value)

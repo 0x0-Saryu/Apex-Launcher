@@ -126,4 +126,24 @@ class MaliLaunchEnvTest {
         )
         assertEquals("1", g1Env["PAN_I_WANT_A_BROKEN_VULKAN_DRIVER"])
     }
+
+    @Test
+    fun mobileGluesOnMaliStillReceivesBigcoreAndSurfaceWaitEnv() {
+        val env = mutableMapOf<String, String>()
+        val valhall = parseGpuInfo("ARM", "Mali-G610 MC6")
+
+        applyMaliLaunchEnv(
+            envMap = env,
+            needsZinkOverride = false,
+            gpuInfo = valhall,
+            cacheDirPath = "/tmp/cache",
+            autoOptimize = true,
+            preferSystemDriver = true,
+            hasCustomPanvkDriver = false,
+        )
+
+        assertEquals("1", env["APEX_BIGCORE_ENABLE"])
+        assertEquals("100", env["APEX_SURFACE_WAIT_MS"])
+        assertFalse(env.containsKey("MESA_LOADER_DRIVER_OVERRIDE"))
+    }
 }

@@ -10,6 +10,7 @@
 
 #include <bytehook.h>
 #include <dlfcn.h>
+#include <errno.h>
 #include <jni.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,6 +41,9 @@ void calculateFPS(void);
 
 // input_bridge_v3.c（libpojavexec.so），SDL 主窗口创建/销毁时同步指针，供文本输入通道判定渲染路径
 void sdlBridgeSetPrimaryWindow(struct SDL_Window *window);
+
+// bigcoreaffinity.c（libpojavexec.so），将渲染线程绑定至性能/大核簇
+extern void bigcore_set_affinity_once(void);
 
 DECL_DLSYM(SDL_InitSubSystem)
 DECL_DLSYM(SDL_SetHint);
@@ -308,13 +312,20 @@ static void *custom_SDL_EGLGetProcAddress_Func(const char *proc) {
 // （校验 vkGetInstanceProcAddr 指针一致），而 SDL 仅能按路径加载，
 // 无法触及该私有实例。此处在 SDL 加载 Vulkan loader 时改还 VULKAN_PTR
 // 句柄；对应句柄的引用计数由启动器持有，忽略 SDL 侧的卸载。
+static void *parseVulkanPtrEnv(void) {
+    const char *vkptr = getenv("VULKAN_PTR");
+    if (vkptr == NULL || vkptr[0] == '\0') return NULL;
+    errno = 0;
+    char *endptr = NULL;
+    unsigned long long parsed = strtoull(vkptr, &endptr, 16);
+    if (errno != 0 || endptr == vkptr || *endptr != '\0') return NULL;
+    return (void *) (uintptr_t) parsed;
+}
+
 static void *custom_SDL_LoadObject_Func(const char *path) {
     if (path != NULL && strstr(path, "libvulkan") != NULL) {
-        const char *vkptr = getenv("VULKAN_PTR");
-        if (vkptr != NULL && vkptr[0] != '\0') {
-            void *handle = (void *) (uintptr_t) strtoull(vkptr, NULL, 16);
-            if (handle != NULL) return handle;
-        }
+        void *handle = parseVulkanPtrEnv();
+        if (handle != NULL) return handle;
     }
     void *r = BYTEHOOK_CALL_PREV(custom_SDL_LoadObject_Func, SDL_LoadObject_t, path);
     BYTEHOOK_POP_STACK();
@@ -322,11 +333,8 @@ static void *custom_SDL_LoadObject_Func(const char *path) {
 }
 
 static void custom_SDL_UnloadObject_Func(void *handle) {
-    const char *vkptr = getenv("VULKAN_PTR");
-    if (vkptr != NULL && vkptr[0] != '\0') {
-        void *vulkan_handle = (void *) (uintptr_t) strtoull(vkptr, NULL, 16);
-        if (handle == vulkan_handle) return;
-    }
+    void *vulkan_handle = parseVulkanPtrEnv();
+    if (vulkan_handle != NULL && handle == vulkan_handle) return;
     BYTEHOOK_CALL_PREV(custom_SDL_UnloadObject_Func, SDL_UnloadObject_t, handle);
     BYTEHOOK_POP_STACK();
 }
@@ -385,7 +393,7 @@ static bool sdlInitSubSystemPrepare(SDL_InitFlags flags) {
     SET_DLSYM_PTR(dlopen("libSDL3.so", RTLD_NOLOAD), SDL_SetHint);
     if (SDL_SetHint_p) SDL_SetHint_p("SDL_RETURN_KEY_HIDES_IME", "true");
     // FIXME: MobileGlues has issues with passing in the proper EGL params to make this work
-    if (isMobileGluesEgl()) {
+    if (SDL_SetHint_p && isMobileGluesEgl()) {
         SDL_SetHint_p("SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER", "0");
     }
     // MC 按桌面惯例设置 SDL_ENABLE_SCREEN_KEYBOARD=0 来禁用平台软键盘（改用自绘 IME UI），
@@ -402,7 +410,7 @@ static bool custom_SDL_InitSubSystem_Func(SDL_InitFlags flags) {
     bool r = BYTEHOOK_CALL_PREV(custom_SDL_InitSubSystem_Func, SDL_InitSubSystem_t, flags);
     if (!r){
         SET_DLSYM_PTR(dlopen("libSDL3.so", RTLD_NOLOAD), SDL_GetError);
-        LOG_TO_E("SDL_Hook: SDL_InitSubsystem Error: %s", SDL_GetError_p());
+        LOG_TO_E("SDL_Hook: SDL_InitSubsystem Error: %s", SDL_GetError_p ? SDL_GetError_p() : "unknown");
     }
     BYTEHOOK_POP_STACK();
     return r;
@@ -437,6 +445,7 @@ static SDL_Window *reusePrimaryWindow(void) {
 }
 
 static SDL_Window *custom_SDL_CreateWindow_Func(const char *title, int w, int h, uint32_t flags) {
+    bigcore_set_affinity_once();
     forceEglProfileEs();
     const bool reuse = shouldReusePrimaryWindow();
     LOG_TO_I("SDL_Hook: primary window reuse=%s", reuse ? "enabled" : "disabled");
@@ -454,6 +463,7 @@ static SDL_Window *custom_SDL_CreateWindow_Func(const char *title, int w, int h,
 }
 
 static SDL_Window *custom_SDL_CreateWindowWithProperties_Func(uint32_t props) {
+    bigcore_set_affinity_once();
     forceEglProfileEs();
     const bool reuse = shouldReusePrimaryWindow();
     LOG_TO_I("SDL_Hook: primary window reuse=%s", reuse ? "enabled" : "disabled");
@@ -503,12 +513,13 @@ static bool proxy_SDL_InitSubSystem(SDL_InitFlags flags) {
     bool r = realSdlInitSubSystem(flags);
     if (!r) {
         SET_DLSYM_PTR(dlopen("libSDL3.so", RTLD_NOLOAD), SDL_GetError);
-        LOG_TO_E("SDL_Hook: SDL_InitSubsystem Error: %s", SDL_GetError_p());
+        LOG_TO_E("SDL_Hook: SDL_InitSubsystem Error: %s", SDL_GetError_p ? SDL_GetError_p() : "unknown");
     }
     return r;
 }
 
 static SDL_Window *proxy_SDL_CreateWindow(const char *title, int w, int h, uint32_t flags) {
+    bigcore_set_affinity_once();
     forceEglProfileEs();
     if (shouldReusePrimaryWindow() && sPrimaryWindow != NULL) return reusePrimaryWindow();
     SDL_Window *window = realSdlCreateWindow(title, w, h, flags);
@@ -521,6 +532,7 @@ static SDL_Window *proxy_SDL_CreateWindow(const char *title, int w, int h, uint3
 }
 
 static SDL_Window *proxy_SDL_CreateWindowWithProperties(uint32_t props) {
+    bigcore_set_affinity_once();
     forceEglProfileEs();
     if (shouldReusePrimaryWindow() && sPrimaryWindow != NULL) return reusePrimaryWindow();
     SDL_Window *window = realSdlCreateWindowWithProperties(props);
@@ -558,11 +570,8 @@ static SDL_Window *proxy_SDL_GetWindowFromID(uint32_t id) {
 
 static void *proxy_SDL_LoadObject(const char *path) {
     if (path != NULL && strstr(path, "libvulkan") != NULL) {
-        const char *vkptr = getenv("VULKAN_PTR");
-        if (vkptr != NULL && vkptr[0] != '\0') {
-            void *handle = (void *) (uintptr_t) strtoull(vkptr, NULL, 16);
-            if (handle != NULL) return handle;
-        }
+        void *handle = parseVulkanPtrEnv();
+        if (handle != NULL) return handle;
     }
     return realSdlLoadObject(path);
 }
@@ -572,11 +581,8 @@ static void *proxy_SDL_LoadFunction(void *handle, const char *name) {
 }
 
 static void proxy_SDL_UnloadObject(void *handle) {
-    const char *vkptr = getenv("VULKAN_PTR");
-    if (vkptr != NULL && vkptr[0] != '\0') {
-        void *vulkanHandle = (void *) (uintptr_t) strtoull(vkptr, NULL, 16);
-        if (handle == vulkanHandle) return;
-    }
+    void *vulkanHandle = parseVulkanPtrEnv();
+    if (vulkanHandle != NULL && handle == vulkanHandle) return;
     realSdlUnloadObject(handle);
 }
 

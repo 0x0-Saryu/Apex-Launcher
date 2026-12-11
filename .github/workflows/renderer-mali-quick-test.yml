@@ -101,6 +101,9 @@ jobs:
           fi
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
 
+      - name: Verify pinned renderer library checksums
+        run: sha256sum -c ZalithLauncher/libs/renderer-libs.sha256
+
       - name: Quick Compile Test (Renderer Menu & Launcher Kotlin)
         run: |
           chmod +x gradlew

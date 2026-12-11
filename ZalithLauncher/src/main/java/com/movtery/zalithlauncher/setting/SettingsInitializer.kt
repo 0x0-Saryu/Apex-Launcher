@@ -59,10 +59,12 @@ fun loadAllSettings(context: Context, reloadAll: Boolean = false) {
         runCatching {
             RendererSettings.renderer.save(MobileGluesRenderer.getUniqueIdentifier())
             RendererSettings.zinkPreferSystemDriver.save(true)
+            val freeMb = (context.filesDir.usableSpace / (1024L * 1024L)).takeIf { it > 0L }
             MaliRendererAdvisor.applyMobileGluesPreset(
                 gpuInfo = gpuInfo,
                 vulkanCaps = null,
-                store = GlobalRendererConfigStore
+                store = GlobalRendererConfigStore,
+                availableStorageMb = freeMb
             )
         }
     }

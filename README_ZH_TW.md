@@ -54,6 +54,15 @@
 
 預建 APK 與隨選 Java 執行期資源發佈於 [**Releases**](https://github.com/apex-launcher-dev/Apex-Launcher/releases)，完整介紹與螢幕截圖預覽請見 [**官方網站**](https://apex-launcher-dev.github.io/Apex-Launcher/)。
 
+### 架構與開發藍圖
+> [!WARNING]
+> **實驗性分支（`feat/dual-runtime`）：** 雙執行期（Horizon Rust + Starling Android 最佳化層）與跨平台桌面版功能目前皆屬**實驗性質、尚不穩定，並非日常標準使用方案**。日常穩定遊玩請維持使用 `main` 分支的 Java JVM 模式與 MobileGlues。
+
+- [**跨平台生態系與開發藍圖**](docs/architecture/CROSS_PLATFORM_ROADMAP.md) — 整合 Android 與桌面端（Windows/Linux/macOS）、雙執行期與雲端同步規劃
+- [**ARM Mali 效能工程指南**](docs/architecture/MALI_PERFORMANCE_ARCHITECTURE.md) — big.LITTLE 渲染執行緒綁核、MobileGlues v2.0.1.1 預設、PanVK 與快取縮放
+- [**雙執行期架構（Java + Horizon Rust + Starling Android）**](docs/architecture/DUAL_RUNTIME_HORIZON_STARLING.md) — 結合 `horizon-rust/horizon` 核心與 `starling-client/starling` Android 最佳化層
+- [**Apex Launcher 桌面版規劃**](docs/architecture/DESKTOP_EDITION_PRISM_FORK.md) — 基於 Prism Launcher（`GPL-3.0`）分支並支援 Horizon Rust 與 Google Drive 存檔同步
+
 ---
 
 ## 從原始碼建置

@@ -23,6 +23,7 @@ import android.os.Parcelable
 import androidx.annotation.Keep
 import com.google.gson.annotations.SerializedName
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.launch.RuntimeMode
 import com.movtery.zalithlauncher.game.support.touch_controller.VibrationHandler
 import com.movtery.zalithlauncher.setting.GameSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
@@ -113,6 +114,9 @@ class VersionConfig(
     var touchVibrateDuration: Int = 100
     @SerializedName("touchVibrateKind")
     var touchVibrateKind: VibrationHandler.VibrateKind? = null
+    @SerializedName("runtimeMode")
+    var runtimeMode: RuntimeMode = RuntimeMode.JAVA_JVM
+        get() = getRuntimeModeNotNull(field)
 
     constructor(
         filePath: File,
@@ -135,6 +139,7 @@ class VersionConfig(
         ramAllocation: Int = -1,
         touchVibrateDuration: Int = 100,
         touchVibrateKind: VibrationHandler.VibrateKind? = null,
+        runtimeMode: RuntimeMode = RuntimeMode.JAVA_JVM,
     ) : this(filePath) {
         this.isolationType = isolationType
         this.skipGameIntegrityCheck = skipGameIntegrityCheck
@@ -155,6 +160,7 @@ class VersionConfig(
         this.ramAllocation = ramAllocation
         this.touchVibrateDuration = touchVibrateDuration
         this.touchVibrateKind = touchVibrateKind
+        this.runtimeMode = runtimeMode
     }
 
     fun copy(): VersionConfig = VersionConfig(
@@ -178,6 +184,7 @@ class VersionConfig(
         ramAllocation,
         touchVibrateDuration,
         touchVibrateKind,
+        getRuntimeModeNotNull(runtimeMode),
     )
 
     /**
@@ -202,7 +209,8 @@ class VersionConfig(
                 getStringNotNull(serverIp) != getStringNotNull(other.serverIp) ||
                 ramAllocation != other.ramAllocation ||
                 touchVibrateDuration != other.touchVibrateDuration ||
-                touchVibrateKind != other.touchVibrateKind
+                touchVibrateKind != other.touchVibrateKind ||
+                getRuntimeModeNotNull(runtimeMode) != getRuntimeModeNotNull(other.runtimeMode)
     }
 
     fun save() {
@@ -409,3 +417,5 @@ enum class GraphicsApi(
 }
 
 private fun getSettingStateNotNull(type: SettingState?) = type ?: SettingState.FOLLOW_GLOBAL
+
+private fun getRuntimeModeNotNull(mode: RuntimeMode?) = mode ?: RuntimeMode.JAVA_JVM

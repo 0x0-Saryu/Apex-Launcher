@@ -54,6 +54,7 @@ void calculateFPS();
 
 extern void updateMonitorSize(int width, int height);
 extern jboolean ensureGlfwNativeBridgeInitialized(JNIEnv *env);
+extern void bigcore_set_affinity_once(void);
 
 EXTERNAL_API void pojavTerminate() {
     printf("EGLBridge: Terminating\n");
@@ -108,7 +109,7 @@ EXTERNAL_API void* pojavGetCurrentContext() {
 
 static void set_vulkan_ptr(void* ptr) {
     char envval[64];
-    sprintf(envval, "%"PRIxPTR, (uintptr_t)ptr);
+    snprintf(envval, sizeof(envval), "%"PRIxPTR, (uintptr_t)ptr);
     setenv("VULKAN_PTR", envval, 1);
 }
 
@@ -140,6 +141,7 @@ void load_vulkan() {
 
 int pojavInitOpenGL() {
     const char *renderer = getenv("POJAV_RENDERER");
+    if (renderer == NULL) return 0;
 
     if (!strncmp("opengles", renderer, 8))
     {
@@ -252,9 +254,9 @@ EXTERNAL_API void pojavSetWindowHint(int hint, int value) {
             break;
         case GLFW_OPENGL_API: {
             const char *renderer = getenv("POJAV_RENDERER");
-            if (!strncmp("opengles", renderer, 8)) {
+            if (renderer != NULL && !strncmp("opengles", renderer, 8)) {
                 pojav_environ->config_renderer = RENDERER_GL4ES;
-            } else if (!strcmp(renderer, "vulkan_zink")) {
+            } else if (renderer != NULL && !strcmp(renderer, "vulkan_zink")) {
                 pojav_environ->config_renderer = RENDERER_VK_ZINK;
             }
             /* Nothing to do: initialization is called in pojavCreateContext */
@@ -284,6 +286,10 @@ EXTERNAL_API void pojavSwapBuffers() {
 }
 
 EXTERNAL_API void pojavMakeCurrent(void* window) {
+    if (window != NULL) {
+        bigcore_set_affinity_once();
+    }
+
     if (pojav_environ->config_renderer == RENDERER_VK_ZINK
      || pojav_environ->config_renderer == RENDERER_GL4ES)
     {

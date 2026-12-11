@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -101,6 +102,7 @@ import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.ui.theme.onItemColor
+import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -173,6 +175,46 @@ fun RendererConfigDialog(
                         text = stringResource(R.string.settings_renderer_config_title),
                         style = MaterialTheme.typography.titleMedium
                     )
+
+                    renderer.getRendererConfigNoteRes()?.let { noteRes ->
+                        val uriHandler = LocalUriHandler.current
+                        val noteUrl = renderer.getRendererConfigNoteUrl()
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = MaterialTheme.spacing.sm),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            shape = MaterialTheme.shapes.medium
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        horizontal = MaterialTheme.spacing.lg,
+                                        vertical = MaterialTheme.spacing.sm
+                                    ),
+                                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    modifier = Modifier.weight(1f),
+                                    text = stringResource(noteRes),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                if (noteUrl != null) {
+                                    IconButton(
+                                        onClick = { runCatching { uriHandler.openUri(noteUrl) } }
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_link),
+                                            contentDescription = stringResource(R.string.renderer_config_apex_repo_link)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     val scrollState = rememberLazyListState()
                     LazyColumn(

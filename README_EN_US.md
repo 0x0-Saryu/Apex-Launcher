@@ -54,6 +54,15 @@ Make *Minecraft: Java Edition* on Android fast, stable, and visually cohesive on
 
 Pre-built APKs and on-demand Java runtime assets are available on [**Releases**](https://github.com/apex-launcher-dev/Apex-Launcher/releases), and full documentation + screenshots are live on the [**Official Website**](https://apex-launcher-dev.github.io/Apex-Launcher/).
 
+### Architecture & Roadmap
+> [!WARNING]
+> **Experimental Branch (`feat/dual-runtime`):** Dual-runtime (Horizon Rust + Starling Android optimization layer) and cross-platform Desktop Edition components are **experimental, unstable, and not standard for daily use**. Stick to Java JVM mode + MobileGlues on `main` for stable daily gameplay.
+
+- [**Cross-Platform Ecosystem & Roadmap**](docs/architecture/CROSS_PLATFORM_ROADMAP.md) — unified Android + Desktop (Windows/Linux/macOS), dual-runtime, and cloud-sync vision
+- [**ARM Mali Performance Engineering**](docs/architecture/MALI_PERFORMANCE_ARCHITECTURE.md) — big.LITTLE render-thread pinning, MobileGlues v2.0.1.1 presets, PanVK, and cache scaling
+- [**Dual-Runtime Plan (Java + Horizon Rust + Starling Android)**](docs/architecture/DUAL_RUNTIME_HORIZON_STARLING.md) — integrating `horizon-rust/horizon` with Android-only optimizations from `starling-client/starling`
+- [**Apex Launcher Desktop Edition**](docs/architecture/DESKTOP_EDITION_PRISM_FORK.md) — Prism Launcher (`GPL-3.0`) fork roadmap with Horizon Rust + Google Drive world sync
+
 ---
 
 ## Build From Source

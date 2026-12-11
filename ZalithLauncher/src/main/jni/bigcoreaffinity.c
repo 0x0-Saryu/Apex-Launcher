@@ -12,9 +12,12 @@
 #include <sched.h>
 #include <string.h>
 #include <errno.h>
+#include <pthread.h>
 
 #define FREQ_MAX 256
 #define MAX_CPU_CORES 64
+
+static __thread int tls_bigcore_pinned = 0;
 
 void bigcore_format_cpu_path(char* buffer, unsigned int cpu_core) {
     snprintf(buffer, PATH_MAX, "/sys/devices/system/cpu/cpu%i/cpufreq/cpuinfo_max_freq", cpu_core);
@@ -28,12 +31,12 @@ void bigcore_set_affinity() {
         if (endptr != custom_mask_env && mask != 0ULL) {
             cpu_set_t custom_set;
             CPU_ZERO(&custom_set);
-            for (unsigned int cpu = 0; cpu < MAX_CPU_CORES; cpu++) {
+            for (unsigned int cpu = 0; cpu < MAX_CPU_CORES && cpu < CPU_SETSIZE; cpu++) {
                 if ((mask & (1ULL << cpu)) != 0ULL) {
-                    CPU_SET_S(cpu, CPU_SETSIZE, &custom_set);
+                    CPU_SET_S(cpu, sizeof(cpu_set_t), &custom_set);
                 }
             }
-            if (sched_setaffinity(0, CPU_SETSIZE, &custom_set) == 0) {
+            if (sched_setaffinity(0, sizeof(cpu_set_t), &custom_set) == 0) {
                 printf("bigcore: forced affinity via APEX_BIGCORE_MASK=0x%llx\n", mask);
                 return;
             }
@@ -80,23 +83,31 @@ void bigcore_set_affinity() {
     cpu_set_t bigcore_affinity_set;
     CPU_ZERO(&bigcore_affinity_set);
     unsigned int selected_count = 0;
-    for (unsigned int i = 0; i < corecnt; i++) {
+    for (unsigned int i = 0; i < corecnt && i < CPU_SETSIZE; i++) {
         if (core_freqs[i] >= perf_threshold) {
-            CPU_SET_S(i, CPU_SETSIZE, &bigcore_affinity_set);
+            CPU_SET_S(i, sizeof(cpu_set_t), &bigcore_affinity_set);
             selected_count++;
         }
     }
-    if (selected_count == 0) {
-        CPU_SET_S(big_core_id, CPU_SETSIZE, &bigcore_affinity_set);
+    if (selected_count == 0 && big_core_id < CPU_SETSIZE) {
+        CPU_SET_S(big_core_id, sizeof(cpu_set_t), &bigcore_affinity_set);
         selected_count = 1;
     }
 
     printf("bigcore: max_freq=%lu Hz, selected %u big/performance core(s) (primary=%u)\n",
            max_freq, selected_count, big_core_id);
-    int result = sched_setaffinity(0, CPU_SETSIZE, &bigcore_affinity_set);
+    int result = sched_setaffinity(0, sizeof(cpu_set_t), &bigcore_affinity_set);
     if (result != 0) {
         printf("bigcore: setting affinity failed: %s\n", strerror(errno));
     } else {
         printf("bigcore: forced current thread onto big/performance cluster\n");
     }
+}
+
+void bigcore_set_affinity_once(void) {
+    if (tls_bigcore_pinned) return;
+    tls_bigcore_pinned = 1;
+    const char* enabled = getenv("APEX_BIGCORE_ENABLE");
+    if (enabled == NULL || strcmp(enabled, "1") != 0) return;
+    bigcore_set_affinity();
 }

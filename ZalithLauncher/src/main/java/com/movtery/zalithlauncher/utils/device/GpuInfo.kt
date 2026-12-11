@@ -116,7 +116,7 @@ data class GpuInfo(
 }
 
 private val PANVK_UNTESTED_MODELS = setOf(610, 710, 715)
-private val MALI_MODEL_REGEX = Regex("""(?i)\b(?:Immortalis|Mali|PanVK)-([GT])(\d{1,3})\b|\b(G\d{1,3})-(?:Immortalis)\b""")
+private val MALI_MODEL_REGEX = Regex("""(?i)\b(?:Immortalis|Mali|PanVK)[-\s]?([GT])(\d{1,3})\b|\b(G\d{1,3})-(?:Immortalis)\b""")
 private val MIDGARD_V4_MODELS = setOf(600, 620, 720)
 private val BIFROST_MODELS = setOf(31, 51, 52, 71, 72, 76)
 private val VALHALL_JM_MODELS = setOf(57, 68, 77, 78)

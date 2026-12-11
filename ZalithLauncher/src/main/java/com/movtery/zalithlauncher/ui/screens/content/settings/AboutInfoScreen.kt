@@ -63,6 +63,7 @@ import com.movtery.zalithlauncher.path.URL_MCMOD
 import com.movtery.zalithlauncher.path.URL_PROJECT
 import com.movtery.zalithlauncher.path.URL_SUPPORT
 import com.movtery.zalithlauncher.path.URL_WEBLATE
+import com.movtery.zalithlauncher.path.URL_ZALITH_PROJECT
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedLazyColumn
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
@@ -226,6 +227,14 @@ fun AboutInfoScreen(
                         )
                         LinkIconItem(
                             icon = painterResource(R.drawable.ic_github),
+                            title = "Zalith Launcher 2",
+                            text = stringResource(R.string.about_acknowledgements_zalith_text, BuildKeys.LAUNCHER_NAME),
+                            openLicense = { openLicense(R.raw.fcl_license) },
+                            openLink = { openLink(URL_ZALITH_PROJECT) },
+                            useImage = false
+                        )
+                        LinkIconItem(
+                            icon = painterResource(R.drawable.ic_github),
                             title = stringResource(R.string.about_acknowledgements_github_community),
                             text = stringResource(R.string.about_acknowledgements_github_community_text),
                             openLink = { openLink(URL_COMMUNITY) },
@@ -248,6 +257,13 @@ fun AboutInfoScreen(
                     title = stringResource(R.string.about_library_title)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LinkIconItem(
+                            icon = painterResource(R.drawable.img_launcher),
+                            title = stringResource(R.string.about_library_mobileglues_note_title),
+                            text = stringResource(R.string.about_library_mobileglues_note_text, BuildKeys.LAUNCHER_NAME),
+                            openLicense = { openLicense(R.raw.lgpl_2_1_license) },
+                            openLink = { openLink(URL_PROJECT) }
+                        )
                         libraryData.forEach { info ->
                             LibraryInfoItem(info = info, openLicense = openLicense, openLink = openLink)
                         }

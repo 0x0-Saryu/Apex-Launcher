@@ -82,4 +82,17 @@ class GpuDetectorTest {
         assertEquals(GpuVendor.XCLIPSE, xclipse.vendor)
         assertEquals(GpuVendor.POWERVR, powervr.vendor)
     }
+
+    @Test
+    fun parsesSpaceSeparatedMaliAndAngleStrings() {
+        val spaceMali = parseGpuInfo("ARM", "Mali G78 MC14")
+        assertEquals(GpuVendor.MALI, spaceMali.vendor)
+        assertEquals(MaliArchitecture.VALHALL, spaceMali.maliArchitecture)
+        assertEquals(78, spaceMali.maliModelNumber)
+
+        val angleImmortalis = parseGpuInfo("Google Inc. (ARM)", "ANGLE (ARM, Immortalis-G720 MC12, OpenGL ES 3.2)")
+        assertEquals(GpuVendor.MALI, angleImmortalis.vendor)
+        assertEquals(MaliArchitecture.FIFTH_GEN, angleImmortalis.maliArchitecture)
+        assertEquals(720, angleImmortalis.maliModelNumber)
+    }
 }

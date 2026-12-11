@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "dualRuntime": {
+    "horizonCore": {
+      "repository": "https://gitlab.com/horizon-rust/horizon.git",
+      "branch": "main",
+      "pinnedCommit": "fe32ec4765d9",
+      "license": "MIT",
+      "targetMinecraftVersion": "26.3",
+      "role": "Core Rust game engine, world/protocol parity, .hmod Wasm runtime, horizon-prepare, horizon-server"
+    },
+    "starlingAndroidOptimizations": {
+      "repository": "https://github.com/starling-client/starling.git",
+      "branch": "main",
+      "pinnedCommit": "f7104d9e4937",
+      "license": "MIT",
+      "scope": "android-only",
+      "includedCratesAndModules": [
+        "crates/horizon-android"
+      ],
+      "includedCapabilities": [
+        "ANativeWindow Vulkan swapchain and surface recreation",
+        "AAudio sound backend",
+        "Android touch, keyboard, clipboard, and haptics bridges",
+        "64-bit arm64-v8a sandboxed .hmod execution",
+        "boot-fast startup and non-blocking diagnostics threading"
+      ],
+      "excluded": [
+        "Starling standalone launcher UI",
+        "Starling branding and telemetry",
+        "Starling account UI"
+      ]
+    },
+    "desktopEdition": {
+      "baseRepository": "https://github.com/PrismLauncher/PrismLauncher.git",
+      "branch": "develop",
+      "license": "GPL-3.0",
+      "platforms": [
+        "windows-x64",
+        "windows-arm64",
+        "linux-x86_64",
+        "linux-aarch64",
+        "macos-arm64"
+      ],
+      "oauthPolicy": "Dedicated Desktop App Client ID with loopback redirect (127.0.0.1) + PKCE under strict drive.file scope"
+    }
+  }
+}

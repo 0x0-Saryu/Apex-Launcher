@@ -25,6 +25,7 @@ import com.movtery.zalithlauncher.game.renderer.config.ConfigTarget
 import com.movtery.zalithlauncher.game.renderer.config.ResolvedRendererConfig
 import com.movtery.zalithlauncher.game.renderer.config.rendererConfigSpec
 import com.movtery.zalithlauncher.path.PathManager
+import com.movtery.zalithlauncher.path.URL_PROJECT
 import com.movtery.zalithlauncher.utils.logging.Logger
 import org.json.JSONObject
 import java.io.File
@@ -33,6 +34,9 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 private const val TAG = "MobileGluesRenderer"
+private const val MAX_CONFIG_STRING_LENGTH = 256
+private const val MIN_GLSL_CACHE_MB = -1.0
+private const val MAX_GLSL_CACHE_MB = 512.0
 
 object MobileGluesRenderer : ConfigurableRenderer {
     override val configSpec = rendererConfigSpec {
@@ -198,6 +202,8 @@ object MobileGluesRenderer : ConfigurableRenderer {
             description = R.string.renderer_config_mg_glslcache_desc,
             defaultValue = ConfigScalar.IntValue(32),
             emptyValue = ConfigScalar.IntValue(-1),
+            min = MIN_GLSL_CACHE_MB,
+            max = MAX_GLSL_CACHE_MB,
             target = ConfigTarget.JsonField("maxGlslCacheSize")
         )
         switch(
@@ -245,16 +251,21 @@ object MobileGluesRenderer : ConfigurableRenderer {
 
     override fun getRendererName(): String = "MobileGlues"
 
-    override fun getRendererSummary(): String = "OpenGL 4.0"
+    override fun getRendererSummary(): String = "OpenGL 4.0 · v2.0.1.1 (Modified by Apex Launcher)"
+
+    override fun getRendererConfigNoteRes(): Int = R.string.renderer_config_mg_apex_note
+
+    override fun getRendererConfigNoteUrl(): String = URL_PROJECT
 
     override fun getMinMCVersion(config: ResolvedRendererConfig?): String? =
         // 关闭 SFPEW 兼容层后，1.17 之前的版本无法获得 FPE 支持
         if (config?.sfpewLayerEnabled == false) "1.17" else null
 
     override fun getConfiguredEnv(config: ResolvedRendererConfig): Map<String, String> {
-        val mgDir = File(PathManager.DIR_FILES_PRIVATE, "mobileglues")
+        val mgDir = resolvePrivateMgDir(PathManager.DIR_FILES_PRIVATE)
         writeMobileGluesConfig(mgDir, config.jsonFields)
-        return config.environment + ("MG_DIR_PATH" to mgDir.absolutePath)
+        val sanitizedEnv = config.environment.mapValues { (_, value) -> sanitizeConfigString(value) }
+        return sanitizedEnv + ("MG_DIR_PATH" to mgDir.absolutePath)
     }
 
     override fun getDlopenLibrary(): Lazy<List<String>> = lazy { emptyList() }
@@ -263,7 +274,23 @@ object MobileGluesRenderer : ConfigurableRenderer {
 
     override fun getRendererEGL(): String = "libmobileglues.so"
 
-    private fun writeMobileGluesConfig(mgDir: File, fields: Map<String, ConfigScalar>) {
+    internal fun resolvePrivateMgDir(privateRoot: File): File {
+        val rootCanonical = privateRoot.canonicalFile
+        val mgDir = File(rootCanonical, "mobileglues").canonicalFile
+        require(mgDir.toPath().startsWith(rootCanonical.toPath())) {
+            "MobileGlues directory escapes private storage: $mgDir"
+        }
+        if (!mgDir.isDirectory) {
+            mgDir.mkdirs()
+        }
+        return mgDir
+    }
+
+    internal fun sanitizeConfigString(raw: String): String =
+        raw.filter { ch -> ch != '\u0000' && (ch >= ' ' || ch == '\t') }
+            .take(MAX_CONFIG_STRING_LENGTH)
+
+    internal fun writeMobileGluesConfig(mgDir: File, fields: Map<String, ConfigScalar>) {
         val managedKeysFile = File(mgDir, "launcher-keys")
         val previousKeys = if (managedKeysFile.isFile) {
             runCatching { managedKeysFile.readLines().filterTo(mutableSetOf()) { it.isNotBlank() } }
@@ -284,11 +311,13 @@ object MobileGluesRenderer : ConfigurableRenderer {
         runCatching {
             previousKeys.filter { it !in currentKeys }.forEach(json::remove)
             fields.forEach { (key, value) ->
+                val safeKey = sanitizeConfigString(key)
+                if (safeKey.isEmpty()) return@forEach
                 when (value) {
-                    is ConfigScalar.StringValue -> json.put(key, value.value)
-                    is ConfigScalar.BooleanValue -> json.put(key, value.value)
-                    is ConfigScalar.IntValue -> json.put(key, value.value)
-                    is ConfigScalar.DoubleValue -> json.put(key, value.value)
+                    is ConfigScalar.StringValue -> json.put(safeKey, sanitizeConfigString(value.value))
+                    is ConfigScalar.BooleanValue -> json.put(safeKey, value.value)
+                    is ConfigScalar.IntValue -> json.put(safeKey, value.value)
+                    is ConfigScalar.DoubleValue -> json.put(safeKey, value.value)
                 }
             }
         }.onFailure {
@@ -310,28 +339,31 @@ object MobileGluesRenderer : ConfigurableRenderer {
     }
 
     private fun writeFileAtomically(file: File, content: String): Boolean {
-        val tmpFile = File(file.absoluteFile.parentFile, "${file.name}.tmp")
-        return runCatching {
+        var tmpPath: java.nio.file.Path? = null
+        return try {
             val parent = requireNotNull(file.absoluteFile.parentFile)
             if (!parent.isDirectory) parent.mkdirs()
-            FileOutputStream(tmpFile).use { stream ->
+            tmpPath = Files.createTempFile(parent.toPath(), "${file.name}.", ".tmp")
+            FileOutputStream(tmpPath.toFile()).use { stream ->
                 stream.write(content.toByteArray())
                 stream.fd.sync()
             }
             runCatching {
                 Files.move(
-                    tmpFile.toPath(),
+                    tmpPath,
                     file.toPath(),
                     StandardCopyOption.REPLACE_EXISTING,
                     StandardCopyOption.ATOMIC_MOVE
                 )
             }.getOrElse {
-                Files.move(tmpFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                Files.move(tmpPath, file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
             true
-        }.onFailure {
-            tmpFile.delete()
-            Logger.warning(TAG, "Failed to write ${file.name}.", it)
-        }.getOrDefault(false)
+        } catch (t: Throwable) {
+            Logger.warning(TAG, "Failed to write ${file.name}.", t)
+            false
+        } finally {
+            tmpPath?.let { path -> runCatching { Files.deleteIfExists(path) } }
+        }
     }
 }

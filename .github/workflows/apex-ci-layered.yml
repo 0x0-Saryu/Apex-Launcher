@@ -54,6 +54,9 @@ jobs:
             exit 1
           fi
 
+      - name: Verify pinned renderer library checksums
+        run: sha256sum -c ZalithLauncher/libs/renderer-libs.sha256
+
       - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:

@@ -134,6 +134,39 @@ class MaliGpuTuningTest {
         assertFalse(MaliAdvisoryKey.PANVK_UNTESTED_MODEL in MaliRendererAdvisor.buildPreset(g720).advisoryKeys)
     }
 
+    @Test
+    fun applyMaliMobileGluesDefaultsIfUnsetPreservesUserOverrides() {
+        val gpu = parseGpuInfo("ARM", "Mali-G78 MC14")
+        val store = InMemoryConfigStore()
+        val mgId = MobileGluesRenderer.getUniqueIdentifier()
+        store.putValue(mgId, "maxGlslCacheSize", ConfigScalar.IntValue(192))
+
+        MaliRendererAdvisor.applyMaliMobileGluesDefaultsIfUnset(
+            gpuInfo = gpu,
+            store = store,
+            availableStorageMb = 32_768L
+        )
+
+        assertEquals(ConfigScalar.IntValue(192), store.getValue(mgId, "maxGlslCacheSize"))
+        assertEquals(ConfigScalar.BooleanValue(true), store.getValue(mgId, "enableExtTimerQuery"))
+        val order = (store.getValue(mgId, "multidrawOrder") as ConfigScalar.StringValue).value.split(',')
+        assertTrue(order.indexOf("native") < order.indexOf("unroll"))
+    }
+
+    @Test
+    fun maliCommonLaunchEnvTunesBigcoreAndSurfaceWaitPerGeneration() {
+        val g720 = parseGpuInfo("ARM", "Immortalis-G720 MC12")
+        val g76 = parseGpuInfo("ARM", "Mali-G76 MC4")
+        val t880 = parseGpuInfo("ARM", "Mali-T880")
+        val adreno = parseGpuInfo("Qualcomm", "Adreno (TM) 740")
+
+        assertEquals("1", MaliRendererAdvisor.maliCommonLaunchEnv(g720)["APEX_BIGCORE_ENABLE"])
+        assertEquals("100", MaliRendererAdvisor.maliCommonLaunchEnv(g720)["APEX_SURFACE_WAIT_MS"])
+        assertEquals("150", MaliRendererAdvisor.maliCommonLaunchEnv(g76)["APEX_SURFACE_WAIT_MS"])
+        assertEquals("200", MaliRendererAdvisor.maliCommonLaunchEnv(t880)["APEX_SURFACE_WAIT_MS"])
+        assertTrue(MaliRendererAdvisor.maliCommonLaunchEnv(adreno).isEmpty())
+    }
+
     private class InMemoryConfigStore : RendererConfigStore {
         private val map = mutableMapOf<Pair<String, String>, ConfigScalar>()
         private val enabled = mutableMapOf<Pair<String, String>, Boolean>()

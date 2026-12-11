@@ -230,7 +230,7 @@ class BackgroundGlassBlur(private val backgroundFile: File) {
         val plan = calculateBlurSamplingPlan(
             sourceWidth = request.targetWidth,
             sourceHeight = request.targetHeight,
-            blurRadiusPx = request.blur * density,
+            blurRadiusPx = (request.blur.coerceIn(0, 100) * 0.40f) * density,
             maxDimension = STATIC_SAMPLING_MAX_DIM,
             maxSampledRadius = STATIC_MAX_SAMPLED_BLUR_RADIUS
         )

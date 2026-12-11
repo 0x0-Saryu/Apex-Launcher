@@ -22,6 +22,7 @@ package com.movtery.zalithlauncher.ui.screens.content.home
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -68,6 +69,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -622,10 +624,22 @@ private fun HeroLaunchCard(
                         preferSide = GuideSide.Above
                     ),
                 shape = MaterialTheme.shapes.large,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                border = BorderStroke(
+                    width = MaterialTheme.spacing.hairLine,
+                    color = Color.White.copy(alpha = LiquidGlassTokens.CTA_BORDER_ALPHA)
+                ),
+                colors = run {
+                    val primaryBase = MaterialTheme.colorScheme.primary
+                    val ctaContent = if (primaryBase.luminance() > LiquidGlassTokens.CTA_LUMINANCE_THRESHOLD) {
+                        MaterialTheme.colorScheme.scrim
+                    } else {
+                        Color.White
+                    }
+                    ButtonDefaults.buttonColors(
+                        containerColor = primaryBase.copy(alpha = LiquidGlassTokens.CTA_GLASS_ALPHA),
+                        contentColor = ctaContent
+                    )
+                }
             ) {
                 Icon(
                     painter = painterResource(

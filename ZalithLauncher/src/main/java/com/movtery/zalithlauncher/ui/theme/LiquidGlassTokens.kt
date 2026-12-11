@@ -36,6 +36,14 @@ object LiquidGlassTokens {
 
     const val PERCENT_SCALE: Float = 100f
     const val WALLPAPER_MIN_ALPHA: Float = 0.20f
+    const val SHELL_MIN_ALPHA_WALLPAPER: Float = 0.72f
+    const val DENSE_SCREEN_OPACITY_OFFSET: Int = 20
+    const val DENSE_SCREEN_MIN_OPACITY: Int = 65
+    const val DISABLED_WALLPAPER_ALPHA: Float = 0.58f
+    const val CTA_GLASS_ALPHA: Float = 0.85f
+    const val CTA_BORDER_ALPHA: Float = 0.55f
+    const val CTA_LUMINANCE_THRESHOLD: Float = 0.52f
+    const val BLUR_PERCENT_TO_DP: Float = 0.40f
     const val SHELL_SURFACE_ALPHA_DARK: Float = 0.56f
     const val SHELL_SURFACE_ALPHA_LIGHT: Float = 0.78f
     const val BASE_SURFACE_ALPHA_DARK: Float = 0.62f

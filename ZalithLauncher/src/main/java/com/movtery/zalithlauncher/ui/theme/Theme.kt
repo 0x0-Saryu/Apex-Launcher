@@ -690,6 +690,7 @@ fun ZalithLauncherTheme(
     content: @Composable () -> Unit
 ) {
     val colorTheme = LauncherSettings.launcherColorTheme.state
+    val accentColorMode = LauncherSettings.accentColorMode.state
     val customColorInt = LauncherSettings.launcherCustomColor.state
     val customColor = Color(customColorInt)
     val customPaletteStyle = LauncherSettings.launcherCustomPaletteStyle.state
@@ -701,12 +702,29 @@ fun ZalithLauncherTheme(
         darkTheme,
         dynamicColor,
         colorTheme,
+        accentColorMode,
         customColor,
         customPaletteStyle,
         wallpaperSeedColor,
     ) {
         when {
-            wallpaperSeedColor != null && colorTheme == ColorThemeType.DYNAMIC -> {
+            accentColorMode == AccentColorMode.APEX_CRIMSON -> {
+                if (darkTheme) apexCrimsonDark else apexCrimsonLight
+            }
+
+            accentColorMode == AccentColorMode.SYSTEM && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+
+            accentColorMode == AccentColorMode.MATCH_BACKGROUND && wallpaperSeedColor != null -> {
+                if (darkTheme) {
+                    customDark(color = wallpaperSeedColor, style = customPaletteStyle)
+                } else {
+                    customLight(color = wallpaperSeedColor, style = customPaletteStyle)
+                }
+            }
+
+            wallpaperSeedColor != null && colorTheme == ColorThemeType.DYNAMIC && accentColorMode != AccentColorMode.SYSTEM -> {
                 if (darkTheme) {
                     customDark(color = wallpaperSeedColor, style = customPaletteStyle)
                 } else {

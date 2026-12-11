@@ -48,6 +48,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -98,6 +99,7 @@ import com.movtery.zalithlauncher.ui.components.ScalingLabel
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.components.frostedGlassButtonColors
+import com.movtery.zalithlauncher.ui.components.LocalSurfaceOpacityBoost
 import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
 import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
@@ -276,7 +278,10 @@ fun VersionsManageScreen(
         screenKey = NormalNavKey.VersionsManager,
         currentKey = backScreenViewModel.mainScreen.currentKey
     ) { isVisible ->
-        Row {
+        CompositionLocalProvider(
+            LocalSurfaceOpacityBoost provides LiquidGlassTokens.DENSE_SCREEN_OPACITY_OFFSET
+        ) {
+            Row {
             LeftMenu(
                 isVisible = isVisible,
                 isRefreshing = isRefreshing,
@@ -350,6 +355,7 @@ fun VersionsManageScreen(
                 },
                 submitError = submitError
             )
+            }
         }
     }
 }

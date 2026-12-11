@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,9 +40,11 @@ import com.movtery.zalithlauncher.game.download.addon.favorites.FavoriteProjects
 import com.movtery.zalithlauncher.game.download.addon.platform.Platform
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformClasses
 import com.movtery.zalithlauncher.ui.base.BaseScreen
+import com.movtery.zalithlauncher.ui.components.LocalSurfaceOpacityBoost
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.liquidGlassFilterChipBorder
 import com.movtery.zalithlauncher.ui.components.liquidGlassFilterChipColors
+import com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens
 import com.movtery.zalithlauncher.ui.screens.NestedNavDisplay
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -125,22 +128,26 @@ fun DownloadScreen(
         currentKey = backScreenViewModel.mainScreen.currentKey,
         useClassEquality = true
     ) { _ ->
-        Column(modifier = Modifier.fillMaxSize()) {
-            CompactDownloadTabRow(
-                backStack = key.backStack,
-                backScreenViewModel = backScreenViewModel
-            )
+        CompositionLocalProvider(
+            LocalSurfaceOpacityBoost provides LiquidGlassTokens.DENSE_SCREEN_OPACITY_OFFSET
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                CompactDownloadTabRow(
+                    backStack = key.backStack,
+                    backScreenViewModel = backScreenViewModel
+                )
 
-            NavigationUI(
-                key = key,
-                backScreenViewModel = backScreenViewModel,
-                eventViewModel = eventViewModel,
-                modpackImportViewModel = modpackImportViewModel,
-                submitError = submitError,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            )
+                NavigationUI(
+                    key = key,
+                    backScreenViewModel = backScreenViewModel,
+                    eventViewModel = eventViewModel,
+                    modpackImportViewModel = modpackImportViewModel,
+                    submitError = submitError,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
+            }
         }
     }
 }

@@ -41,7 +41,7 @@ fun Color.desaturate(factor: Float): Color {
 @Composable
 fun influencedByBackgroundColor(
     color: Color,
-    influencedAlpha: Float = LauncherSettings.launcherBackgroundOpacity.state.toFloat() / 100f,
+    influencedAlpha: Float = resolvedSurfaceOpacityPercent().toFloat() / 100f,
     enabled: Boolean = true
 ): Color {
     return influencedByBackground(

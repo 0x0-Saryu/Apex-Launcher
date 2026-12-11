@@ -103,6 +103,7 @@ import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.CardPosition
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.EnumSettingsCard
+import com.movtery.zalithlauncher.ui.theme.AccentColorMode
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.IntSliderSettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.ListSettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCard
@@ -167,6 +168,25 @@ fun LauncherSettingsScreen(
                     EnumSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Top,
+                        unit = LauncherSettings.accentColorMode,
+                        title = stringResource(R.string.settings_launcher_accent_mode_title),
+                        summary = stringResource(R.string.settings_launcher_accent_mode_summary),
+                        entries = AccentColorMode.entries,
+                        getRadioEnable = { enum ->
+                            enum != AccentColorMode.SYSTEM || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                        },
+                        getRadioText = { enum ->
+                            when (enum) {
+                                AccentColorMode.MATCH_BACKGROUND -> stringResource(R.string.settings_launcher_accent_mode_match_background)
+                                AccentColorMode.APEX_CRIMSON -> stringResource(R.string.settings_launcher_accent_mode_apex_crimson)
+                                AccentColorMode.SYSTEM -> stringResource(R.string.settings_launcher_accent_mode_system)
+                            }
+                        }
+                    )
+
+                    EnumSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
                         unit = LauncherSettings.launcherColorTheme,
                         title = stringResource(R.string.settings_launcher_color_theme_title),
                         summary = stringResource(R.string.settings_launcher_color_theme_summary),
@@ -286,6 +306,18 @@ fun LauncherSettingsScreen(
                         IntSliderSettingsCard(
                             modifier = Modifier.fillMaxWidth(),
                             position = CardPosition.Middle,
+                            unit = LauncherSettings.backgroundDim,
+                            title = stringResource(R.string.settings_launcher_background_dim_title),
+                            summary = stringResource(R.string.settings_launcher_background_dim_summary),
+                            valueRange = LauncherSettings.backgroundDim.floatRange,
+                            suffix = "%",
+                            enabled = backgroundViewModel.isValid,
+                            fineTuningControl = true
+                        )
+
+                        IntSliderSettingsCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            position = CardPosition.Middle,
                             unit = LauncherSettings.videoBackgroundVolume,
                             title = stringResource(R.string.settings_launcher_background_video_volume_title),
                             summary = stringResource(R.string.settings_launcher_background_video_volume_summary),
@@ -302,7 +334,7 @@ fun LauncherSettingsScreen(
                             title = stringResource(R.string.settings_title_blur),
                             summary = stringResource(R.string.settings_launcher_background_blur_summary),
                             valueRange = LauncherSettings.backgroundBlur.floatRange,
-                            suffix = "Dp",
+                            suffix = "%",
                             enabled = backgroundViewModel.isValid,
                             fineTuningControl = true,
                             appendContent = {

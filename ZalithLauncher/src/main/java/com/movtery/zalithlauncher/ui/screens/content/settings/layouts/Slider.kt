@@ -41,6 +41,8 @@ import com.movtery.zalithlauncher.ui.components.SimpleTextSlider
 import com.movtery.zalithlauncher.ui.components.SliderValueEditDialog
 import com.movtery.zalithlauncher.ui.components.TitleAndSummary
 import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
+import com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 
 @Composable
 fun IntSliderSettingsCard(
@@ -79,8 +81,13 @@ fun IntSliderSettingsCard(
                 .padding(all = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            val disabledAlpha = if (LocalBackgroundViewModel.current?.isValid == true) {
+                LiquidGlassTokens.DISABLED_WALLPAPER_ALPHA
+            } else {
+                DisabledAlpha
+            }
             Column(
-                modifier = Modifier.alpha(alpha = if (enabled) 1f else DisabledAlpha)
+                modifier = Modifier.alpha(alpha = if (enabled) 1f else disabledAlpha)
             ) {
                 TitleAndSummary(
                     title = title,

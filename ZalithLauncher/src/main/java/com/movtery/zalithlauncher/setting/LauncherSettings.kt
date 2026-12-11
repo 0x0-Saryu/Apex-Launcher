@@ -50,6 +50,14 @@ object LauncherSettings : SettingsRegistry() {
     val launcherCustomPaletteStyle = enumSetting("launcherCustomPaletteStyle", PaletteStyle.TonalSpot)
 
     /**
+     * Accent color mode when a custom background or dynamic palette is active
+     */
+    val accentColorMode = enumSetting(
+        "accentColorMode",
+        com.movtery.zalithlauncher.ui.theme.AccentColorMode.MATCH_BACKGROUND
+    )
+
+    /**
      * 启动器UI深色主题
      */
     val launcherDarkMode = enumSetting("launcherDarkMode", DarkMode.FollowSystem)
@@ -95,6 +103,11 @@ object LauncherSettings : SettingsRegistry() {
     val launcherBackgroundOpacity = intSetting("launcherBackgroundOpacity", 80, 20..100)
 
     /**
+     * Dark scrim overlay percentage (0..80%) painted above custom background media
+     */
+    val backgroundDim = intSetting("backgroundDim", 35, 0..80)
+
+    /**
      * Show or hide optional Home dashboard widgets
      */
     val showHomeSystemMonitor = boolSetting("showHomeSystemMonitor", true)
@@ -106,9 +119,9 @@ object LauncherSettings : SettingsRegistry() {
     val videoBackgroundVolume = intSetting("videoBackgroundVolume", 0, 0..100)
 
     /**
-     * 启动器背景模糊效果
+     * 启动器背景模糊效果 (0..100%)
      */
-    val backgroundBlur = intSetting("backgroundBlur", 0, 0..40)
+    val backgroundBlur = intSetting("backgroundBlur", 0, 0..100)
 
     /**
      * 启动器背景模糊效果类型

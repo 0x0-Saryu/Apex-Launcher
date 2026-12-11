@@ -25,8 +25,9 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-internal fun whiteOverlayAlpha(blur: Int): Float {
-    val t = (blur / 80f).coerceIn(0f, 1f)
+internal fun whiteOverlayAlpha(blurPercent: Int): Float {
+    val radiusDp = blurPercent.coerceIn(0, 100) * 0.40f
+    val t = (radiusDp / 80f).coerceIn(0f, 1f)
     return 0.25f * sqrt(t)
 }
 

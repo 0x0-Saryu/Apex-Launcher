@@ -555,6 +555,7 @@ fun Background(
 ) {
     val blur = LauncherSettings.backgroundBlur.state
     val opacity = LauncherSettings.launcherBackgroundOpacity.state
+    val dim = LauncherSettings.backgroundDim.state
     val backgroundMode = LauncherSettings.backgroundBlurType.state == BackgroundBlur.Background
     val contentKind = when {
         !viewModel.isValid -> BackgroundContentKind.NONE
@@ -574,7 +575,7 @@ fun Background(
                 store = viewModel,
                 recordContent = blurDecision.captureFrames,
                 displayBlurred = backgroundBlurEnabled && blurDecision.captureFrames,
-                blurRadiusPx = blur * density.density,
+                blurRadiusPx = (blur.coerceIn(0, 100) * com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens.BLUR_PERCENT_TO_DP) * density.density,
                 whiteOverlayAlpha = if (
                     backgroundBlurEnabled && backgroundFrame?.whiteOverlayApplied != true
                 ) {
@@ -611,6 +612,13 @@ fun Background(
                         )
                     }
                 }
+            }
+            if (dim > 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = (dim.coerceIn(0, 80) / 100f)))
+                )
             }
         }
     }

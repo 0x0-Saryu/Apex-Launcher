@@ -278,8 +278,8 @@ fun MainScreen(
                 )
                 HorizontalDivider(
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primary.copy(
-                        alpha = LiquidGlassTokens.DEFAULT_SUBTLE_DIVIDER_ALPHA
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(
+                        alpha = 0.12f
                     )
                 )
 

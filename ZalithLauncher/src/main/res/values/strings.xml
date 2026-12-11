@@ -1824,7 +1824,7 @@
     <!-- Name of the Java management category on the settings screen and the title of its page -->
     <string name="settings_tab_java_manage">Java</string>
     <!-- Title of the control layout management page in the launcher settings -->
-    <string name="settings_tab_control_manage">Controls</string>
+    <string name="settings_tab_control_manage">Control Layouts</string>
     <!-- Name of the About category on the settings screen and the title of its page -->
     <string name="settings_tab_info_about">About</string>
     <!-- Settings item title in the Renderer tab to choose the global renderer -->
@@ -2323,15 +2323,26 @@
     <!-- Confirmation text when resetting the launcher background -->
     <string name="settings_launcher_background_reset_message">Are you sure you want to reset the launcher background?</string>
     <!-- Title of the background element opacity slider in Launcher settings -->
-    <string name="settings_launcher_background_opacity_title">Background Element Opacity</string>
+    <string name="settings_launcher_background_opacity_title">UI Surface Opacity</string>
     <!-- Description of the background element opacity setting -->
-    <string name="settings_launcher_background_opacity_summary">Adjust the opacity of background elements for better visuals and to avoid conflicts with the background</string>
+    <string name="settings_launcher_background_opacity_summary">Adjust card and panel transparency over custom backgrounds (Settings and Downloads keep a higher minimum for readability)</string>
+    <!-- Title of the background dim/scrim slider in Launcher settings -->
+    <string name="settings_launcher_background_dim_title">Background Dim</string>
+    <!-- Description of the background dim/scrim slider in Launcher settings -->
+    <string name="settings_launcher_background_dim_summary">Darken the wallpaper or video behind UI panels with zero GPU blur overhead</string>
+    <!-- Title of the accent color mode selector in Launcher settings -->
+    <string name="settings_launcher_accent_mode_title">Accent Color Mode</string>
+    <!-- Description of the accent color mode selector in Launcher settings -->
+    <string name="settings_launcher_accent_mode_summary">Choose whether primary buttons and highlights match your custom background, stay Apex Crimson, or follow system colors</string>
+    <string name="settings_launcher_accent_mode_match_background">Match Background</string>
+    <string name="settings_launcher_accent_mode_apex_crimson">Apex Crimson</string>
+    <string name="settings_launcher_accent_mode_system">System</string>
     <!-- Title of the background video volume slider in Launcher settings -->
     <string name="settings_launcher_background_video_volume_title">Background Video Volume</string>
     <!-- Description of the background video volume setting -->
     <string name="settings_launcher_background_video_volume_summary">When the background is a video, you can adjust the volume using this option.</string>
     <!-- Description of the background blur slider in Launcher settings -->
-    <string name="settings_launcher_background_blur_summary">Adjust the background blur effect. This option consumes significant performance.</string>
+    <string name="settings_launcher_background_blur_summary">Adjust background blur (0%–100%). Static images use a one-time cached blur; real-time blur on videos uses extra GPU.</string>
     <!-- Title of the festival easter eggs switch in Launcher settings -->
     <string name="settings_launcher_festivals_effects_title">Festival Easter Eggs</string>
     <!-- Description of the festival easter eggs setting -->

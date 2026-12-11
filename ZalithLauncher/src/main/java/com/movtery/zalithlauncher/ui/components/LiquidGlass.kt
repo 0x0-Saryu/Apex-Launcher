@@ -30,6 +30,7 @@ import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +54,23 @@ import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 private const val FULL_OPAQUE_PERCENT = 100
 
 /**
+ * Provides an additive opacity percentage boost (with a readable floor) for text-dense screens
+ * such as Settings, Downloads, and Version Management when a custom wallpaper is active.
+ */
+val LocalSurfaceOpacityBoost = compositionLocalOf { 0 }
+
+@Composable
+fun resolvedSurfaceOpacityPercent(): Int {
+    val base = LauncherSettings.launcherBackgroundOpacity.state
+    val boost = LocalSurfaceOpacityBoost.current
+    return if (boost > 0) {
+        (base + boost).coerceIn(LiquidGlassTokens.DENSE_SCREEN_MIN_OPACITY, FULL_OPAQUE_PERCENT)
+    } else {
+        base
+    }
+}
+
+/**
  * Resolves a translucent panel color whose alpha tracks [LauncherSettings.launcherBackgroundOpacity]
  * whenever a custom wallpaper is active, and applies soft translucency for optical glass layering
  * on solid launcher themes as well.
@@ -71,9 +89,10 @@ fun liquidGlassContainerColor(
         if (isDark) LiquidGlassTokens.THEME_CARD_TINT_DARK else LiquidGlassTokens.THEME_CARD_TINT_LIGHT
     }
     val tintedBase = lerp(baseColor, MaterialTheme.colorScheme.primary, tintMix)
-    val opacityFraction = (LauncherSettings.launcherBackgroundOpacity.state / LiquidGlassTokens.PERCENT_SCALE)
+    val opacityFraction = (resolvedSurfaceOpacityPercent() / LiquidGlassTokens.PERCENT_SCALE)
         .coerceIn(LiquidGlassTokens.WALLPAPER_MIN_ALPHA, 1f)
     val resolvedAlpha = when {
+        hasWallpaper && isShell -> opacityFraction.coerceAtLeast(LiquidGlassTokens.SHELL_MIN_ALPHA_WALLPAPER)
         hasWallpaper -> opacityFraction
         isShell -> if (isDark) {
             LiquidGlassTokens.SHELL_SURFACE_ALPHA_DARK
@@ -350,7 +369,7 @@ fun Modifier.liquidGlassSurface(
 ): Modifier {
     val hasWallpaper = LocalBackgroundViewModel.current?.isValid == true
     val blur = blurOverride
-    val opacityPercent = LauncherSettings.launcherBackgroundOpacity.state
+    val opacityPercent = resolvedSurfaceOpacityPercent()
     val blurType = LauncherSettings.backgroundBlurType.state
     val isDark = isLauncherInDarkTheme()
 

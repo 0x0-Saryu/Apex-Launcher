@@ -42,3 +42,9 @@ enum class ColorThemeType {
     VERDANT_DAWN,
     CUSTOM
 }
+
+enum class AccentColorMode {
+    MATCH_BACKGROUND,
+    APEX_CRIMSON,
+    SYSTEM
+}

@@ -170,7 +170,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
         account: Account,
         skipAccountRefresh: Boolean,
         exitActivity: () -> Unit,
-        ensureVulkanSupported: suspend (Version) -> Boolean,
+        ensureVulkanSupported: suspend (String?, VulkanCheckRequest) -> Boolean,
         onRendererUnsupported: suspend (RendererInterface, Version) -> Boolean,
         onError: (ErrorViewModel.ThrowableMessage) -> Unit
     ): TaskFlowExecutor.TaskPhase {

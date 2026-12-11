@@ -56,11 +56,12 @@ import com.movtery.zalithlauncher.game.download.addon.platform.PlatformFilterCod
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.ScalingIconButton
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.marquee
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.AddonIcon
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.FavoriteToggleLabel
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.ProjectTitleHead
-import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
@@ -105,16 +106,25 @@ fun FavoriteProjectLayout(
         scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
     }
 
+    val glassContainerColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier
+            .graphicsLayer(scaleY = scale.value, scaleX = scale.value)
+            .liquidGlassSurface(
+                shape = shape,
+                containerColor = glassContainerColor,
+                withElevation = false
+            ),
         shape = shape,
-        color = color,
+        color = Color.Transparent,
         contentColor = contentColor,
         onClick = onClick.takeIf { !invalid } ?: {}
     ) {
         Row(
             modifier = Modifier
-                .backgroundGlass(blur, color, influencedByBackground)
                 .padding(all = 8.dp)
                 .height(IntrinsicSize.Min)
                 .alpha(if (invalid) 0.5f else 1f),

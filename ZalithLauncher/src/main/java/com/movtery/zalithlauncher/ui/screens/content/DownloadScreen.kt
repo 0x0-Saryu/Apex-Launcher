@@ -18,28 +18,19 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.entryProvider
 import com.movtery.zalithlauncher.R
@@ -47,14 +38,9 @@ import com.movtery.zalithlauncher.game.download.addon.favorites.FavoriteProjects
 import com.movtery.zalithlauncher.game.download.addon.platform.Platform
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformClasses
 import com.movtery.zalithlauncher.ui.base.BaseScreen
-import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.MarqueeText
-import com.movtery.zalithlauncher.ui.components.animated
-import com.movtery.zalithlauncher.ui.components.fadeEdge
-import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
-import com.movtery.zalithlauncher.ui.components.liquidGlassNavRailItemColors
-import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
-import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
+import com.movtery.zalithlauncher.ui.components.liquidGlassFilterChipBorder
+import com.movtery.zalithlauncher.ui.components.liquidGlassFilterChipColors
 import com.movtery.zalithlauncher.ui.screens.NestedNavDisplay
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -72,7 +58,6 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryItem
 import com.movtery.zalithlauncher.ui.screens.navigateOnce
 import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
-import com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens
 import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
@@ -138,13 +123,11 @@ fun DownloadScreen(
         screenKey = key,
         currentKey = backScreenViewModel.mainScreen.currentKey,
         useClassEquality = true
-    ) { isVisible: Boolean ->
-        Row(modifier = Modifier.fillMaxSize()) {
-            TabMenu(
-                modifier = Modifier.fillMaxHeight(),
-                isVisible = isVisible,
+    ) { _ ->
+        Column(modifier = Modifier.fillMaxSize()) {
+            CompactDownloadTabRow(
                 backStack = key.backStack,
-                backScreenViewModel = backScreenViewModel,
+                backScreenViewModel = backScreenViewModel
             )
 
             NavigationUI(
@@ -153,16 +136,16 @@ fun DownloadScreen(
                 eventViewModel = eventViewModel,
                 modpackImportViewModel = modpackImportViewModel,
                 submitError = submitError,
-                modifier = Modifier.fillMaxHeight()
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
             )
         }
     }
 }
 
 @Composable
-private fun TabMenu(
-    modifier: Modifier = Modifier,
-    isVisible: Boolean,
+private fun CompactDownloadTabRow(
     backStack: NavBackStack<TitledNavKey>,
     backScreenViewModel: ScreenBackStackViewModel,
 ) {
@@ -177,63 +160,21 @@ private fun TabMenu(
         CategoryItem(backScreenViewModel.downloadFavoritesScreen, { CategoryIcon(R.drawable.ic_favorite_outlined, R.string.download_category_favorites) }, R.string.download_category_favorites),
     )
 
-    val ctx = rememberAnimatedContext(isVisible = isVisible)
-
-    val scrollState = rememberScrollState()
-    val railColor = liquidGlassContainerColor(
-        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        isSubSurface = true
-    )
-    Column(
-        modifier = modifier
-            .padding(
-                start = MaterialTheme.spacing.sm,
-                top = MaterialTheme.spacing.xs,
-                bottom = MaterialTheme.spacing.sm
-            )
-            .animated(ctx, from = AnimatedDirection.Left)
-            .liquidGlassSurface(
-                shape = MaterialTheme.shapes.large,
-                containerColor = railColor,
-                withElevation = false
-            )
-            .fadeEdge(scrollState)
-            .width(IntrinsicSize.Min)
-            .padding(horizontal = MaterialTheme.spacing.xs)
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.md, vertical = MaterialTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
     ) {
-        Spacer(modifier = Modifier.height(MaterialTheme.spacing.lg))
-        downloadsList.forEach { item ->
-            if (item.division) {
-                HorizontalDivider(
-                    modifier = Modifier
-                        .padding(vertical = MaterialTheme.spacing.lg)
-                        .fillMaxWidth(0.4f),
-                    color = MaterialTheme.colorScheme.primary.copy(
-                        alpha = LiquidGlassTokens.DEFAULT_SUBTLE_DIVIDER_ALPHA
-                    )
-                )
-            }
-
-            NavigationRailItem(
-                selected = backScreenViewModel.downloadScreen.currentKey == item.key,
-                onClick = {
-                    backStack.navigateOnce(item.key)
-                },
-                colors = liquidGlassNavRailItemColors(),
-                icon = {
-                    item.icon()
-                },
-                label = {
-                    MarqueeText(
-                        text = stringResource(item.textRes),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
+        items(downloadsList, key = { it.textRes }) { item ->
+            val isSelected = backScreenViewModel.downloadScreen.currentKey == item.key
+            FilterChip(
+                selected = isSelected,
+                onClick = { backStack.navigateOnce(item.key) },
+                leadingIcon = { item.icon() },
+                label = { MarqueeText(text = stringResource(item.textRes), style = MaterialTheme.typography.labelLarge) },
+                colors = liquidGlassFilterChipColors(),
+                border = liquidGlassFilterChipBorder(enabled = true, selected = isSelected)
             )
-
-            Spacer(modifier = Modifier.height(MaterialTheme.spacing.sm))
         }
     }
 }

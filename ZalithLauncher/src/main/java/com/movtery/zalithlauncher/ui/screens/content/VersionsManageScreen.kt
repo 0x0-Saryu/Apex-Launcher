@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
 import android.os.Environment
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -37,9 +38,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.nonInteractiveScrollbar
@@ -95,9 +98,12 @@ import com.movtery.zalithlauncher.ui.components.ScalingLabel
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.components.frostedGlassButtonColors
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
 import com.movtery.zalithlauncher.ui.components.rememberRecessedGlassBorder
 import com.movtery.zalithlauncher.ui.components.topBarWheelFallback
+import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.CleanupOperation
 import com.movtery.zalithlauncher.ui.screens.content.elements.GamePathItemLayout
@@ -106,9 +112,6 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.VersionCategory
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionCategoryItem
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionItemLayout
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionsOperation
-import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
-import com.movtery.zalithlauncher.ui.theme.cardColor
-import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.canHandlePermission
 import com.movtery.zalithlauncher.utils.checkStoragePermissions
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
@@ -372,7 +375,7 @@ private fun LeftMenu(
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .weight(1f, fill = false),
             contentPadding = PaddingValues(
                 start = 12.dp,
                 top = 12.dp,
@@ -436,12 +439,19 @@ private fun LeftMenu(
             MarqueeText(text = stringResource(R.string.versions_manage_game_path_add_new))
         }
 
-        ScalingActionButton(
+        OutlinedButton(
             modifier = Modifier
                 .padding(start = 12.dp, top = 8.dp, bottom = 12.dp)
                 .fillMaxWidth(),
-            colors = frostedGlassButtonColors(),
-            border = rememberRecessedGlassBorder(),
+            shape = MaterialTheme.shapes.large,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.14f),
+                contentColor = MaterialTheme.colorScheme.error
+            ),
+            border = BorderStroke(
+                width = MaterialTheme.spacing.hairLine,
+                color = MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+            ),
             onClick = onCleanupGameFiles
         ) {
             MarqueeText(text = stringResource(R.string.versions_manage_cleanup))
@@ -605,21 +615,25 @@ private fun VersionsLayout(
                             .padding(all = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        val blur = LauncherSettings.backgroundBlur.state
-                        val cardColor = cardColor()
+                        val barGlassColor = liquidGlassContainerColor(
+                            baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
 
                         Surface(
                             modifier = Modifier
                                 .height(IntrinsicSize.Max)
-                                .then(barShadowModifier),
-                            color = cardColor,
-                            contentColor = onCardColor(),
+                                .then(barShadowModifier)
+                                .liquidGlassSurface(
+                                    shape = MaterialTheme.shapes.large,
+                                    containerColor = barGlassColor,
+                                    withElevation = false
+                                ),
+                            color = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                             shape = MaterialTheme.shapes.large,
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .backgroundGlass(blur, cardColor)
-                                    .padding(all = 8.dp),
+                                modifier = Modifier.padding(all = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -643,15 +657,19 @@ private fun VersionsLayout(
                             modifier = Modifier
                                 .weight(1f, fill = false)
                                 .height(IntrinsicSize.Max)
-                                .then(barShadowModifier),
-                            color = cardColor,
-                            contentColor = onCardColor(),
+                                .then(barShadowModifier)
+                                .liquidGlassSurface(
+                                    shape = MaterialTheme.shapes.large,
+                                    containerColor = barGlassColor,
+                                    withElevation = false
+                                ),
+                            color = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                             shape = MaterialTheme.shapes.large,
                         ) {
                             val scrollState = rememberScrollState()
                             Row(
                                 modifier = Modifier
-                                    .backgroundGlass(blur, cardColor)
                                     .fadeEdge(
                                         state = scrollState,
                                         length = 32.dp,

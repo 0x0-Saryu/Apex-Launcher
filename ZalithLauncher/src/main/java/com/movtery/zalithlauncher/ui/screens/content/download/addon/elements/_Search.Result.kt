@@ -52,6 +52,8 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -93,7 +95,6 @@ import com.movtery.zalithlauncher.ui.components.ScalingIconButton
 import com.movtery.zalithlauncher.ui.components.ScalingLabel
 import com.movtery.zalithlauncher.ui.components.SmallOutlinedEditField
 import com.movtery.zalithlauncher.ui.components.marquee
-import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
@@ -315,16 +316,21 @@ private fun PageController(
         }
     }
 
+    val pageGlassColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
     Surface(
-        modifier = modifier,
+        modifier = modifier.liquidGlassSurface(
+            shape = shape,
+            containerColor = pageGlassColor,
+            withElevation = false
+        ),
         shape = shape,
-        color = color,
+        color = Color.Transparent,
         contentColor = contentColor
     ) {
         Row(
-            modifier = Modifier
-                .backgroundGlass(blur, color, influencedByBackground)
-                .padding(all = 4.dp),
+            modifier = Modifier.padding(all = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
@@ -465,16 +471,25 @@ fun ResultProjectLayout(
         scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
     }
 
+    val itemGlassColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier
+            .graphicsLayer(scaleY = scale.value, scaleX = scale.value)
+            .liquidGlassSurface(
+                shape = shape,
+                containerColor = itemGlassColor,
+                withElevation = false
+            ),
         shape = shape,
-        color = color,
+        color = Color.Transparent,
         contentColor = contentColor,
         onClick = onClick
     ) {
         Row(
             modifier = Modifier
-                .backgroundGlass(blur, color, influencedByBackground)
                 .padding(all = 8.dp)
                 .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(12.dp)

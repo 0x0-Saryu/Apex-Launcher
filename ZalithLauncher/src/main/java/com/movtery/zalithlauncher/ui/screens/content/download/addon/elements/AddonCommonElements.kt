@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.addon.elements
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -99,8 +100,12 @@ fun PlatformIdentifier(
     modifier: Modifier = Modifier,
     platform: Platform,
     iconSize: Dp = 12.dp,
-    color: Color = platform.getBrandColor(),
+    color: Color = platform.getBrandColor().copy(alpha = 0.16f),
     contentColor: Color = platform.getBrandContentColor(),
+    border: BorderStroke = BorderStroke(
+        width = 1.dp,
+        color = platform.getBrandColor().copy(alpha = 0.40f)
+    ),
     shape: Shape = MaterialTheme.shapes.large,
     textStyle: TextStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
 ) {
@@ -111,6 +116,7 @@ fun PlatformIdentifier(
         iconSize = iconSize,
         color = color,
         contentColor = contentColor,
+        border = border,
         shape = shape,
         textStyle = textStyle,
     )
@@ -128,16 +134,16 @@ fun Platform.getDrawable() = when (this) {
  * 平台品牌卡片背景色，取自平台官方LOGO主色
  */
 fun Platform.getBrandColor(): Color = when (this) {
-    Platform.CURSEFORGE -> Color(0xFFF16436)
-    Platform.MODRINTH -> Color(0xFF1BD96A)
+    Platform.CURSEFORGE -> Color(0xFFD97254)
+    Platform.MODRINTH -> Color(0xFF42A871)
 }
 
 /**
  * 平台品牌卡片内容色
  */
 fun Platform.getBrandContentColor(): Color = when (this) {
-    Platform.CURSEFORGE -> Color.White
-    Platform.MODRINTH -> Color(0xFF072314)
+    Platform.CURSEFORGE -> Color(0xFFF3B3A0)
+    Platform.MODRINTH -> Color(0xFF8CD9AD)
 }
 
 /**
@@ -189,6 +195,7 @@ private fun BasicIdentifier(
     iconSize: Dp = 12.dp,
     color: Color = MaterialTheme.colorScheme.tertiary,
     contentColor: Color = MaterialTheme.colorScheme.onTertiary,
+    border: BorderStroke? = null,
     shape: Shape = MaterialTheme.shapes.large,
     textStyle: TextStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
 ) {
@@ -196,6 +203,7 @@ private fun BasicIdentifier(
         modifier = modifier,
         color = color,
         contentColor = contentColor,
+        border = border,
         shape = shape
     ) {
         Row(

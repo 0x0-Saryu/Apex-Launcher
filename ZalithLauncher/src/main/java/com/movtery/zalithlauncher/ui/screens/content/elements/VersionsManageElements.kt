@@ -90,6 +90,8 @@ import com.movtery.zalithlauncher.ui.components.SimpleEditDialog
 import com.movtery.zalithlauncher.ui.components.SimpleTaskDialog
 import com.movtery.zalithlauncher.ui.components.TextRailItem
 import com.movtery.zalithlauncher.ui.components.fadeEdge
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.rememberLocalImageModel
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
 import com.movtery.zalithlauncher.ui.screens.content.home.version.VersionCardDir
@@ -693,9 +695,18 @@ fun VersionItemLayout(
     LaunchedEffect(Unit) {
         scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
     }
+    val glassContainerColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
-        color = color,
+        modifier = modifier
+            .graphicsLayer(scaleY = scale.value, scaleX = scale.value)
+            .liquidGlassSurface(
+                shape = MaterialTheme.shapes.large,
+                containerColor = glassContainerColor,
+                withElevation = false
+            ),
+        color = Color.Transparent,
         contentColor = contentColor,
         shape = MaterialTheme.shapes.large,
         onClick = {
@@ -707,7 +718,6 @@ fun VersionItemLayout(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape = MaterialTheme.shapes.large)
-                .backgroundGlass(blur, color, influencedByBackground)
                 .padding(all = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

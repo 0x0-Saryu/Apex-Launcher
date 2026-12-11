@@ -98,7 +98,7 @@ fun MultiplayerScreen(
             AnimatedItem { ctx ->
                 TutorialMenu(
                     modifier = Modifier
-                        .weight(0.5f)
+                        .weight(0.56f)
                         .animated(ctx, from = AnimatedDirection.Left)
                         .padding(start = 12.dp)
                 )
@@ -107,7 +107,7 @@ fun MultiplayerScreen(
             AnimatedItem { ctx ->
                 MainMenu(
                     modifier = Modifier
-                        .weight(0.5f)
+                        .weight(0.44f)
                         .animated(ctx, from = AnimatedDirection.Right)
                         .padding(end = 12.dp),
                     eventViewModel = eventViewModel,
@@ -247,7 +247,7 @@ private fun MainMenu(
             // 自定义服务器节点
             SwitchSettingsCard(
                 modifier = Modifier.fillMaxWidth(),
-                position = CardPosition.Middle,
+                position = CardPosition.Bottom,
                 unit = MiscSettings.enableTerracottaNodes,
                 title = stringResource(R.string.terracotta_custom_note_list),
                 verticalAlignment = Alignment.CenterVertically,
@@ -272,15 +272,19 @@ private fun MainMenu(
                     }
                 }
             )
+        }
 
-            val terracottaEnabled = MiscSettings.enableTerracotta.state
+        val terracottaEnabled = MiscSettings.enableTerracotta.state
 
+        SettingsCardColumn(
+            modifier = Modifier.fillMaxWidth()
+        ) {
             //分享联机核心日志
             SettingsCard(
                 modifier = Modifier.fillMaxWidth(),
-                position = CardPosition.Middle,
+                position = CardPosition.Top,
                 title = stringResource(R.string.terracotta_export_log_share),
-                innerPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
+                innerPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
                 onClick = onShareLogs,
                 enabled = terracottaEnabled
             )
@@ -290,7 +294,7 @@ private fun MainMenu(
                 modifier = Modifier.fillMaxWidth(),
                 position = CardPosition.Bottom,
                 title = stringResource(R.string.terracotta_easytier),
-                innerPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
+                innerPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
                 onClick = {
                     eventViewModel.sendEvent(EventViewModel.Event.OpenLink(URL_EASYTIER))
                 }

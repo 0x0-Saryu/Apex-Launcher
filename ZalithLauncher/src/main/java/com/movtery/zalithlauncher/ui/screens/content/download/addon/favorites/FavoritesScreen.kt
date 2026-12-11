@@ -78,7 +78,6 @@ import com.movtery.zalithlauncher.game.download.addon.platform.PlatformClasses
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformDisplayLabel
 import com.movtery.zalithlauncher.game.download.addon.platform.curseforge.models.curseForgeModLoaderFilters
 import com.movtery.zalithlauncher.game.download.addon.platform.modrinth.models.modrinthModLoaderFilters
-import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.EdgeDirection
@@ -87,15 +86,14 @@ import com.movtery.zalithlauncher.ui.components.PullToRefreshLayout
 import com.movtery.zalithlauncher.ui.components.TextRailItem
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.fadeEdge
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
 import com.movtery.zalithlauncher.ui.components.topBarWheelFallback
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.FilterListLayout
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.FilterSelectionMode
-import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
-import com.movtery.zalithlauncher.ui.theme.cardColor
-import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.viewmodel.backgroundVisible
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -377,20 +375,25 @@ private fun FavoritesContent(
                     }
                     .offset { IntOffset(x = 0, y = topAppBarState.heightOffset.roundToInt()) }
             ) {
-                val blur = LauncherSettings.backgroundBlur.state
-                val barColor = cardColor()
+                val barGlassColor = liquidGlassContainerColor(
+                    baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                )
                 Surface(
                     modifier = Modifier
                         .padding(all = 12.dp)
-                        .then(barShadowModifier),
-                    color = barColor,
-                    contentColor = onCardColor(),
+                        .then(barShadowModifier)
+                        .liquidGlassSurface(
+                            shape = MaterialTheme.shapes.large,
+                            containerColor = barGlassColor,
+                            withElevation = false
+                        ),
+                    color = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     shape = MaterialTheme.shapes.large
                 ) {
                     val scrollState = rememberScrollState()
                     Row(
                         modifier = Modifier
-                            .backgroundGlass(blur, barColor)
                             .fadeEdge(
                                 state = scrollState,
                                 length = 32.dp,

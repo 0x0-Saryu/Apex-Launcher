@@ -50,23 +50,17 @@ fun DefaultSwitch(
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         enabled = enabled,
-        thumbContent = {
-            val rotation by animateFloatAsState(
-                if (checked) 0.0f else -(180.0f)
-            )
-            Crossfade(
-                modifier = Modifier.rotate(rotation),
-                targetState = checked
-            ) {
+        thumbContent = if (checked) {
+            {
                 Icon(
                     modifier = Modifier.size(16.dp),
-                    painter = painterResource(
-                        if (it) R.drawable.ic_check else R.drawable.ic_close
-                    ),
+                    painter = painterResource(R.drawable.ic_check),
                     contentDescription = null,
                     tint = colors.trackColor(enabled, checked)
                 )
             }
+        } else {
+            null
         },
         colors = colors,
         interactionSource = interactionSource

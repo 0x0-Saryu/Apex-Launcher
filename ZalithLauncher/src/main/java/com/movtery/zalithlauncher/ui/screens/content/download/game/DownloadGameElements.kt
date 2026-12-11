@@ -78,8 +78,9 @@ import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.LittleTextLabel
 import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.rememberMaxHeight
-import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
@@ -221,16 +222,22 @@ fun <E> AddonListLayout(
         if (incompatibleSet.isNotEmpty()) clear()
     }
 
+    val glassContainerColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+
     Surface(
-        modifier = modifier,
+        modifier = modifier.liquidGlassSurface(
+            shape = shape,
+            containerColor = glassContainerColor,
+            withElevation = false
+        ),
         shape = shape,
-        color = color,
+        color = Color.Transparent,
         contentColor = contentColor
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .backgroundGlass(blur, color, influencedByBackground)
+            modifier = Modifier.fillMaxWidth()
         ) {
             AddonListHeader(
                 modifier = Modifier.fillMaxWidth(),
@@ -457,16 +464,21 @@ fun AddonWarningItem(
     contentColor: Color = MaterialTheme.colorScheme.onErrorContainer,
     blur: Int = LauncherSettings.backgroundBlur.state,
 ) {
+    val warningGlassColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.errorContainer
+    )
     Surface(
-        modifier = modifier,
+        modifier = modifier.liquidGlassSurface(
+            shape = MaterialTheme.shapes.large,
+            containerColor = warningGlassColor,
+            withElevation = false
+        ),
         shape = MaterialTheme.shapes.large,
-        color = color,
+        color = Color.Transparent,
         contentColor = contentColor
     ) {
         Row(
-            modifier = Modifier
-                .backgroundGlass(blur, color)
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(

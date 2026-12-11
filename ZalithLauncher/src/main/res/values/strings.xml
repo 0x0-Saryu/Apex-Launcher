@@ -3268,6 +3268,10 @@
     <string name="apex_nav_versions">Versions</string>
     <string name="apex_action_retry">Retry</string>
     <string name="apex_home_tap_manage_account">Tap to manage accounts and profile photo</string>
+    <string name="apex_home_hero_pick_photo_cd">Choose hero card photo</string>
+    <string name="apex_home_hero_clear_photo_cd">Remove hero card photo</string>
+    <string name="apex_home_hero_photo_label">Photo</string>
+    <string name="apex_download_version_cd">Download version</string>
     <string name="apex_home_no_version_title">No Minecraft version installed</string>
     <string name="apex_home_no_version_summary">Tap to pick or download a Minecraft release</string>
     <string name="apex_home_install_minecraft">Download Minecraft</string>

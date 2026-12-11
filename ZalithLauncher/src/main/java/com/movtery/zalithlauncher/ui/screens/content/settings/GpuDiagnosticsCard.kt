@@ -19,15 +19,12 @@
 package com.movtery.zalithlauncher.ui.screens.content.settings
 
 import android.os.Build
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,12 +46,13 @@ import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.renderer.mali.MaliAdvisoryKey
 import com.movtery.zalithlauncher.game.renderer.mali.MaliRendererAdvisor
 import com.movtery.zalithlauncher.path.PathManager
-import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.setting.unit.BooleanSettingUnit
 import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.liquidGlassSwitchColors
-import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
+import com.movtery.zalithlauncher.ui.theme.LiquidGlassTokens
 import com.movtery.zalithlauncher.ui.theme.spacing
 import com.movtery.zalithlauncher.utils.device.GpuDetector
 import com.movtery.zalithlauncher.utils.device.GpuInfo
@@ -62,7 +61,6 @@ import com.movtery.zalithlauncher.utils.device.VulkanCapabilities
 import com.movtery.zalithlauncher.utils.device.VulkanChecker
 import com.movtery.zalithlauncher.utils.platform.bytesToMB
 import com.movtery.zalithlauncher.utils.platform.getTotalMemory
-import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -130,46 +128,32 @@ fun GpuDiagnosticsCard(
     val panvkDisableWsiAfbc = RendererSettings.panvkDisableWsiAfbc.state
     val zinkLazyDescriptors = RendererSettings.zinkLazyDescriptors.state
 
-    val hasCustomBackground = LocalBackgroundViewModel.current?.isValid == true
-    val cardContainerColor = influencedByBackgroundColor(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    val glassContainerColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
     )
     val subSurfaceColor = influencedByBackgroundColor(
         color = MaterialTheme.colorScheme.surfaceContainerLow
     )
-    val cardBorder = if (hasCustomBackground) {
-        BorderStroke(
-            MaterialTheme.spacing.hairLine,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = GPU_CARD_BORDER_ALPHA)
-        )
-    } else {
-        null
-    }
-    val cardElevation = if (hasCustomBackground) {
-        CardDefaults.cardElevation(defaultElevation = MaterialTheme.spacing.none)
-    } else {
-        CardDefaults.elevatedCardElevation()
-    }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(
+                shape = MaterialTheme.shapes.extraLarge,
+                containerColor = glassContainerColor,
+                accentGlowColor = MaterialTheme.colorScheme.primary.copy(
+                    alpha = LiquidGlassTokens.MEDIA_TINT_ALPHA
+                )
+            ),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = cardContainerColor,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
-        elevation = cardElevation,
-        border = cardBorder
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .backgroundGlass(
-                    blur = LauncherSettings.backgroundBlur.state,
-                    color = cardContainerColor
-                )
                 .padding(MaterialTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -220,10 +204,14 @@ fun GpuDiagnosticsCard(
                     ?.getRendererName()
                     ?: preset.recommendedRendererId
 
+                val rowDividerColor = MaterialTheme.colorScheme.outlineVariant.copy(
+                    alpha = LiquidGlassTokens.DEFAULT_SUBTLE_DIVIDER_ALPHA
+                )
                 DiagnosticRow(
                     label = stringResource(R.string.apex_gpu_label_renderer),
                     value = gpu.rendererRaw.ifBlank { gpu.vendor.displayName }
                 )
+                HorizontalDivider(color = rowDividerColor)
                 DiagnosticRow(
                     label = stringResource(R.string.apex_gpu_label_vendor),
                     value = if (gpu.isMali) {
@@ -233,6 +221,7 @@ fun GpuDiagnosticsCard(
                     }
                 )
                 if (gpu.isMali) {
+                    HorizontalDivider(color = rowDividerColor)
                     val kernelText = when {
                         gpu.hasMaliDeviceNode && gpu.hasDriRenderNode ->
                             "${stringResource(R.string.apex_gpu_kernel_kbase)} + /dev/dri"
@@ -245,6 +234,7 @@ fun GpuDiagnosticsCard(
                         value = kernelText
                     )
                 }
+                HorizontalDivider(color = rowDividerColor)
                 DiagnosticRow(
                     label = stringResource(R.string.apex_gpu_label_vulkan),
                     value = current.vulkanCaps?.let { caps ->
@@ -257,6 +247,7 @@ fun GpuDiagnosticsCard(
                         "v${caps.versionString}$vkDeviceSuffix • $zinkStatus"
                     } ?: stringResource(R.string.apex_gpu_vulkan_unavailable)
                 )
+                HorizontalDivider(color = rowDividerColor)
                 DiagnosticRow(
                     label = stringResource(R.string.apex_gpu_label_recommended),
                     value = recommendedName

@@ -139,62 +139,29 @@ fun VersionSettingsScreen(
                 }
             }
 
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val useRail = maxWidth >= MaterialTheme.spacing.compactBreakpoint
-                if (useRail) {
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        TabMenu(
-                            isVisible = isVisible,
-                            backStack = key.backStack,
-                            versionsScreenKey = key.currentKey,
-                            modifier = Modifier.fillMaxHeight()
-                        )
-
-                        NavigationUI(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            key = key,
-                            modifyViewModel = modifyViewModel,
-                            backScreenViewModel = backScreenViewModel,
-                            versionsScreenKey = key.currentKey,
-                            onCurrentKeyChange = { newKey ->
-                                key.currentKey = newKey
-                            },
-                            backToMainScreen = backToMainScreen,
-                            onExport = onExportModpack,
-                            version = key.version,
-                            onModify = onModifyAction,
-                            eventViewModel = eventViewModel,
-                            submitError = submitError
-                        )
-                    }
-                } else {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        CompactVersionTabRow(
-                            backStack = key.backStack,
-                            versionsScreenKey = key.currentKey
-                        )
-                        NavigationUI(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            key = key,
-                            modifyViewModel = modifyViewModel,
-                            backScreenViewModel = backScreenViewModel,
-                            versionsScreenKey = key.currentKey,
-                            onCurrentKeyChange = { newKey ->
-                                key.currentKey = newKey
-                            },
-                            backToMainScreen = backToMainScreen,
-                            onExport = onExportModpack,
-                            version = key.version,
-                            onModify = onModifyAction,
-                            eventViewModel = eventViewModel,
-                            submitError = submitError
-                        )
-                    }
-                }
+            Column(modifier = Modifier.fillMaxSize()) {
+                CompactVersionTabRow(
+                    backStack = key.backStack,
+                    versionsScreenKey = key.currentKey
+                )
+                NavigationUI(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    key = key,
+                    modifyViewModel = modifyViewModel,
+                    backScreenViewModel = backScreenViewModel,
+                    versionsScreenKey = key.currentKey,
+                    onCurrentKeyChange = { newKey ->
+                        key.currentKey = newKey
+                    },
+                    backToMainScreen = backToMainScreen,
+                    onExport = onExportModpack,
+                    version = key.version,
+                    onModify = onModifyAction,
+                    eventViewModel = eventViewModel,
+                    submitError = submitError
+                )
             }
         }
     }

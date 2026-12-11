@@ -47,7 +47,9 @@ object ApexProfileManager {
     private const val KEY_AVATAR_SOURCE = "avatar_source"
     private const val KEY_GOOGLE_PROFILE = "google_profile_json"
     private const val KEY_CUSTOM_VERSION = "custom_avatar_version"
+    private const val KEY_CUSTOM_HERO_VERSION = "custom_hero_version"
     private const val MAX_AVATAR_DIMENSION_PX = 512
+    private const val MAX_HERO_DIMENSION_PX = 1280
 
     val oauthRepository: GoogleOAuthRepository by lazy { GoogleOAuthRepository() }
 
@@ -61,6 +63,9 @@ object ApexProfileManager {
 
     private fun customAvatarFile(): File =
         File(PathManager.DIR_FILES_PRIVATE, "custom_avatar.png")
+
+    private fun customHeroFile(): File =
+        File(PathManager.DIR_FILES_PRIVATE, "custom_hero.png")
 
     /**
      * Loads persisted avatar preference and Google profile summary into [state].
@@ -82,6 +87,9 @@ object ApexProfileManager {
             val customFile = customAvatarFile()
             val customPath = customFile.takeIf { it.isFile && it.length() > 0L }?.absolutePath
             val customVersion = prefs.decodeLong(KEY_CUSTOM_VERSION, 0L)
+            val heroFile = customHeroFile()
+            val customHeroPath = heroFile.takeIf { it.isFile && it.length() > 0L }?.absolutePath
+            val customHeroVersion = prefs.decodeLong(KEY_CUSTOM_HERO_VERSION, 0L)
 
             val resolvedSource = when (savedSource) {
                 AvatarSource.GOOGLE_ACCOUNT ->
@@ -95,7 +103,9 @@ object ApexProfileManager {
                 avatarSource = resolvedSource,
                 googleProfile = googleProfile,
                 customAvatarPath = customPath,
-                customAvatarVersion = customVersion
+                customAvatarVersion = customVersion,
+                customHeroPath = customHeroPath,
+                customHeroVersion = customHeroVersion
             )
         }.onFailure { th ->
             Logger.warning(TAG, "Failed to restore ApexProfile state: ${th.message}")
@@ -158,45 +168,89 @@ object ApexProfileManager {
      */
     suspend fun importCustomAvatar(context: Context, uri: Uri): Result<String> {
         initialize()
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val decoded = decodeSampledBitmap(context, uri, MAX_AVATAR_DIMENSION_PX)
-                    ?: error("Selected file is not a supported image")
-                val scaled = scaleBitmapDownIfNeeded(decoded, MAX_AVATAR_DIMENSION_PX)
-                val target = customAvatarFile()
-                target.parentFile?.mkdirs()
-                val tmp = File(target.parentFile, "${target.name}.tmp")
-                FileOutputStream(tmp).use { out ->
-                    check(scaled.compress(Bitmap.CompressFormat.PNG, 95, out)) {
-                        "Failed to encode custom avatar PNG"
-                    }
-                }
-                if (scaled !== decoded) decoded.recycle()
-                scaled.recycle()
-
-                if (!tmp.renameTo(target)) {
-                    tmp.copyTo(target, overwrite = true)
-                    tmp.delete()
-                }
-
-                val version = System.currentTimeMillis()
-                mmkv().encode(KEY_CUSTOM_VERSION, version)
-                mmkv().encode(KEY_AVATAR_SOURCE, AvatarSource.CUSTOM_IMAGE.name)
-
-                _state.update {
-                    it.copy(
-                        avatarSource = AvatarSource.CUSTOM_IMAGE,
-                        customAvatarPath = target.absolutePath,
-                        customAvatarVersion = version,
-                        lastError = null
-                    )
-                }
-                target.absolutePath
-            }.onFailure { th ->
-                if (th is CancellationException) throw th
-                Logger.error(TAG, "Failed to import custom avatar", th)
-                _state.update { it.copy(lastError = th.message ?: th::class.simpleName) }
+        val target = customAvatarFile()
+        return importSampledImage(context, uri, MAX_AVATAR_DIMENSION_PX, target).onSuccess { version ->
+            mmkv().encode(KEY_CUSTOM_VERSION, version)
+            mmkv().encode(KEY_AVATAR_SOURCE, AvatarSource.CUSTOM_IMAGE.name)
+            _state.update {
+                it.copy(
+                    avatarSource = AvatarSource.CUSTOM_IMAGE,
+                    customAvatarPath = target.absolutePath,
+                    customAvatarVersion = version,
+                    lastError = null
+                )
             }
+        }.onFailure { th ->
+            Logger.error(TAG, "Failed to import custom avatar", th)
+            _state.update { it.copy(lastError = th.message ?: th::class.simpleName) }
+        }.map { target.absolutePath }
+    }
+
+    /**
+     * Imports a user-selected Hero banner photo via Android Photo Picker, downsampling it to <= 1280px PNG.
+     */
+    suspend fun importCustomHero(context: Context, uri: Uri): Result<String> {
+        initialize()
+        val target = customHeroFile()
+        return importSampledImage(context, uri, MAX_HERO_DIMENSION_PX, target).onSuccess { version ->
+            mmkv().encode(KEY_CUSTOM_HERO_VERSION, version)
+            _state.update {
+                it.copy(
+                    customHeroPath = target.absolutePath,
+                    customHeroVersion = version,
+                    lastError = null
+                )
+            }
+        }.onFailure { th ->
+            Logger.error(TAG, "Failed to import custom hero photo", th)
+            _state.update { it.copy(lastError = th.message ?: th::class.simpleName) }
+        }.map { target.absolutePath }
+    }
+
+    /**
+     * Deletes the saved Hero banner photo.
+     */
+    fun clearCustomHero() {
+        initialize()
+        runCatching { customHeroFile().delete() }
+        mmkv().removeValueForKey(KEY_CUSTOM_HERO_VERSION)
+        _state.update {
+            it.copy(
+                customHeroPath = null,
+                customHeroVersion = 0L,
+                lastError = null
+            )
+        }
+    }
+
+    private suspend fun importSampledImage(
+        context: Context,
+        uri: Uri,
+        maxDimensionPx: Int,
+        target: File
+    ): Result<Long> = withContext(Dispatchers.IO) {
+        runCatching {
+            val decoded = decodeSampledBitmap(context, uri, maxDimensionPx)
+                ?: error("Selected file is not a supported image")
+            val scaled = scaleBitmapDownIfNeeded(decoded, maxDimensionPx)
+            target.parentFile?.mkdirs()
+            val tmp = File(target.parentFile, "${target.name}.tmp")
+            FileOutputStream(tmp).use { out ->
+                check(scaled.compress(Bitmap.CompressFormat.PNG, 95, out)) {
+                    "Failed to encode custom image PNG"
+                }
+            }
+            if (scaled !== decoded) decoded.recycle()
+            scaled.recycle()
+
+            if (!tmp.renameTo(target)) {
+                tmp.copyTo(target, overwrite = true)
+                tmp.delete()
+            }
+
+            System.currentTimeMillis()
+        }.onFailure { th ->
+            if (th is CancellationException) throw th
         }
     }
 

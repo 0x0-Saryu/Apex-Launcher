@@ -19,6 +19,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,6 +45,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -55,11 +59,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -73,6 +79,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.movtery.guide.GuideSide
 import com.movtery.guide.guideNode
 import com.movtery.zalithlauncher.R
@@ -83,6 +93,7 @@ import com.movtery.zalithlauncher.launcher.media.ActiveMediaState
 import com.movtery.zalithlauncher.launcher.media.MediaPlaybackMonitor
 import com.movtery.zalithlauncher.launcher.news.NewsItem
 import com.movtery.zalithlauncher.launcher.news.NewsUiState
+import com.movtery.zalithlauncher.launcher.profile.ApexProfileManager
 import com.movtery.zalithlauncher.launcher.profile.ApexProfileState
 import com.movtery.zalithlauncher.ui.components.ApexProfileAvatar
 import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
@@ -100,7 +111,9 @@ import com.movtery.zalithlauncher.utils.device.SystemTelemetryReader
 import com.movtery.zalithlauncher.utils.file.formatFileSize
 import com.movtery.zalithlauncher.utils.string.maskEmailAddress
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Material You Expressive home dashboard with Liquid Glass cards, active player launch controls,
@@ -159,35 +172,29 @@ fun ApexHomeOverview(
                 verticalArrangement = Arrangement.spacedBy(sectionGap)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(sectionGap),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Column(
-                        modifier = Modifier.weight(HALF_ROW_WEIGHT),
-                        verticalArrangement = Arrangement.spacedBy(
-                            if (isCompactHeight) MaterialTheme.spacing.sm else MaterialTheme.spacing.md
-                        )
-                    ) {
-                        HeroLaunchCard(
-                            account = account,
-                            profileState = profileState,
-                            version = version,
-                            isRefreshingVersion = isRefreshingVersion,
-                            gpuInfo = gpuInfo,
-                            compactMode = isCompactHeight,
-                            onLaunchGame = onLaunchGame,
-                            onSelectVersionClick = onSelectVersionClick,
-                            onVersionSettingsClick = onVersionSettingsClick,
-                            onAccountClick = onAccountClick,
-                            onDownloadClick = onDownloadClick
-                        )
-                        QuickActionsStrip(
-                            gpuInfo = gpuInfo,
-                            onAccountClick = onAccountClick,
-                            onGpuSettingsClick = onGpuSettingsClick
-                        )
-                    }
+                    HeroLaunchCard(
+                        account = account,
+                        profileState = profileState,
+                        version = version,
+                        isRefreshingVersion = isRefreshingVersion,
+                        gpuInfo = gpuInfo,
+                        compactMode = isCompactHeight,
+                        onLaunchGame = onLaunchGame,
+                        onSelectVersionClick = onSelectVersionClick,
+                        onVersionSettingsClick = onVersionSettingsClick,
+                        onAccountClick = onAccountClick,
+                        onGpuSettingsClick = onGpuSettingsClick,
+                        onDownloadClick = onDownloadClick,
+                        modifier = Modifier
+                            .weight(HALF_ROW_WEIGHT)
+                            .fillMaxHeight()
+                    )
 
                     DiscordNewsCard(
                         uiState = newsState,
@@ -195,7 +202,9 @@ fun ApexHomeOverview(
                         onSelectItem = { selectedNewsItem = it },
                         onOpenLink = onOpenLink,
                         compactMode = isCompactHeight,
-                        modifier = Modifier.weight(HALF_ROW_WEIGHT)
+                        modifier = Modifier
+                            .weight(HALF_ROW_WEIGHT)
+                            .fillMaxHeight()
                     )
                 }
 
@@ -242,12 +251,8 @@ fun ApexHomeOverview(
                     onSelectVersionClick = onSelectVersionClick,
                     onVersionSettingsClick = onVersionSettingsClick,
                     onAccountClick = onAccountClick,
+                    onGpuSettingsClick = onGpuSettingsClick,
                     onDownloadClick = onDownloadClick
-                )
-                QuickActionsStrip(
-                    gpuInfo = gpuInfo,
-                    onAccountClick = onAccountClick,
-                    onGpuSettingsClick = onGpuSettingsClick
                 )
                 if (showTelemetry) {
                     SystemTelemetryCard(compactMode = isCompactHeight)
@@ -279,9 +284,22 @@ private fun HeroLaunchCard(
     onSelectVersionClick: () -> Unit,
     onVersionSettingsClick: () -> Unit,
     onAccountClick: () -> Unit,
+    onGpuSettingsClick: () -> Unit,
     onDownloadClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val heroPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                ApexProfileManager.importCustomHero(context, uri)
+            }
+        }
+    }
+
     val cardContainerColor = liquidGlassContainerColor(
         baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
     )
@@ -290,6 +308,24 @@ private fun HeroLaunchCard(
         isSubSurface = true
     )
     val recessedBorder = rememberRecessedGlassBorder()
+    val heroFile = remember(profileState.customHeroPath) {
+        profileState.customHeroPath?.takeIf { it.isNotBlank() }?.let(::File)
+    }
+    val heroPainter = if (heroFile != null) {
+        val request = remember(context, heroFile, profileState.customHeroVersion) {
+            ImageRequest.Builder(context)
+                .data(heroFile)
+                .memoryCacheKey("apex_hero_${profileState.customHeroVersion}_$heroFile")
+                .crossfade(true)
+                .build()
+        }
+        rememberAsyncImagePainter(model = request)
+    } else {
+        null
+    }
+    val heroPainterState = heroPainter?.state?.collectAsStateWithLifecycle()?.value
+    val hasHeroPhoto = heroPainter != null && heroPainterState is AsyncImagePainter.State.Success
+    val contentSpacing = if (compactMode) MaterialTheme.spacing.sm else MaterialTheme.spacing.md
 
     Surface(
         modifier = modifier
@@ -305,26 +341,56 @@ private fun HeroLaunchCard(
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(if (compactMode) MaterialTheme.spacing.md else MaterialTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(
-                if (compactMode) MaterialTheme.spacing.sm else MaterialTheme.spacing.lg
-            )
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .guideNode(
-                        key = GuideKeys.Main.Step.Account,
-                        holeShape = MaterialTheme.shapes.large,
-                        preferSide = GuideSide.Below
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (heroPainter != null) {
+                Image(
+                    painter = heroPainter,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+                if (hasHeroPhoto) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.surfaceContainerLow.copy(
+                                            alpha = LiquidGlassTokens.HERO_SCRIM_TOP_ALPHA
+                                        ),
+                                        MaterialTheme.colorScheme.surfaceContainerLow.copy(
+                                            alpha = LiquidGlassTokens.HERO_SCRIM_BOTTOM_ALPHA
+                                        )
+                                    )
+                                )
+                            )
                     )
-                    .clickable(onClick = onAccountClick),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(if (compactMode) MaterialTheme.spacing.md else MaterialTheme.spacing.lg),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(contentSpacing)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .guideNode(
+                                key = GuideKeys.Main.Step.Account,
+                                holeShape = MaterialTheme.shapes.large,
+                                preferSide = GuideSide.Below
+                            )
+                            .clickable(onClick = onAccountClick),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)
+                    ) {
                 ApexProfileAvatar(
                     profileState = profileState,
                     account = account,
@@ -385,31 +451,72 @@ private fun HeroLaunchCard(
                         )
                     }
                 }
-                gpuInfo?.let { gpu ->
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        border = recessedBorder
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
                     ) {
-                        val badgeLabel = if (gpu.isMali) {
-                            gpu.rendererRaw.ifBlank { gpu.maliArchitecture.displayName }
-                        } else {
-                            gpu.vendor.displayName
+                        gpuInfo?.let { gpu ->
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                border = recessedBorder
+                            ) {
+                                val badgeLabel = if (gpu.isMali) {
+                                    gpu.rendererRaw.ifBlank { gpu.maliArchitecture.displayName }
+                                } else {
+                                    gpu.vendor.displayName
+                                }
+                                Text(
+                                    text = badgeLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(
+                                        horizontal = MaterialTheme.spacing.sm,
+                                        vertical = MaterialTheme.spacing.xs
+                                    )
+                                )
+                            }
                         }
-                        Text(
-                            text = badgeLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(
-                                horizontal = MaterialTheme.spacing.sm,
-                                vertical = MaterialTheme.spacing.xs
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = subSurfaceColor,
+                            border = recessedBorder,
+                            onClick = {
+                                heroPhotoPicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            }
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_image_outlined),
+                                contentDescription = stringResource(R.string.apex_home_hero_pick_photo_cd),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .padding(MaterialTheme.spacing.sm)
+                                    .size(MaterialTheme.spacing.iconSm)
                             )
-                        )
+                        }
+                        if (profileState.customHeroPath != null) {
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = subSurfaceColor,
+                                border = recessedBorder,
+                                onClick = { ApexProfileManager.clearCustomHero() }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_delete_outlined),
+                                    contentDescription = stringResource(R.string.apex_home_hero_clear_photo_cd),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier
+                                        .padding(MaterialTheme.spacing.sm)
+                                        .size(MaterialTheme.spacing.iconSm)
+                                )
+                            }
+                        }
                     }
                 }
-            }
 
             Surface(
                 shape = MaterialTheme.shapes.large,
@@ -531,14 +638,22 @@ private fun HeroLaunchCard(
                     contentDescription = null,
                     modifier = Modifier.size(MaterialTheme.spacing.iconLg)
                 )
-                Text(
-                    text = if (version != null && version.isValid()) {
-                        stringResource(R.string.main_launch_game)
-                    } else {
-                        stringResource(R.string.apex_home_install_minecraft)
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = MaterialTheme.spacing.sm)
+                    Text(
+                        text = if (version != null && version.isValid()) {
+                            stringResource(R.string.main_launch_game)
+                        } else {
+                            stringResource(R.string.apex_home_install_minecraft)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(start = MaterialTheme.spacing.sm)
+                    )
+                }
+                }
+
+                QuickActionsStrip(
+                    gpuInfo = gpuInfo,
+                    onAccountClick = onAccountClick,
+                    onGpuSettingsClick = onGpuSettingsClick
                 )
             }
         }
@@ -711,13 +826,12 @@ private fun SystemTelemetryCard(
                     if (current == null) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     } else {
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sm)
                         ) {
                             Column(
-                                modifier = Modifier.weight(HALF_ROW_WEIGHT),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
                             ) {
                                 Row(
@@ -762,8 +876,14 @@ private fun SystemTelemetryCard(
                                 )
                             }
 
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(
+                                    alpha = LiquidGlassTokens.DEFAULT_SUBTLE_DIVIDER_ALPHA
+                                )
+                            )
+
                             Column(
-                                modifier = Modifier.weight(HALF_ROW_WEIGHT),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
                             ) {
                                 Row(

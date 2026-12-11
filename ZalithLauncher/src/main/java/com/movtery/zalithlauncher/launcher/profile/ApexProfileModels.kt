@@ -48,6 +48,8 @@ data class ApexProfileState(
     val googleProfile: GoogleProfile? = null,
     val customAvatarPath: String? = null,
     val customAvatarVersion: Long = 0L,
+    val customHeroPath: String? = null,
+    val customHeroVersion: Long = 0L,
     val isSigningIn: Boolean = false,
     val lastError: String? = null
 ) {

@@ -250,7 +250,6 @@ fun MainScreen(
                     onScreenBack = {
                         screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
                     },
-                    toMainScreen = toMainScreen,
                     toSettingsScreen = {
                         screenBackStackModel.mainScreen.removeAndNavigateTo(
                             removes = screenBackStackModel.clearBeforeNavKeys,
@@ -327,7 +326,6 @@ private fun <E: TitledNavKey> TopBar(
     modifier: Modifier = Modifier,
     contentColor: Color,
     onScreenBack: () -> Unit,
-    toMainScreen: () -> Unit,
     toSettingsScreen: () -> Unit,
     toDownloadScreen: () -> Unit,
     toMultiplayerScreen: () -> Unit,
@@ -377,20 +375,7 @@ private fun <E: TitledNavKey> TopBar(
                             )
                         }
 
-                        IconButton(
-                            modifier = Modifier.fillMaxHeight(),
-                            onClick = {
-                                if (!inLauncherScreen) {
-                                    //不在主屏幕时才允许回到主页面
-                                    toMainScreen()
-                                }
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_home_filled),
-                                contentDescription = stringResource(R.string.generic_main_menu)
-                            )
-                        }
+
                     }
                 }
             }

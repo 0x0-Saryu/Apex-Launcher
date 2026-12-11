@@ -58,24 +58,24 @@ object LiquidGlassTokens {
     const val AMBIENT_ORB_RADIUS_PRIMARY: Float = 0.68f
     const val AMBIENT_ORB_RADIUS_SECONDARY: Float = 0.55f
 
-    const val SHEEN_TOP_ALPHA_DARK: Float = 0.22f
+    const val SHEEN_TOP_ALPHA_DARK: Float = 0.14f
     const val SHEEN_TOP_ALPHA_LIGHT: Float = 0.44f
-    const val SHEEN_MID_ALPHA_DARK: Float = 0.06f
+    const val SHEEN_MID_ALPHA_DARK: Float = 0.04f
     const val SHEEN_MID_ALPHA_LIGHT: Float = 0.14f
-    const val RIM_TOP_ALPHA_DARK: Float = 0.52f
+    const val RIM_TOP_ALPHA_DARK: Float = 0.38f
     const val RIM_TOP_ALPHA_LIGHT: Float = 0.78f
-    const val RIM_MID_ALPHA_DARK: Float = 0.16f
+    const val RIM_MID_ALPHA_DARK: Float = 0.12f
     const val RIM_MID_ALPHA_LIGHT: Float = 0.28f
-    const val RIM_BOTTOM_ALPHA_DARK: Float = 0.08f
+    const val RIM_BOTTOM_ALPHA_DARK: Float = 0.06f
     const val RIM_BOTTOM_ALPHA_LIGHT: Float = 0.14f
 
-    const val THEME_RIM_MIX_DARK: Float = 0.34f
+    const val THEME_RIM_MIX_DARK: Float = 0.14f
     const val THEME_RIM_MIX_LIGHT: Float = 0.22f
-    const val THEME_SHEEN_MIX_DARK: Float = 0.22f
+    const val THEME_SHEEN_MIX_DARK: Float = 0.08f
     const val THEME_SHEEN_MIX_LIGHT: Float = 0.14f
-    const val THEME_CARD_TINT_DARK: Float = 0.09f
+    const val THEME_CARD_TINT_DARK: Float = 0.02f
     const val THEME_CARD_TINT_LIGHT: Float = 0.05f
-    const val THEME_ITEM_TINT_DARK: Float = 0.06f
+    const val THEME_ITEM_TINT_DARK: Float = 0.01f
     const val THEME_ITEM_TINT_LIGHT: Float = 0.04f
 
     const val PILL_GLOW_ALPHA: Float = 0.28f
@@ -84,6 +84,9 @@ object LiquidGlassTokens {
     const val RECESSED_RIM_ALPHA_DARK: Float = 0.28f
     const val RECESSED_RIM_ALPHA_LIGHT: Float = 0.32f
     const val MEDIA_TINT_ALPHA: Float = 0.16f
+    const val HERO_SCRIM_TOP_ALPHA: Float = 0.28f
+    const val HERO_SCRIM_BOTTOM_ALPHA: Float = 0.88f
+    const val HERO_MEDIA_OVERLAY_ALPHA: Float = 0.34f
     const val DEFAULT_SUBTLE_DIVIDER_ALPHA: Float = 0.22f
     const val GLOSS_BUTTON_TOP_ALPHA: Float = 0.28f
     const val GLOSS_BUTTON_RIM_ALPHA: Float = 0.58f

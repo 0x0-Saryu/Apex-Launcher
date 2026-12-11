@@ -95,54 +95,26 @@ fun SettingsScreen(
     BaseScreen(
         screenKey = key,
         currentKey = backStackViewModel.mainScreen.currentKey
-    ) { isVisible ->
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val useRail = maxWidth >= MaterialTheme.spacing.compactBreakpoint
-            if (useRail) {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    TabMenu(
-                        modifier = Modifier.fillMaxHeight(),
-                        isVisible = isVisible,
-                        settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
-                        navigateTo = { settingKey ->
-                            key.backStack.navigateOnce(settingKey)
-                        }
-                    )
-                    NavigationUI(
-                        key = key,
-                        mainScreenKey = backStackViewModel.mainScreen.currentKey,
-                        settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
-                        onCurrentKeyChange = { newKey ->
-                            backStackViewModel.settingsScreen.currentKey = newKey
-                        },
-                        openLicenseScreen = openLicenseScreen,
-                        eventViewModel = eventViewModel,
-                        submitError = submitError,
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                    )
+    ) { _ ->
+        Column(modifier = Modifier.fillMaxSize()) {
+            CompactTabRow(
+                settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
+                navigateTo = { settingKey ->
+                    key.backStack.navigateOnce(settingKey)
                 }
-            } else {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    CompactTabRow(
-                        settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
-                        navigateTo = { settingKey ->
-                            key.backStack.navigateOnce(settingKey)
-                        }
-                    )
-                    NavigationUI(
-                        key = key,
-                        mainScreenKey = backStackViewModel.mainScreen.currentKey,
-                        settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
-                        onCurrentKeyChange = { newKey ->
-                            backStackViewModel.settingsScreen.currentKey = newKey
-                        },
-                        openLicenseScreen = openLicenseScreen,
-                        eventViewModel = eventViewModel,
-                        submitError = submitError,
-                        modifier = Modifier.weight(1f).fillMaxWidth()
-                    )
-                }
-            }
+            )
+            NavigationUI(
+                key = key,
+                mainScreenKey = backStackViewModel.mainScreen.currentKey,
+                settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
+                onCurrentKeyChange = { newKey ->
+                    backStackViewModel.settingsScreen.currentKey = newKey
+                },
+                openLicenseScreen = openLicenseScreen,
+                eventViewModel = eventViewModel,
+                submitError = submitError,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            )
         }
     }
 }

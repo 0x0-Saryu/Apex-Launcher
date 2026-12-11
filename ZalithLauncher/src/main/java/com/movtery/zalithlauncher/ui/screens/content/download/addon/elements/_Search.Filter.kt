@@ -87,7 +87,8 @@ import com.movtery.zalithlauncher.game.download.addon.platform.PlatformSortField
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.LittleTextLabel
 import com.movtery.zalithlauncher.ui.components.OwnOutlinedTextField
-import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
@@ -460,28 +461,35 @@ fun BaseFilterLayout(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    @Composable
-    fun Content() {
-        Column(
-            modifier = Modifier.backgroundGlass(blur, color, influencedByBackground)
-        ) { content() }
-    }
+    val filterGlassColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
 
     if (onClick != null) {
         Surface(
-            modifier = modifier,
+            modifier = modifier.liquidGlassSurface(
+                shape = shape,
+                containerColor = filterGlassColor,
+                withElevation = false
+            ),
             shape = shape,
-            color = color,
+            color = Color.Transparent,
             contentColor = contentColor,
             onClick = onClick,
-        ) { Content() }
+            content = content
+        )
     } else {
         Surface(
-            modifier = modifier,
+            modifier = modifier.liquidGlassSurface(
+                shape = shape,
+                containerColor = filterGlassColor,
+                withElevation = false
+            ),
             shape = shape,
-            color = color,
+            color = Color.Transparent,
             contentColor = contentColor,
-        ) { Content() }
+            content = content
+        )
     }
 }
 

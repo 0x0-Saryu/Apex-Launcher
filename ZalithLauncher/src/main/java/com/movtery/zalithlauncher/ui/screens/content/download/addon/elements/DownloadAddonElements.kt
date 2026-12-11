@@ -83,8 +83,9 @@ import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.components.IconTextButton
 import com.movtery.zalithlauncher.ui.components.LittleTextLabel
 import com.movtery.zalithlauncher.ui.components.ShimmerBox
+import com.movtery.zalithlauncher.ui.components.liquidGlassContainerColor
+import com.movtery.zalithlauncher.ui.components.liquidGlassSurface
 import com.movtery.zalithlauncher.ui.components.rememberMaxHeight
-import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
@@ -234,16 +235,22 @@ fun AddonVersionItemLayout(
 ) {
     var expanded by remember(infoMap) { mutableStateOf(defaultExpanded) }
 
+    val glassContainerColor = liquidGlassContainerColor(
+        baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+
     Surface(
-        modifier = modifier,
+        modifier = modifier.liquidGlassSurface(
+            shape = shape,
+            containerColor = glassContainerColor,
+            withElevation = false
+        ),
         shape = shape,
-        color = color,
+        color = Color.Transparent,
         contentColor = contentColor
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .backgroundGlass(blur, color, influencedByBackground)
+            modifier = Modifier.fillMaxWidth()
         ) {
             AddonVersionHeadLayout(
                 modifier = Modifier.fillMaxWidth(),

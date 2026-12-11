@@ -35,6 +35,7 @@
       "baseRepository": "https://github.com/PrismLauncher/PrismLauncher.git",
       "branch": "develop",
       "license": "GPL-3.0",
+      "rustEngineSource": "horizonCore (GitLab https://gitlab.com/horizon-rust/horizon.git ONLY; excludes starling-client/starling)",
       "platforms": [
         "windows-x64",
         "windows-arm64",

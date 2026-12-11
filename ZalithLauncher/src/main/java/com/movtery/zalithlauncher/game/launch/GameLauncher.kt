@@ -210,6 +210,10 @@ class GameLauncher(
 
         val selectedDriver = DriverPluginManager.getDriver(version.getDriver())
         envMap["DRIVER_PATH"] = selectedDriver.effectiveSearchPath(PathManager.DIR_NATIVE_LIB)
+        envMap["DRIVER_LIB"] = selectedDriver.libraryName.ifBlank {
+            com.movtery.zalithlauncher.game.plugin.driver.DEFAULT_DRIVER_LIB
+        }
+        envMap["DRIVER_GPU"] = selectedDriver.gpu.id
         if (!selectedDriver.isLauncher && selectedDriver.libraryName.isNotBlank()) {
             envMap["CUSTOM_VULKAN_DRIVER_LIB"] = selectedDriver.libraryName
         }
@@ -486,7 +490,7 @@ private fun setRendererEnv(
     val rendererId = renderer.getRendererId()
 
     // SDL 环境变量
-    envMap["SDL_OPENGL_LIBRARY"] = rendererId
+    envMap["SDL_OPENGL_LIBRARY"] = renderer.getRendererLibrary()
 
     if (rendererId.startsWith("opengles2")) {
         envMap["LIBGL_ES"] = "2"
@@ -496,12 +500,12 @@ private fun setRendererEnv(
         envMap["LIBGL_NORMALIZE"] = "1"
     }
 
-    if (renderer is ConfigurableRenderer) {
-        envMap += checkNotNull(configuredRenderer) {
+    envMap += if (renderer is ConfigurableRenderer) {
+        checkNotNull(configuredRenderer) {
             "Renderer configuration has not been prepared"
         }.environment
     } else {
-        envMap += renderer.getRendererEnv().value
+        renderer.getRendererEnv().value
     }
 
     renderer.getRendererEGL()?.let { eglName ->

@@ -48,12 +48,13 @@ struct PotatoBridge potatoBridge;
 // MC 最近一次请求的交换间隔；-1 表示尚未请求
 static int lastSwapInterval = -1;
 
-void* loadTurnipVulkan(const char* driver_path, const char* native_dir, const char* cache_dir);
-void* loadCustomVulkanDriver(const char* driver_path, const char* native_dir, const char* cache_dir);
+void* loadCustomVulkan(const char* driver_lib, const char* native_dir, const char* cache_dir, const char* gpu_family);
+const char* getCustomDriverError(void);
 void calculateFPS();
 
 extern void updateMonitorSize(int width, int height);
 extern jboolean ensureGlfwNativeBridgeInitialized(JNIEnv *env);
+extern bool sdlBridgeIsRenderActive(void);
 
 EXTERNAL_API void pojavTerminate() {
     printf("EGLBridge: Terminating\n");
@@ -103,6 +104,7 @@ EXTERNAL_API void* pojavGetCurrentContext() {
     if (pojav_environ->config_renderer == RENDERER_VIRGL)
         return virglGetCurrentContext();
 
+    if (br_get_current == NULL) return NULL;
     return br_get_current();
 }
 
@@ -116,19 +118,25 @@ void load_vulkan() {
     const char* zinkPreferSystemDriver = getenv("POJAV_ZINK_PREFER_SYSTEM_DRIVER");
     int deviceApiLevel = android_get_device_api_level();
     if ((zinkPreferSystemDriver == NULL || strcmp(zinkPreferSystemDriver, "1") != 0) && deviceApiLevel >= 28) {
-#ifdef ADRENO_POSSIBLE
+#ifdef CUSTOM_VKDRIVER_POSSIBLE
+        const char* driver_lib = getenv("DRIVER_LIB");
+        if (!driver_lib || !*driver_lib) driver_lib = getenv("CUSTOM_VULKAN_DRIVER_LIB");
+        const char* driver_gpu = getenv("DRIVER_GPU");
         const char* native_dir = getenv("DRIVER_PATH");
         const char* cache_dir = getenv("TMPDIR");
-        const char* custom_lib = getenv("CUSTOM_VULKAN_DRIVER_LIB");
 
-        void* result = loadCustomVulkanDriver(custom_lib, native_dir, cache_dir);
+        void* result = loadCustomVulkan(driver_lib, native_dir, cache_dir, driver_gpu);
         if (result != NULL)
         {
-            printf("VulkanDriver: Loaded custom Vulkan driver (%s), loader address: %p\n",
-                   custom_lib ? custom_lib : "auto", result);
+            printf("DriverSupp: Loaded custom driver (%s), loader address: %p\n",
+                   (driver_lib && *driver_lib) ? driver_lib : "libvulkan_freedreno.so", result);
             set_vulkan_ptr(result);
             return;
         }
+
+        const char* driverError = getCustomDriverError();
+        printf("DriverSupp: Custom driver was not used, falling back to the system loader: %s\n",
+               (driverError && *driverError) ? driverError : "unknown reason");
 #endif
     }
 
@@ -284,6 +292,9 @@ EXTERNAL_API void pojavSwapBuffers() {
 }
 
 EXTERNAL_API void pojavMakeCurrent(void* window) {
+    // SDL 渲染期间由 SDL 管理当前 context，GLFW 不得切换或解绑
+    if (sdlBridgeIsRenderActive()) return;
+
     if (pojav_environ->config_renderer == RENDERER_VK_ZINK
      || pojav_environ->config_renderer == RENDERER_GL4ES)
     {

@@ -37,7 +37,8 @@ data class VulkanCapabilities(
     val features: Map<String, Boolean>,
     val deviceName: String = "",
     val vendorId: Int = 0,
-    val driverVersion: Int = 0
+    val driverVersion: Int = 0,
+    val isCustomDriver: Boolean = false
 ) {
     constructor(
         apiVersionMajor: Int,
@@ -53,7 +54,8 @@ data class VulkanCapabilities(
         features = features,
         deviceName = "",
         vendorId = 0,
-        driverVersion = 0
+        driverVersion = 0,
+        isCustomDriver = false
     )
 
     /** Vulkan 版本字符串 */
@@ -97,14 +99,18 @@ object VulkanChecker {
      * @return 如果不支持 Vulkan 或初始化失败，返回 null
      */
     fun checkCapabilities(
-        driverPath: String?,
+        useCustomDriver: Boolean,
         nativeDir: String?,
+        driverLib: String?,
+        driverGpu: String?,
         cacheDir: String?
     ): VulkanCapabilities? {
         return try {
             nativeCheckVulkan(
-                driverPath = driverPath,
+                useCustomDriver = useCustomDriver,
                 nativeDir = nativeDir,
+                driverLib = driverLib,
+                driverGpu = driverGpu,
                 cacheDir = cacheDir,
             )?.also { caps ->
                 Logger.info(TAG, "Vulkan version: ${caps.versionString}")
@@ -145,8 +151,10 @@ object VulkanChecker {
     @Keep
     @JvmStatic
     private external fun nativeCheckVulkan(
-        driverPath: String?,
+        useCustomDriver: Boolean,
         nativeDir: String?,
+        driverLib: String?,
+        driverGpu: String?,
         cacheDir: String?
     ): VulkanCapabilities?
 }

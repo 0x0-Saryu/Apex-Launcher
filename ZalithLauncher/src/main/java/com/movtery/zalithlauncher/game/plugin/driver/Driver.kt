@@ -21,6 +21,25 @@ package com.movtery.zalithlauncher.game.plugin.driver
 import com.movtery.zalithlauncher.game.plugin.ApkPlugin
 import com.movtery.zalithlauncher.game.plugin.Plugin
 
+/** Built-in Turnip Vulkan driver library filename */
+const val DEFAULT_DRIVER_LIB = "libvulkan_freedreno.so"
+
+/**
+ * Target GPU family for a Vulkan driver plugin, used to gate native loading.
+ */
+enum class DriverGpu(val id: String) {
+    ADRENO("adreno"),
+    MALI("mali"),
+    ANY("any");
+
+    companion object {
+        fun fromMeta(value: String?): DriverGpu {
+            val id = value?.trim()?.lowercase()
+            return entries.find { it.id == id } ?: ADRENO
+        }
+    }
+}
+
 class Driver(
     val id: String,
     appName: String,
@@ -29,7 +48,8 @@ class Driver(
     val summary: String? = null,
     val path: String,
     val isLauncher: Boolean,
-    val libraryName: String = "",
+    val libraryName: String = DEFAULT_DRIVER_LIB,
+    val gpu: DriverGpu = DriverGpu.ADRENO,
     val isImportedZip: Boolean = false,
     val sha256: String = "",
 ): ApkPlugin(

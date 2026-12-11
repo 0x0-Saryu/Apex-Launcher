@@ -2,6 +2,7 @@
 // Created by Vera-Firefly on 17.01.2025.
 //
 #include <EGL/egl.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -13,8 +14,24 @@
 #include "nsbypass.h"
 #include "GL/gl.h"
 
-//#define ADRENO_POSSIBLE
-#ifdef ADRENO_POSSIBLE
+#define DEFAULT_DRIVER_LIB "libvulkan_freedreno.so"
+
+/* Stores the last custom driver load failure reason for caller diagnostics */
+static char g_driver_error[256];
+
+static void setDriverError(const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(g_driver_error, sizeof(g_driver_error), fmt, args);
+    va_end(args);
+}
+
+const char* getCustomDriverError(void) {
+    return g_driver_error;
+}
+
+//#define CUSTOM_VKDRIVER_POSSIBLE
+#ifdef CUSTOM_VKDRIVER_POSSIBLE
 
 static bool containsIgnoreCase(const char* haystack, const char* needle) {
     if (!haystack || !needle || !*needle) return false;
@@ -119,40 +136,63 @@ bool checkMaliGraphics() {
     return isMali;
 }
 
-void* loadCustomVulkanDriver(const char* driver_path, const char* native_dir, const char* cache_dir) {
-    if (!native_dir || !cache_dir) return NULL;
+static bool checkDriverGpuFamily(bool isAdreno, bool isMali, const char* gpu_family) {
+    if (gpu_family && strcmp(gpu_family, "mali") == 0)
+        return isMali;
+    if (gpu_family && strcmp(gpu_family, "any") == 0)
+        return true;
+    return isAdreno;
+}
+
+void* loadCustomVulkan(const char* driver_lib, const char* native_dir, const char* cache_dir, const char* gpu_family) {
+    g_driver_error[0] = '\0';
+    if (!native_dir || !cache_dir) {
+        setDriverError("missing native_dir or cache_dir");
+        return NULL;
+    }
 
     bool isAdreno = false;
     bool isMali = false;
     probeEglGpuVendor(&isAdreno, &isMali);
 
-    const char* target_driver = NULL;
-    if (driver_path && strlen(driver_path) > 0) {
-        if (isAdreno || isMali || dirContainsFile(native_dir, driver_path)) {
-            target_driver = driver_path;
-        }
-    } else if (isAdreno) {
-        target_driver = "libvulkan_freedreno.so";
-    } else if (isMali && android_get_device_api_level() >= 31 &&
-               dirContainsFile(native_dir, "libvulkan_panfrost.so")) {
-        target_driver = "libvulkan_panfrost.so";
+    if (!checkDriverGpuFamily(isAdreno, isMali, gpu_family)) {
+        setDriverError("device GPU does not match driver family '%s' (adreno=%d, mali=%d)",
+                       (gpu_family && *gpu_family) ? gpu_family : "adreno",
+                       isAdreno ? 1 : 0, isMali ? 1 : 0);
+        return NULL;
     }
 
-    if (!target_driver) return NULL;
-    if (!linker_ns_load(native_dir)) return NULL;
+    const char* target_driver = (driver_lib && *driver_lib) ? driver_lib : DEFAULT_DRIVER_LIB;
+    if (gpu_family && strcmp(gpu_family, "mali") == 0 && android_get_device_api_level() < 31) {
+        setDriverError("Mali PanVK requires Android API 31+ (current=%d)", android_get_device_api_level());
+        return NULL;
+    }
+    if (!dirContainsFile(native_dir, target_driver)) {
+        setDriverError("driver library '%s' not found in search path", target_driver);
+        return NULL;
+    }
+
+    if (!linker_ns_load(native_dir)) {
+        setDriverError("linker_ns_load failed");
+        return NULL;
+    }
 
     void* linkerhook = linker_ns_dlopen("liblinkerhook.so", RTLD_LOCAL | RTLD_NOW);
-    if (!linkerhook) return NULL;
+    if (!linkerhook) {
+        setDriverError("failed to load liblinkerhook.so");
+        return NULL;
+    }
 
     void* custom_driver_handle = linker_ns_dlopen(target_driver, RTLD_LOCAL | RTLD_NOW);
-
     if (!custom_driver_handle) {
+        setDriverError("failed to load %s", target_driver);
         dlclose(linkerhook);
         return NULL;
     }
 
     void* dl_android = linker_ns_dlopen("libdl_android.so", RTLD_LOCAL | RTLD_LAZY);
     if (!dl_android) {
+        setDriverError("failed to load libdl_android.so");
         dlclose(linkerhook);
         dlclose(custom_driver_handle);
         return NULL;
@@ -162,6 +202,7 @@ void* loadCustomVulkanDriver(const char* driver_path, const char* native_dir, co
     void (*linkerhookPassHandles)(void*, void*, void*) = dlsym(linkerhook, "linker_hook_set_handles");
 
     if (!linkerhookPassHandles || !android_get_exported_namespace) {
+        setDriverError("required linkerhook symbols are missing");
         dlclose(dl_android);
         dlclose(linkerhook);
         dlclose(custom_driver_handle);
@@ -172,6 +213,7 @@ void* loadCustomVulkanDriver(const char* driver_path, const char* native_dir, co
 
     void* libvulkan = linker_ns_dlopen_unique(cache_dir, "libvulkan.so", RTLD_LOCAL | RTLD_NOW);
     if (!libvulkan) {
+        setDriverError("failed to load system libvulkan.so loader");
         dlclose(dl_android);
         dlclose(linkerhook);
         dlclose(custom_driver_handle);
@@ -179,6 +221,11 @@ void* loadCustomVulkanDriver(const char* driver_path, const char* native_dir, co
     }
 
     return libvulkan;
+}
+
+void* loadCustomVulkanDriver(const char* driver_path, const char* native_dir, const char* cache_dir) {
+    const char* gpu_family = (driver_path && containsIgnoreCase(driver_path, "panfrost")) ? "mali" : "adreno";
+    return loadCustomVulkan(driver_path, native_dir, cache_dir, gpu_family);
 }
 
 void* loadTurnipVulkan(const char* driver_path, const char* native_dir, const char* cache_dir) {

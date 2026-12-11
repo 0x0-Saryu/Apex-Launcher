@@ -100,14 +100,18 @@ fun GpuDiagnosticsCard(
                     val searchPath = driver.effectiveSearchPath(PathManager.DIR_NATIVE_LIB)
                     val libName = driver.libraryName.takeIf { it.isNotBlank() }
                     VulkanChecker.checkCapabilities(
-                        driverPath = libName,
+                        useCustomDriver = true,
                         nativeDir = searchPath,
+                        driverLib = libName,
+                        driverGpu = driver.gpu.id,
                         cacheDir = probeCacheDir.absolutePath
                     )
                 } else {
                     VulkanChecker.checkCapabilities(
-                        driverPath = null,
+                        useCustomDriver = false,
                         nativeDir = null,
+                        driverLib = null,
+                        driverGpu = null,
                         cacheDir = null
                     )
                 }

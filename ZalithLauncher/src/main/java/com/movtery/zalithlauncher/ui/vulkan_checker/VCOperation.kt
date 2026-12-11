@@ -18,8 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.vulkan_checker
 
-import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.utils.device.VulkanCapabilities
+import com.movtery.zalithlauncher.utils.device.VulkanCheckRequest
 
 enum class VulkanUnsupportedReason {
     MIDGARD_NO_PANVK,
@@ -36,17 +36,19 @@ sealed interface VCOperation {
     /**
      * Vulkan 检查提示对话框
      */
-    data class Tip(val version: Version): VCOperation
+    data class Tip(val request: VulkanCheckRequest): VCOperation
 
     /**
      * @param data 检查结果
-     * @param useTurnip 是否使用了 Turnip
+     * @param driverName 所选驱动名，使用系统驱动检测时为 null
+     * @param usedCustomDriver 检测结果是否来自所选驱动
      * @param unsupportedReason 明确的架构或系统版本不支持原因
      * @param gpuGenerationName 检测到的 GPU 架构名称
      */
     data class Result(
         val data: VulkanCapabilities?,
-        val useTurnip: Boolean = false,
+        val driverName: String? = null,
+        val usedCustomDriver: Boolean = false,
         val unsupportedReason: VulkanUnsupportedReason? = null,
         val gpuGenerationName: String? = null,
     ): VCOperation

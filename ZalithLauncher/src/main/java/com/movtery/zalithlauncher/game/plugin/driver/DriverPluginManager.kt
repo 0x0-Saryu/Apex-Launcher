@@ -201,7 +201,8 @@ object DriverPluginManager: ApkPluginManager() {
                 name = "Turnip 24.3.4",
                 path = applicationInfo.nativeLibraryDir,
                 isLauncher = true,
-                libraryName = "libvulkan_freedreno.so"
+                libraryName = DEFAULT_DRIVER_LIB,
+                gpu = DriverGpu.ADRENO
             )
         )
         loadImportedDrivers(context)
@@ -231,6 +232,7 @@ object DriverPluginManager: ApkPluginManager() {
                 } else null
             ).joinToString(" • ").ifBlank { meta.description.takeIf { it.isNotBlank() } }
 
+            val isPanvk = isPanvkDriverDescriptor(meta.libraryName, meta.name)
             driverList.add(
                 Driver(
                     id = id,
@@ -241,6 +243,7 @@ object DriverPluginManager: ApkPluginManager() {
                     path = dir.absolutePath,
                     isLauncher = false,
                     libraryName = meta.libraryName,
+                    gpu = if (isPanvk) DriverGpu.MALI else DriverGpu.ADRENO,
                     isImportedZip = true,
                     sha256 = sha256,
                 )
@@ -327,12 +330,22 @@ object DriverPluginManager: ApkPluginManager() {
             if (metaData.getBoolean("fclPlugin", false)) {
                 val driver = metaData.getString("driver") ?: return
                 val nativeLibraryDir = info.nativeLibraryDir
-                val customLib = File(nativeLibraryDir, "libvulkan_panfrost.so")
-                    .takeIf { it.isFile }?.name
+                val metaLib = metaData.getString("driver_lib")?.trim()?.takeIf { it.isNotEmpty() }
+                val customLib = metaLib
+                    ?: File(nativeLibraryDir, "libvulkan_panfrost.so")
+                        .takeIf { it.isFile }?.name
                     ?: File(nativeLibraryDir).listFiles()
                         ?.firstOrNull { it.isFile && it.name.startsWith("libvulkan_") && it.name.endsWith(".so") }
                         ?.name
-                    ?: ""
+                    ?: DEFAULT_DRIVER_LIB
+                val metaGpu = metaData.getString("driver_gpu")
+                val gpu = if (!metaGpu.isNullOrBlank()) {
+                    DriverGpu.fromMeta(metaGpu)
+                } else if (isPanvkDriverDescriptor(customLib, driver)) {
+                    DriverGpu.MALI
+                } else {
+                    DriverGpu.ADRENO
+                }
 
                 val packageManager = context.packageManager
                 val packageName = info.packageName
@@ -347,7 +360,8 @@ object DriverPluginManager: ApkPluginManager() {
                     summary = context.getString(R.string.settings_renderer_from_plugins, appName),
                     path = nativeLibraryDir,
                     isLauncher = false,
-                    libraryName = customLib
+                    libraryName = customLib,
+                    gpu = gpu
                 )
 
                 driverList.add(plugin)
